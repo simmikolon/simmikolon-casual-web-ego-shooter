@@ -3,7 +3,7 @@
 // Eine Hülse fliegt zuerst vor der Kamera (flight): so nah am Auge, dass man sie sich überschlagen sieht – gezeichnet von
 // der Anzeige der Waffe (hud/hand.ts). Ist sie aus dem Bild gefallen, geht es in der Welt weiter (lying).
 //
-// Von außen: der Kern Blei (lead.ts) ruft eject und update, das Relikt draw. Alles hier ist nur Schau; gewürfelt wird aus
+// Von außen: der Kern Blei (lead.ts) und das Arsenal (arsenal.ts) rufen eject und update, die Regeln draw. Alles hier ist nur Schau; gewürfelt wird aus
 // einem eigenen Zähler, damit es am Zufall des Spiels nichts ändert.
 import { hex, Pix } from '../../gfx/pix';
 import type { Renderer } from '../../gfx/renderer';
@@ -21,6 +21,9 @@ const LIE = 30,
 /** Schwere vor der Kamera (cm/s²): etwas sachter als in echt, damit man den Bogen sieht */
 const FALL = 760;
 
+/** Messing, eine Schrotpatrone oder ein leeres Magazin */
+export type Huelse = 'messing' | 'schrot' | 'magazin';
+
 interface Flying {
   /** Ort und Tempo im Raum der Kamera (cm), Phase des Überschlags */
   p: [number, number, number];
@@ -29,6 +32,7 @@ interface Flying {
   spin: number;
   t: number;
   seed: number;
+  art: Huelse;
 }
 interface Lying {
   x: number;
@@ -43,11 +47,19 @@ interface Lying {
   still: boolean;
   t: number;
   seed: number;
+  art: Huelse;
 }
 
 /** Messing am Boden: waagerecht, schräg, stehend, schräg andersherum */
 const ART = ['.ooo.\n#hhm-\n.mmm.', '..o.\n.oh-\nohm.\n#m..', '.o-\nohm\nohm\n#m.', '.o..\n-ho.\n.mho\n..m#'];
-const INKS: Record<string, number> = { h: hex('#ffe487'), o: hex('#d69a2c'), m: hex('#9a5f16'), '#': hex('#5e360a'), '-': hex('#1a0c04') };
+/** ... und was größer ist: eine Schrotpatrone (grün, der Fuß aus Messing), ein Magazin */
+const SCHROT = ['.ogggG.\nohhggG-\nommGGG-', '..gG.\n.ggG-\nohgG.\nomG..', 'gGG\nggG\nggG\nhoo\nmmm', '.gG..\n-ggG.\n.ggho\n..Gom'];
+const MAGAZIN = ['.sssssssss.\nskkkkkkkkks\nskkkkkkkkkK\n.KKKKKKKKK.', '......ss.\n....sskK.\n..sskkK..\nsskkKK...\nskKK.....', '.ssk.\n.skK.\n.skK.\n.skK.\n.skK.\n.skK.\nsskKK', '.ss......\n.Kkss....\n..Kkkss..\n...KKkkss\n.....KKks'];
+const INKS: Record<string, number> = {
+  h: hex('#ffe487'), o: hex('#d69a2c'), m: hex('#9a5f16'), '#': hex('#5e360a'), '-': hex('#1a0c04'),
+  g: hex('#3f8a5c'), G: hex('#1c4a31'), s: hex('#6d768a'), k: hex('#2b303e'), K: hex('#12141c'),
+};
+const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, magazin: MAGAZIN };
 
 /** So hoch springt sie, so breit ist ein Punkt der Zeichnung, so groß ihr Schatten (Einheiten der Welt) */
 const HOP = 0.42,
@@ -76,7 +88,7 @@ export class Casings {
   }
 
   /** Eine Hülse springt aus dem Auswurf (Ort im Raum der Kamera, cm): nach oben rechts, sich überschlagend; `right`: so weit nach rechts */
-  eject(from: readonly [number, number, number], right: number): void {
+  eject(from: readonly [number, number, number], right: number, art: Huelse = 'messing'): void {
     this.n++;
     this.flight.push({
       p: [...from],
@@ -85,11 +97,17 @@ export class Casings {
       spin: 2.6 + 2.2 * this.dice(5),
       t: 0,
       seed: this.n,
+      art,
     });
   }
 
+  /** Ein leeres Magazin fällt aus der Waffe zu Boden */
+  toss(from: readonly [number, number, number]): void {
+    this.drop(from, 0.1 * (this.dice(9) - 0.5), -0.4, 0.25, this.dice(4), 'magazin');
+  }
+
   /** Aus der Hand in die Welt: ein Ort vor der Kamera (cm), das Tempo in Einheiten je Sekunde nach rechts, oben, vorn */
-  private drop(p: readonly [number, number, number], right: number, up: number, ahead: number, phase: number): void {
+  private drop(p: readonly [number, number, number], right: number, up: number, ahead: number, phase: number, art: Huelse): void {
     const g = this.g;
     this.n++;
     const c = Math.cos(g.yaw),
@@ -102,7 +120,7 @@ export class Casings {
       x = g.x;
       z = g.z;
     }
-    this.lying.push({ x, y: g.eyeY + EYE + p[1] / CM, z, vx: c * ahead - s * right + g.pvx * 0.5, vy: up, vz: s * ahead + c * right + g.pvz * 0.5, phase, spin: 3 + 3 * this.dice(6), hops: 0, still: false, t: 0, seed: this.n });
+    this.lying.push({ x, y: g.eyeY + EYE + p[1] / CM, z, vx: c * ahead - s * right + g.pvx * 0.5, vy: up, vz: s * ahead + c * right + g.pvz * 0.5, phase, spin: 3 + 3 * this.dice(6), hops: 0, still: false, t: 0, seed: this.n, art });
     if (this.lying.length > MOST) this.lying.shift();
   }
 
@@ -119,7 +137,7 @@ export class Casings {
       this.flight.splice(i, 1);
       // (jede nimmt einen etwas anderen Weg, sonst lägen sie nach einer Garbe alle auf einem Haufen)
       this.n++;
-      this.drop(c.p, c.v[0] / CM + 0.1 + 1.1 * this.dice(7), c.v[1] / CM, 1.1 * this.dice(8) - 0.2, c.phase);
+      this.drop(c.p, c.v[0] / CM + 0.1 + 1.1 * this.dice(7), c.v[1] / CM, 1.1 * this.dice(8) - 0.2, c.phase, c.art);
     }
     const A = g.arena;
     for (let i = this.lying.length - 1; i >= 0; i--) {
@@ -157,8 +175,8 @@ export class Casings {
     for (const c of this.lying) {
       // liegen bleibt sie flach
       const n = c.still ? 0 : Math.floor(c.phase * 4) % ART.length;
-      const name = 'boden' + n;
-      if (!r.rects[name] && !r.addSprite(name, paint(ART[n]))) continue;
+      const name = 'boden' + (c.art === 'messing' ? '' : '_' + c.art) + n;
+      if (!r.rects[name] && !r.addSprite(name, paint(BODEN[c.art][n]))) continue;
       const q = r.rects[name];
       r.lights.sample(c.x, c.y + 0.1, c.z, tmpL, 0.25);
       const alpha = c.t < LIE ? 1 : 1 - (c.t - LIE) / FADE;

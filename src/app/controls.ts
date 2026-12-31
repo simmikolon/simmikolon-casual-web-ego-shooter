@@ -64,6 +64,8 @@ export function humanControls(app: App, dt: number): Controls {
     alt: input.altPressed || input.pressed.has('Space') || input.pressed.has('KeyK'),
     dash: input.dashPressed || input.pressed.has('ShiftLeft') || input.pressed.has('ShiftRight') || input.pressed.has('KeyL'),
     load: input.pressed.has('KeyR'),
+    slot: 1 + [1, 2, 3, 4, 5, 6, 7, 8, 9].findIndex((n) => input.pressed.has('Digit' + n) || input.pressed.has('Numpad' + n)),
+    step: input.swap,
   };
 }
 

@@ -4,6 +4,7 @@
 import type { RGB } from '../gfx/renderer';
 import type { Figure } from './draw/bande';
 import type { CoreKind } from './data/arms';
+import type { Kaliber, WaffenId } from './data/arsenal';
 import type { EType, EnemyDef, Mark } from './data/enemies';
 
 export interface Enemy {
@@ -227,9 +228,10 @@ export interface Hook {
 }
 /**
  * Beute: Herz, Overdrive, Kern und Ampullen – dazu die Kraftgaben Schutzsiegel (`ward`) und
- * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`).
+ * Raureif (`frost`), das Lebenslicht (`life`) und der Segen, der über dem Altar wartet (`boon`). Mit dem klassischen Arsenal statt Kern
+ * und Ampullen: eine Waffe (`waffe`) und Munition (`mun`).
  */
-export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'vial';
+export type PickupKind = 'heart' | 'over' | 'core' | 'ward' | 'frost' | 'life' | 'boon' | 'vial' | 'waffe' | 'mun';
 export interface Pickup {
   x: number;
   y: number;
@@ -239,6 +241,10 @@ export interface Pickup {
   core?: CoreKind;
   /** bei `vial`: so viele Magazine für das Relikt */
   mags?: number;
+  /** bei `waffe`: welche; bei `mun`: Kaliber und wie viel */
+  waffe?: WaffenId;
+  cal?: Kaliber;
+  zahl?: number;
   /** Alter (für die Animation) */
   t: number;
   /** Restlebenszeit */
@@ -383,6 +389,9 @@ export interface Controls {
   auto?: boolean;
   /** Nachladen (einmaliger Tastendruck) */
   load?: boolean;
+  /** Klassisches Arsenal: zu dieser Waffe greifen (Taste 1, 2, 3 …), zur nächsten (1) oder vorigen (−1) */
+  slot?: number;
+  step?: number;
 }
 /**
  * Mündungen im Kameraraum (x rechts, y oben, z nach vorn) – deckungsgleich mit den

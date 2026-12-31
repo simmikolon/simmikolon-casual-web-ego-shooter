@@ -79,6 +79,8 @@ export class Picture {
       dashN: app.game.dash.charges,
       dashMax: app.game.dash.max,
       altReady: app.game.discharge.ready,
+      arsenal: app.game.rules.arsenal !== null,
+      canLoad: app.game.rules.arsenal?.canLoad ?? false,
     });
 
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);

@@ -22,6 +22,8 @@ export class Settings {
   visor: boolean;
   /** Gegnerkontrast: Saum und Mindestlicht auf den Monstern – 0 aus, 1 normal, 2 stark (siehe game/draw/kontrast.ts) */
   contrast: number;
+  /** Die klassischen Waffen mit Magazin und Munition statt des Relikts (game/weapons/arsenal.ts); gilt ab der nächsten Partie */
+  klassisch: boolean;
 
   constructor(
     private readonly input: Input,
@@ -64,11 +66,14 @@ export class Settings {
     // Helm-Visier (Einstellung; ?visier bzw. ?visier=0 erzwingt es für Bilder)
     this.visor = params.has('visier') ? params.get('visier') !== '0' : store.get('visier', 0) !== 0;
     this.contrast = clamp(Math.round(store.get('kontrast', 1)), 0, CONTRASTS.length - 1);
+    // (?waffen=klassisch und ?waffen=relikt wählen für diesen Besuch, und ?arsenal=… geht ohne Arsenal nicht)
+    const waffen = params.get('waffen');
+    this.klassisch = params.has('arsenal') || (waffen === 'klassisch' ? true : waffen === 'relikt' ? false : store.get('waffen', 0) !== 0);
   }
 
   /** Stand aller Schalter des Einstellungsmenüs */
   flags(): Record<FlagId, boolean> {
-    return { sound: !this.audio.muted, full: !!document.fullscreenElement, auto: this.autoFire, detail: this.detail, visor: this.visor, fps: this.showFps, ...this.fx };
+    return { sound: !this.audio.muted, full: !!document.fullscreenElement, auto: this.autoFire, detail: this.detail, waffen: this.klassisch, visor: this.visor, fps: this.showFps, ...this.fx };
   }
 
   /** Setzt einen Schieberegler (gerundet auf seine Schrittweite, in seinen Grenzen), merkt ihn und gibt ihn an die Eingabe weiter. */
@@ -96,6 +101,10 @@ export class Settings {
     } else if (row === 'auto') {
       this.autoFire = !this.autoFire;
       store.set('auto', this.autoFire ? 1 : 0);
+      this.audio.click();
+    } else if (row === 'waffen') {
+      this.klassisch = !this.klassisch;
+      store.set('waffen', this.klassisch ? 1 : 0);
       this.audio.click();
     } else if (row === 'visor') {
       this.visor = !this.visor;

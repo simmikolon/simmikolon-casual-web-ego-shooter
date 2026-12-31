@@ -1,0 +1,97 @@
+// Das klassische Arsenal in Zahlen: was es an Waffen gibt, was sie fressen und was die Gegner davon fallen lassen. Wie sie schießen und laden,
+// steht in weapons/arsenal.ts, wie sie aussehen, in art/waffen/arsenal/. Warum es so ist: docs/arsenal.md.
+//
+// Eine neue Waffe (Plasmakanone, Raketenwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
+import type { RGB } from '../../gfx/renderer';
+
+export type WaffenId = 'pistole' | 'flinte' | 'uzi';
+export type Kaliber = 'schrot' | 'neun';
+
+/** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
+export interface Werte {
+  name: string;
+  /** Pause zwischen zwei Schüssen (s) – beim Paar zwischen links und rechts – und Schaden je Kugel */
+  pace: number;
+  dmg: number;
+  /** Laden (s): das Magazin – oder, wenn sie einzeln geladen wird, eine Patrone */
+  laden: number;
+  /** Rückstoß im Bild, Rütteln der Kamera */
+  kick: number;
+  shake: number;
+  /** Mündung im Bild: so weit rechts und so weit unter dem Auge (Einheiten der Welt, eine halbe vor ihm). Beim Paar links gespiegelt */
+  vorn: readonly [number, number];
+}
+export interface WaffenDef {
+  /** Platz am Gürtel und Taste: 1, 2, 3 … */
+  platz: number;
+  /** null: davon hat er immer genug */
+  kaliber: Kaliber | null;
+  /** so viele passen in eine */
+  magazin: number;
+  eine: Werte;
+  /** Findet er eine zweite, trägt er beide */
+  paar?: Werte;
+  /** Schrot: so viele Kugeln je Schuss, so weit streuen sie (Bogenmaß), ab dieser Entfernung verlieren sie an Kraft */
+  schrot?: { zahl: number; streuung: number; nah: number };
+  /** jede Patrone wird einzeln geladen, nach jedem Schuss wird durchgeladen */
+  einzeln?: boolean;
+  /** Dauerfeuer: Die Kugeln ziehen Leuchtspuren und wandern auseinander */
+  hagel?: boolean;
+  /** Farbe ihrer Anzeige und ihres Fundstücks */
+  col: RGB;
+  /** ein Satz, wenn er sie findet */
+  sagt: string;
+}
+
+export const WAFFEN: Record<WaffenId, WaffenDef> = {
+  pistole: {
+    platz: 1,
+    kaliber: null,
+    magazin: 12,
+    eine: { name: 'PISTOLE', pace: 0.29, dmg: 1.6, laden: 1.15, kick: 1, shake: 0.16, vorn: [0.15, -0.115] },
+    paar: { name: 'ZWILLINGSPISTOLEN', pace: 0.24, dmg: 1.7, laden: 1.6, kick: 1, shake: 0.16, vorn: [0.19, -0.12] },
+    col: [0.72, 0.82, 1],
+    sagt: 'EINE IN JEDER HAND',
+  },
+  flinte: {
+    platz: 2,
+    kaliber: 'schrot',
+    magazin: 8,
+    eine: { name: 'SCHROTFLINTE', pace: 0.84, dmg: 0.9, laden: 0.4, kick: 2.2, shake: 0.5, vorn: [0.11, -0.09] },
+    schrot: { zahl: 9, streuung: 0.1, nah: 5 },
+    einzeln: true,
+    col: [0.42, 0.9, 0.58],
+    sagt: 'NAH DRAN REISST SIE ALLES UM',
+  },
+  uzi: {
+    platz: 3,
+    kaliber: 'neun',
+    magazin: 32,
+    eine: { name: 'UZI', pace: 0.076, dmg: 0.62, laden: 1.3, kick: 0.34, shake: 0.05, vorn: [0.14, -0.105] },
+    paar: { name: 'DOPPEL-UZI', pace: 0.044, dmg: 0.62, laden: 1.8, kick: 0.34, shake: 0.05, vorn: [0.185, -0.115] },
+    hagel: true,
+    col: [1, 0.76, 0.34],
+    sagt: 'HALT DRAUF',
+  },
+};
+export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
+
+export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
+  schrot: { name: 'SCHROT', most: 48, box: 6, start: 16, altar: 8, col: [0.42, 0.9, 0.58] },
+  neun: { name: '9 MM', most: 384, box: 40, start: 96, altar: 64, col: [1, 0.76, 0.34] },
+};
+/** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
+export const BOX_HP = 24;
+
+/** Wann der Altar welche Waffe hergibt: `welle` ist geschafft (0: mitten in der ersten) */
+export const GABEN: readonly { welle: number; id: WaffenId }[] = [
+  { welle: 0, id: 'pistole' },
+  { welle: 1, id: 'flinte' },
+  { welle: 2, id: 'uzi' },
+  { welle: 4, id: 'uzi' },
+];
+
+/** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */
+export const SCHWER = { dmg: 1.35, pace: 1.12 };
+/** Overdrive: so viel schneller, und kein Schuss kostet etwas */
+export const WAHN = 0.72;

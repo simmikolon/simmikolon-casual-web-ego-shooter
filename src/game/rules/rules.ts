@@ -4,7 +4,8 @@
 // ist die Arena bezwungen, und am Altar öffnet sich das Tor (mechanics/portal.ts).
 //
 // Was man trägt, ist das Relikt, eine Waffe, die mit dem Spieler wächst (weapons/relic.ts); wie es dazu kam, steht in
-// docs/waffensystem.md.
+// docs/waffensystem.md. Wer in den Einstellungen die klassischen Waffen wählt, trägt stattdessen das Arsenal (weapons/arsenal.ts,
+// docs/arsenal.md): Dann ist `arsenal` gesetzt, und das Relikt rührt sich nicht.
 //
 // Wie viel, wie schnell und wie lange steht in data/waves.ts; durch die Welle selbst führt die Regie (ai/director.ts).
 import type { Enemy } from '../entities';
@@ -21,6 +22,7 @@ import { BAT_FROM } from '../ai/bat';
 import { Pact } from '../ai/pact';
 import { THIEF_FROM } from '../ai/thief';
 import { Portal } from '../mechanics/portal';
+import { Arsenal } from '../weapons/arsenal';
 import { Relic } from '../weapons/relic';
 import type { Hint } from '../notes';
 import { Loot } from './loot';
@@ -36,6 +38,8 @@ export class Rules {
   readonly loot: Loot;
   /** Was der Spieler trägt */
   readonly relic: Relic;
+  /** ... oder die klassischen Waffen, mit Magazin und Munition (null: Er trägt das Relikt) */
+  readonly arsenal: Arsenal | null;
   /** Seelenschale: Kills füllen sie, voll bringt sie einen Segen */
   readonly souls: Souls;
   /** Das Tor hinaus: es öffnet sich, wenn die Arena bezwungen ist */
@@ -57,9 +61,13 @@ export class Rules {
   /** alle Vorzeichen der Partie, in der Reihenfolge ihres Auftretens (für die Auswertung) */
   mutLog: MutId[] = [];
 
-  constructor(private readonly g: Game) {
+  constructor(
+    private readonly g: Game,
+    klassisch: boolean,
+  ) {
     this.loot = new Loot(g);
     this.relic = new Relic(g);
+    this.arsenal = klassisch ? new Arsenal(g) : null;
     this.souls = new Souls(g);
     this.portal = new Portal(g);
   }
@@ -149,7 +157,9 @@ export class Rules {
     // aus neuer Richtung: eine der Pforten zieht um
     if (list.length) list[n % list.length].life = 0;
     // die ersten beiden Kerne kommen schon mitten in der ersten Welle: bis dahin kennt man das nackte Relikt
-    if (this.g.wave === 1 && n === 1) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
+    if (this.g.wave !== 1 || n !== 1) return;
+    if (!this.arsenal) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
+    else if (this.arsenal.gift(0)) this.g.notes.tick('EINE ZWEITE PISTOLE AM ALTAR', this.arsenal.color, 3.2);
   }
 
   /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
@@ -260,9 +270,14 @@ export class Rules {
     }
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
-    this.relic.supply();
     // (was am Altar wartet, färbt die Zeile)
-    g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'ZWEI KERNE AM ALTAR - WÄHLE EINEN', subCol: this.relic.present() });
+    if (this.arsenal) {
+      const { text, col } = this.arsenal.supply();
+      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: text, subCol: col });
+    } else {
+      this.relic.supply();
+      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'ZWEI KERNE AM ALTAR - WÄHLE EINEN', subCol: this.relic.present() });
+    }
     const deal = g.pact.settle();
     if (deal) {
       this.pay(deal.wage);
@@ -330,6 +345,7 @@ export class Rules {
   /** Jedes Bild, gleich ob gerade eine Welle läuft */
   update(dt: number): void {
     this.relic.settle(dt);
+    this.arsenal?.settle(dt);
     this.portal.update(dt);
   }
 
@@ -346,6 +362,7 @@ export class Rules {
   draw(r: Renderer, time: number, rx: number, rz: number, cam: Camera): void {
     const { relic } = this;
     relic.lead.cases.draw(r, rx, rz);
+    this.arsenal?.cases.draw(r, rx, rz);
     relic.orbs.draw(r, cam, rx, rz);
     relic.bonds.draw(r, cam, rx, rz, time, CORES.arc.col);
     relic.rams.draw(r, rx, rz, cam);
@@ -356,44 +373,50 @@ export class Rules {
 
   // ---------------------------------------------------------------- Waffen
 
-  /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach. */
-  wield(dt: number, fire: boolean, alt: boolean, load = false): void {
+  /** Jedes Bild: was der Spieler in der Hand hat. Die zweite Taste zündet die Entladung, `load` lädt nach; `slot` und `step` wechseln die Waffe (nur im Arsenal). */
+  wield(dt: number, fire: boolean, alt: boolean, load = false, slot = 0, step = 0): void {
     this.g.simmer(dt);
     if (alt) this.g.discharge.fire();
-    this.relic.update(dt, fire, load);
+    if (this.arsenal) this.arsenal.update(dt, fire, load, slot, step);
+    else this.relic.update(dt, fire, load);
   }
 
   /** Unter diesen Wert kühlt es nicht ab: Es wird ganz kalt – nur vor einem Fürsten nicht. Wer da ausweichen muss, fiele sonst immer weiter zurück */
   get coldest(): number {
-    return this.g.boss ? STAGES[this.relic.limit - 2].at : 0;
+    // (die klassischen Waffen hängen nicht an ihm: Dort hält er vor einem Fürsten gerade so, dass etwas zu verdienen bleibt)
+    return this.g.boss ? STAGES[this.arsenal ? 1 : this.relic.limit - 2].at : 0;
   }
 
   /** Heißer als so wird es nicht (0..1): nur so heiß, wie es schon wachsen darf, bis dicht vor die erste Stufe, die noch nicht frei ist */
   get hottest(): number {
+    if (this.arsenal) return 1;
     const { limit } = this.relic;
     return limit < STAGES.length ? STAGES[limit].at - 0.01 : 1;
   }
 
   /** Welche Segen es zu wählen gibt */
   get perks(): readonly PerkId[] {
+    // (zwei Waffen findet man im Arsenal am Altar, dafür braucht es keinen Segen)
+    if (this.arsenal) return PERK_IDS.filter((id) => id !== 'twin');
     return PERK_IDS.filter((id) => this.relic.useful(id));
   }
 
   /** Was ein Segen tut, in einer Zeile – und was er aus dem Relikt gerade jetzt machen würde ('' = nichts Besonderes) */
   perkWords(id: PerkId): { desc: string; fits: string } {
+    if (this.arsenal) return { desc: id === 'calm' ? 'DEIN RAUSCH KÜHLT LANGSAMER AB' : PERKS[id].desc, fits: '' };
     const form = this.relic.completes(id);
     const fits = form ? 'WIRD: ' + form : '';
     // (Plasma fügt die beiden Zwillinge zusammen: Das muss auf der Karte stehen, sonst wartet man auf zwei)
     return { desc: id === 'twin' && this.g.core === 'plasma' ? 'PLASMA FÜGT BEIDE ZU EINER' : PERKS[id].desc, fits };
   }
 
-  /** Für den Autopiloten: Was fehlt und herumliegt. Knapp an Ampullen: die nächsten, die herumliegen (sonst nimmt er mit, was am Weg liegt) */
+  /** Für den Autopiloten: Was fehlt und herumliegt. Knapp an Ampullen oder Munition: die nächsten, die herumliegen (sonst nimmt er mit, was am Weg liegt) */
   get need(): Spot | null {
     const { relic, g } = this;
     let best: Spot | null = null,
-      far = relic.low ? 1e9 : 4;
+      far = (this.arsenal ?? relic).low ? 1e9 : 4;
     for (const p of g.pickups) {
-      const d = p.kind === 'vial' ? Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
+      const d = p.kind === 'vial' || p.kind === 'mun' || p.kind === 'waffe' ? Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
       if (d >= far) continue;
       far = d;
       best = p;
@@ -454,7 +477,12 @@ export class Rules {
   reward(e: Enemy): void {
     this.souls.add(SOUL_OF[e.type] * (e.mark !== null ? 2 : 1));
     this.loot.falls(e);
-    this.relic.falls(e);
+    (this.arsenal ?? this.relic).falls(e);
+  }
+
+  /** Was ein Großer bei sich trägt (die Beute des Fürsten fliegt einem zu) */
+  trove(x: number, z: number, lord = false): void {
+    (this.arsenal ?? this.relic).trove(x, z, lord);
   }
 
   /** Rufserie: so viel mehr sind alle Punkte wert (0 … STREAK_MAX) */

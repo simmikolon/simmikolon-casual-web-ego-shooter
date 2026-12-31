@@ -36,6 +36,14 @@ const RIGHT: readonly (readonly [string, readonly Key[]])[] = [
   ['PAUSE', ['START']],
   ['EINSTELLUNGEN', ['Y']],
 ];
+/** ... und mit den klassischen Waffen in der Hand */
+const LEFT_ARSENAL: typeof LEFT = [...LEFT.slice(0, 3), ['WAFFE', ['KREUZ']]];
+const RIGHT_ARSENAL: typeof RIGHT = [
+  ['FEUERN', ['RT']],
+  ['ZIELEN', ['R']],
+  ['LADEN', ['X']],
+  ['NÄCHSTE WAFFE', ['Y']],
+];
 const STEP = 17;
 
 /** Wird diese Taste gerade gedrückt (oder der Stick bewegt)? */
@@ -50,7 +58,7 @@ function down(key: Key, now: PadState | null): boolean {
 let art: PadArt | null = null;
 
 /** Der Controller, mittig um (cx, cy); now: was gerade gedrückt ist – es glüht (null: es ist keiner da) */
-export function drawPad(r: Renderer, cx: number, cy: number, now: PadState | null, clock: number): void {
+export function drawPad(r: Renderer, cx: number, cy: number, now: PadState | null, clock: number, arsenal = false): void {
   const { hud } = r;
   art ??= buildPad();
   // (links steht mehr als rechts: so passt es auch ins schmalste Bild)
@@ -79,8 +87,8 @@ export function drawPad(r: Renderer, cx: number, cy: number, now: PadState | nul
   }
   const top = cy - ((LEFT.length - 1) * STEP) / 2;
   for (const [rows, dir] of [
-    [LEFT, -1],
-    [RIGHT, 1],
+    [arsenal ? LEFT_ARSENAL : LEFT, -1],
+    [arsenal ? RIGHT_ARSENAL : RIGHT, 1],
   ] as const)
     rows.forEach(([what, keys], i) => {
       const y = Math.round(top + i * STEP);

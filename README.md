@@ -37,6 +37,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 | Rechtsklick (oder Leertaste) | Entladung – ab Stufe III des Relikts |
 | `Shift` (oder mittlere Maustaste, `L`) | Schub: ein Satz in Laufrichtung, der rammt, was im Weg steht |
 | `R` | nachladen |
+| `1` `2` `3` / Mausrad | Waffe wechseln, wenn man mit den [klassischen Waffen](#die-klassischen-waffen) spielt |
 | `1` `2` `3` / Maus + Klick | Segen wählen |
 | `P` / `Esc` | Pause |
 | `A` `D` / `←` `→` / Klick auf die Pfeile | Arena wählen (auf der Seite der Arenen) |
@@ -57,7 +58,7 @@ dort nur `B` zurück, und durch die Zeilen kommt man mit dem Steuerkreuz.
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
 Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
-einem Klick ändern, `Esc` führt zurück. Vier Seiten: `SPIEL` (Ton, Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
+einem Klick ändern, `Esc` führt zurück. Vier Seiten: `SPIEL` (Ton, [Waffen](#die-klassischen-waffen), Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
 benutzt), `CONTROLLER`, `BILD` und `SHADER`. Alles bis auf das Vollbild wird im Browser gemerkt.
 
 | Einstellung | Wirkung |
@@ -431,6 +432,21 @@ Ohne Kern fällt kein Ghul mit einem Schuss.
 
 **Der Fürst** hält gegen diese Waffe mehr aus und kämpft in drei Akten. Am Ende der ersten beiden (Marken auf seiner Leiste) entzieht er sich, und gut
 zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurück bleiben Ampullen. Im letzten Akt rast er.
+
+### Die klassischen Waffen
+
+Statt des Relikts kann man auch mit Pistole, Schrotflinte und Uzi spielen, mit Magazin, Munition und Nachladen: `EINSTELLUNGEN`, Seite
+`SPIEL`, Zeile `WAFFEN`, dort `KLASSISCH` (gilt ab der nächsten Partie). Man beginnt mit einer Pistole, deren Munition nie ausgeht. Die zweite
+schwebt mitten in Welle 1 über dem Altar, nach Welle 1 die Schrotflinte, nach Welle 2 eine Uzi, nach Welle 4 die zweite: Von Pistole und Uzi
+trägt man dann eine in jeder Hand. Schrot und 9 mm lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas auf.
+
+| Eingabe | Aktion |
+| --- | --- |
+| `1` `2` `3`, Mausrad / Gamepad: `Y`, Steuerkreuz / Touch: `WAFFE` | Waffe wechseln |
+| `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone: Wer abdrückt, hört auf |
+
+Der Rausch macht dabei nicht stärker, er gibt Punkte und lädt die Entladung. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
+Waffe hineinkommt, steht in `docs/arsenal.md`.
 
 ### Wellen, Druck und Fährte
 
@@ -1514,6 +1530,8 @@ Framework und `dist` als Ausgabeordner.
 - **Ein neuer Gegner** gehört auch in den Raum der Brut: eine Zeile in `BROOD` (`game/data/brut.ts`), dazu seine Größe in `SIZES`
   (`game/schau.ts`).
 - **Texte und Anzeigen** der Partie und die Kniffe auf der Startseite stehen in `hud/arena.ts`, die Waffe im Bild in `hud/relic.ts`.
+- **Die klassischen Waffen** stehen in `weapons/arsenal.ts`, ihre Zahlen in `data/arsenal.ts`, ihr Bild in `art/waffen/arsenal/` und
+  `hud/arsenal.ts` (`docs/arsenal.md`).
 - **Was das Relikt kann**, steht in `weapons/relic.ts`; ein Kern oder ein Tier der Stufe IV bekommt eine eigene Klasse daneben.
 - **Klänge**: eine Datei je Sache in `klang/`; gespielt werden sie mit `sfx.play(klang)`, ohne `audio.ts` anzufassen.
 
@@ -1524,7 +1542,7 @@ sie weiter wächst (Karten, Kacheln und Sprites ausgenommen). Darüber liegen no
 
 Wer Code umzieht, ohne das Spiel zu ändern, hat zwei Netze:
 
-- **Rauchtest** (`npm run smoke`): 39 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
+- **Rauchtest** (`npm run smoke`): 46 Fälle, die Partien als Zahlen, dazu Bilder. Weicht er nach einem
   reinen Umbau ab, ist der Umbau falsch – die Grundlinie schreibt man nur nach einer gewollten Änderung
   am Spiel neu. Bilder vergleicht er nur auf dem Rechner, von dem die Grundlinie stammt („anderer Rechner“:
   dann zählen die Spielstände). Er nimmt auch Namen von Fällen (`npm run smoke -- sim-gruft bild-gruft`).
@@ -1675,13 +1693,13 @@ src/
                    Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
-                   relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), hand.ts (Wiegen, Licht und Feuer der Waffe),
+                   relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), arsenal.ts (die klassischen Waffen und ihre Anzeige), hand.ts (Wiegen, Licht und Feuer der Waffe),
                    logo.ts (das Logo im Titel und der Vorspann, in dem es geschmiedet wird), logoblut.ts (das Blut daran: quillt, läuft, tropft, trocknet);
                    schubarm.ts (der Arm beim Schub nach vorn), frame.ts (was ein Bild ausmacht); kit.ts (Farben, Kästen, Zeilen, Schriftzug)
   input.ts         Tastatur, Maus, Touch, Gamepad
   touchpad.ts      Touch-Steuerung für Mobilgeräte (Stick, Zielfläche, Knöpfe)
   audio.ts         Effekte + adaptive Musik
-  klang/           Klänge, die eine eigene Datei haben: relikt.ts (Schuss, Laden, Wechsel), ghul.ts, koloss.ts,
+  klang/           Klänge, die eine eigene Datei haben: relikt.ts (Schuss, Laden, Wechsel), arsenal.ts (die klassischen Waffen), ghul.ts, koloss.ts,
                    rippenmaul.ts, speier.ts, blaehling.ts, irrlicht.ts, haescher.ts, wicht.ts, feuerteufel.ts, blutschwinge.ts,
                    wiedergaenger.ts, schinder.ts, gloeckner.ts, klageweib.ts, basilisk.ts, alb.ts, schemen.ts (samt Spieluhr), unke.ts, fuerst.ts,
                    marodeur.ts (Pfanne, Muskete, jeder Handgriff beim Laden, die Flasche), flaschenteufel.ts, gerippe.ts,
@@ -1727,6 +1745,7 @@ src/
     waffen/        was der Spieler in Händen hält: bank.ts (Zeichner), alter.ts (Ruß, Rost, Risse, Schrammen, Nieten), fleisch.ts und faust.ts (Hände),
                    feuer.ts (Mündungsfeuer); relikt.ts (das Relikt, in Lagen), relikt-teile.ts, relikt-koepfe.ts, relikt-schaedel.ts (Stufe III),
                    relikt-erweckt.ts (Stufe IV), relikt-gurt.ts (Kasten und Patronen beim Blei), relikt-vorrat.ts;
+                   arsenal/ (die klassischen Waffen: je eine Datei, dazu Haltungen, Fundstücke und ihr Vorrat);
                    schubarm.ts (der Arm, mit dem man rammt)
     tiles/         Kacheln (Wände, Böden, Decken): je Arena eine Datei (abtei.ts: der Klosterhof; krypta.ts und koenige.ts: die Glutkrypta; beinhaus.ts und ossuar.ts: das Beinhaus; stadt.ts: Pflaster, Wasser und Mauerwerk der Klamm),
                    Geteiltes in common.ts, die Kachelnummern in ids.ts; fein/: Gesichter, Gebein und Kerzen in den Wänden, dazu Klosterhof, Glutkrypta, Beinhaus und Nebelklamm ganz, doppelt so fein
@@ -2183,6 +2202,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   `schwarm`, `schlachtbank`, `trommel`; ohne Namen irgendeine)
 - `&kern=saw` – nur noch dieser Kern (`arc`, `blast`, `plasma`, `saw`, `burn`, `lead`); mit `?bot` und `?zoo` ist er gleich
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
+- `?waffen=klassisch` – für diesen Besuch die [klassischen Waffen](#die-klassischen-waffen), `?waffen=relikt` das Relikt; `?arsenal=alle` hängt
+  alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`) legt nur diese in die Hand, mit der `2` als Paar
 - `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

@@ -125,6 +125,7 @@ function boot(): void {
     app.denyT = Math.max(0, app.denyT - dt);
     lore.save();
     r.resize();
+    input.arsenal = app.mode === 'playing' && app.game.rules.arsenal !== null;
     input.pollPad();
 
     globalKeys(app);

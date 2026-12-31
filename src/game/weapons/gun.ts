@@ -187,6 +187,77 @@ export class Gun {
     return hit;
   }
 
+  /**
+   * Schrot (weapons/arsenal.ts): `n` Kugeln auf einmal, in der Mitte dichter als am Rand (`spread` Bogenmaß). Jede trifft den vordersten, der noch
+   * stünde – reichen vier für den ersten, gehen die übrigen in den dahinter. Bis `near` Schritt haben sie volle Kraft. Jeder Gegner nimmt alles auf
+   * einmal: So reißt es ihn aus der Nähe auseinander und wirft ihn, statt neunmal zu kitzeln.
+   */
+  volley(a: number, spread: number, n: number, near: number, muzzle: V3, dmg: number, col: RGB): void {
+    const g = this.g;
+    const A = g.arena;
+    const hits = new Map<Enemy, { n: number; t: number; dmg: number; dx: number; dz: number; left: number }>();
+    const fx = Math.cos(g.yaw),
+      fz = Math.sin(g.yaw);
+    for (let i = 0; i < n; i++) {
+      const u = ((i + 0.5) / n) * 2 - 1;
+      const w = a + spread * Math.sign(u) * Math.abs(u) ** 1.3 + rand(-0.012, 0.012);
+      const dx = Math.cos(w),
+        dz = Math.sin(w);
+      let hy = g.y + 0.3 + Math.random() * 0.5;
+      const wallT = A.rayLevel(g.x, g.z, hy, dx, dz, 40);
+      const farT = A.hasHeights ? A.ray(g.x, g.z, dx, dz, 40, A.shot) : wallT;
+      const skyT = g.bat.flock > 0 ? A.ray(g.x, g.z, dx, dz, 40, A.wall) : farT;
+      let first: Enemy | null = null,
+        endT = wallT,
+        best = Infinity;
+      for (const e of g.enemies) {
+        if ((hits.get(e)?.left ?? 1) <= 0) continue;
+        const t = g.rayHit(e, dx, dz, Math.min(e.type === 'bat' ? skyT : farT, best));
+        if (t < 0 || t >= best) continue;
+        first = e;
+        best = t;
+      }
+      // (ein Klageschrei fängt die Kugel ab, die ihn zerplatzen lässt)
+      const wail = g.shots.list.length && this.wailRay(dx, dz, first ? best : farT) >= 0 ? this.wailHit : null;
+      if (wail) {
+        this.popWail(wail);
+        first = null;
+        endT = (wail.x - g.x) * dx + (wail.z - g.z) * dz;
+        hy = wail.y;
+      }
+      if (first) {
+        const d = dmg * clamp(1 - Math.max(0, best - near) * 0.085, 0.3, 1);
+        const h = hits.get(first) ?? { n: 0, t: best, dmg: 0, dx: 0, dz: 0, left: first.hp + first.ward };
+        h.n++;
+        h.dmg += d;
+        h.left -= d;
+        h.dx += dx;
+        h.dz += dz;
+        h.t = Math.min(h.t, best);
+        hits.set(first, h);
+        endT = best;
+        hy = first.y + first.def.fly + first.def.h * (0.25 + Math.random() * 0.55);
+      }
+      const hx = g.x + dx * endT,
+        hz = g.z + dz * endT;
+      const k = Math.min(1, (endT * 0.8) / muzzle[2]);
+      g.tracers.push({ ax: g.x + (fx * muzzle[2] - fz * muzzle[0]) * k, ay: g.eyeY + EYE + muzzle[1] * k, az: g.z + (fz * muzzle[2] + fx * muzzle[0]) * k, bx: hx, by: hy, bz: hz, t: 0, life: clamp(endT / 80, 0.045, 0.1), col, w: 0.012 });
+      if (first || wail || endT < wallT - 0.001) continue;
+      for (let j = 0; j < 2; j++) g.parts.spawn(hx - dx * 0.06, hy, hz - dz * 0.06, -dx * rand(0.5, 3) + rand(-1.5, 1.5), rand(0, 3), -dz * rand(0.5, 3) + rand(-1.5, 1.5), rand(0.15, 0.4), 0.024, SPARK, 9, 1, true);
+      if (i % 3 === 0) g.fumes.struck(hx, hy, hz, dx, dz, SPARK);
+    }
+    for (const [e, h] of hits) {
+      const dx = h.dx / h.n,
+        dz = h.dz / h.n;
+      const close = h.t < 3.2 && h.n >= 5;
+      const push = 0.5 + h.n * 0.26;
+      g.rend = close;
+      g.damage(e, h.dmg, dx * push, dz * push, g.x + dx * h.t, e.y + e.def.fly + e.def.h * (0.4 + Math.random() * 0.25), g.z + dz * h.t, true, close);
+      if (h.n >= 4 && e.type !== 'lord' && e.state !== S_DYING) g.brood.stun(e, KICK_DAZE);
+    }
+    g.rend = false;
+  }
+
   /** Überladen: Die Kugel fliegt auch durch alle hinter den ersten beiden */
   private beyond(first: Enemy, second: Enemy, dx: number, dz: number, far: number, dmg: number): void {
     const g = this.g;
@@ -207,7 +278,7 @@ export class Gun {
     const A = g.arena;
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw);
-    const reach = g.rules.relic.reach ?? AUTO_RANGE;
+    const reach = (g.rules.arsenal ? g.rules.arsenal.reach : g.rules.relic.reach) ?? AUTO_RANGE;
     const maxT = Math.min(A.ray(g.x, g.z, dx, dz, AUTO_RANGE, A.shot), reach);
     // (Blutschwingen fliegen über Mäuerchen hinweg: sie erfasst es noch dahinter)
     const skyT = g.bat.flock > 0 ? Math.min(A.ray(g.x, g.z, dx, dz, AUTO_RANGE, A.wall), reach) : maxT;

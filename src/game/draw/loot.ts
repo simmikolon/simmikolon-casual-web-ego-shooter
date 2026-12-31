@@ -1,4 +1,4 @@
-// Die Beute (Game.pickups): Herzen, Kräfte, Lebenslichter, Ampullen, Kerne, der Segen – und was davon über
+// Die Beute (Game.pickups): Herzen, Kräfte, Lebenslichter, Ampullen, Kerne, Waffen, Munition, der Segen – und was davon über
 // dem Altar kreist (orbit), bis der Spieler es holt.
 //
 // Von außen: Game.draw() ruft jede Funktion an ihrer Stelle; altarLoot sagt zuvor, was am Altar wartet – danach
@@ -7,15 +7,20 @@ import type { Pickup } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
 import { away, CANDLE, FROST, HEART_HEAL, SOUL, WHITE } from '../common';
+import { schachtel, seitlich } from '../../art/waffen/arsenal/fund';
 import { CORES } from '../data/arms';
+import { KALIBER, WAFFEN } from '../data/arsenal';
 
-/** Was über dem Altar wartet: ein Kern (altar), ein Segen (boon) */
+/** Die Farbe eines Kerns, einer Waffe, einer Schachtel Munition */
+export const lootColor = (p: Pickup): RGB => (p.waffe ? WAFFEN[p.waffe].col : p.cal ? KALIBER[p.cal].col : CORES[p.core!].col);
+
+/** Was über dem Altar wartet: ein Kern oder eine Waffe (altar), ein Segen (boon) */
 export function altarLoot(g: Game): { altar: Pickup | null; boon: Pickup | null } {
   let altar: Pickup | null = null,
     boon: Pickup | null = null;
   for (const p of g.pickups) {
     if (!p.orbit) continue;
-    if (p.kind === 'core') altar = p;
+    if (p.kind === 'core' || p.kind === 'waffe') altar = p;
     else boon = p;
   }
   return { altar, boon };
@@ -38,11 +43,11 @@ export function lootLights(g: Game, L: LightSet): void {
     else if (p.kind === 'frost') L.add(p.x, p.y + 0.22, p.z, 3.2, 0.5, 0.85, 1.1);
     else if (p.kind === 'life') L.add(p.x, p.y + 0.3, p.z, 3.4, 1.1, 0.7, 0.25);
     else if (p.kind === 'boon') L.add(p.x, p.y + 0.25, p.z, 3.8, SOUL[0] * 1.2, SOUL[1] * 1.2, SOUL[2] * 1.2);
-    else if (p.kind === 'vial') {
-      const c = CORES[p.core!].col;
+    else if (p.kind === 'vial' || p.kind === 'mun') {
+      const c = lootColor(p);
       L.add(p.x, p.y + 0.22, p.z, 2.4, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6);
     } else if (!p.orbit) {
-      const c = CORES[p.core!].col;
+      const c = lootColor(p);
       L.add(p.x, p.y + 0.25, p.z, 3.6, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3);
     }
   }
@@ -99,6 +104,24 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
       show('b_ampullen', w, h, spin);
       show('b_ampullen_glas', w * (9 / 11), h * (11 / 13), spin, 0.1 + 0.7 * schein, c, h / 13);
       r.add.disc(rx, rz, p.x, y + h * 0.5, p.z, 0.36 * big, c[0], c[1], c[2], (0.2 + 0.06 * Math.sin(p.t * 5)) * veil);
+    } else if (p.kind === 'waffe') {
+      // eine Waffe: groß genug, dass man sie vom anderen Ende des Hofs erkennt; sie dreht sich langsam, ohne je ganz schmal zu werden
+      const name = 'fund_' + p.waffe;
+      if (!r.rects[name] && !r.addSprite(name, seitlich(p.waffe!, WAFFE_WEIT[p.waffe!]))) continue;
+      const q = r.rects[name],
+        w = { pistole: 0.95, flinte: 1.7, uzi: 1.1 }[p.waffe!];
+      const c = lootColor(p);
+      const turn = Math.cos(p.t * 1.3);
+      r.world.billboard(q, rx, rz, p.x, y, p.z, w * Math.max(0.45, Math.abs(turn)), (w * q.h) / q.w, WHITE, WHITE, 1, 0, 0.45 + 0.4 * schein, turn < 0);
+      r.add.disc(rx, rz, p.x, y + 0.2, p.z, 0.8, c[0], c[1], c[2], (0.24 + 0.08 * Math.sin(p.t * 5)) * veil);
+    } else if (p.kind === 'mun') {
+      const name = 'fund_' + p.cal;
+      if (!r.rects[name] && !r.addSprite(name, schachtel(p.cal!))) continue;
+      const q = r.rects[name],
+        w = (p.zahl ?? 0) > KALIBER[p.cal!].box * 1.5 ? 0.5 : 0.4;
+      const c = lootColor(p);
+      r.world.billboard(q, rx, rz, p.x, y - 0.06, p.z, w, (w * q.h) / q.w, WHITE, WHITE, 1, 0, 0.1 + 0.4 * schein);
+      r.add.disc(rx, rz, p.x, y + 0.14, p.z, 0.34, c[0], c[1], c[2], (0.18 + 0.06 * Math.sin(p.t * 5)) * veil);
     } else {
       // Kerne drehen sich nicht, sie pulsieren – so bleibt das Symbol lesbar (und auch von weitem muss es vor dunklem Glas stehen)
       const c = CORES[p.core!].col;
@@ -110,10 +133,13 @@ export function drawLoot(g: Game, r: Renderer, cam: Camera, time: number, rx: nu
   }
 }
 
-/** Lichtsäule über dem Altar, an dem ein Kern wartet: von überall im Hof zu sehen */
+/** So weit weg gezeichnet, dass sie so fein wird wie die übrige Beute */
+const WAFFE_WEIT = { pistole: 150, flinte: 190, uzi: 150 } as const;
+
+/** Lichtsäule über dem Altar, an dem ein Kern oder eine Waffe wartet: von überall im Hof zu sehen */
 export function drawAltarBeam(g: Game, r: Renderer, cam: Camera, time: number, altar: Pickup): void {
   const A = g.arena;
-  const c = CORES[altar.core!].col;
+  const c = lootColor(altar);
   const al = g.altar;
   const k = 0.75 + 0.25 * Math.sin(time * 6);
   const ay = A.baseAt(al.x, al.z);

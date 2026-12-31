@@ -46,7 +46,8 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 
 /** Schalter des Einstellungsmenüs (an/aus) */
 /** detail: Auflösung der Welt – an = HIGH (480p, Standard), aus = LOW (240p) */
-export type FlagId = 'sound' | 'auto' | 'full' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
+/** waffen: womit man kämpft – an = die klassischen Waffen, aus = das Relikt (Standard) */
+export type FlagId = 'sound' | 'auto' | 'waffen' | 'full' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
 /** Stufen des Gegnerkontrasts, wie sie in der Zeile stehen */
 export const CONTRASTS = ['AUS', 'NORMAL', 'STARK'] as const;
 
@@ -55,7 +56,7 @@ const CAN_FULL = document.fullscreenEnabled === true;
 
 /**
  * Zeilen des Einstellungsmenüs: die erste ist immer die Reiterleiste der Seiten, die letzte „Zurück“.
- * Spiel: Ton, Auto-Feuer und die Regler dessen, womit man gerade spielt. Controller: seine Regler. Bild: Vollbild, Detail
+ * Spiel: Ton, Waffen, Auto-Feuer und die Regler dessen, womit man gerade spielt. Controller: seine Regler. Bild: Vollbild, Detail
  * (Auflösung), Sichtfeld, Bewegungsunschärfe, Wackeln, Blut, Helm-Visier, Bildzeit-Anzeige. Shader: was beim Nachbearbeiten
  * des Bildes an ist, und der Gegnerkontrast.
  */
@@ -63,7 +64,7 @@ export type SetRow = 'page' | SliderId | FlagId | 'contrast' | 'back';
 const DEV_ROWS: readonly (readonly SliderId[])[] = [['sens'], [], ['touchLook', 'touchMove']];
 export const settingRows = (page: number, dev: number): SetRow[] =>
   page === PAGE_GAME
-    ? ['page', 'sound', 'auto', ...DEV_ROWS[dev], 'back']
+    ? ['page', 'sound', 'waffen', 'auto', ...DEV_ROWS[dev], 'back']
     : page === PAGE_PAD
       ? ['page', 'padLook', 'padDead', 'back']
       : page === PAGE_VIEW
@@ -139,6 +140,7 @@ export function settingsHit(W: number, H: number, fx: number, fy: number, rows: 
 const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
   page: 'SEITE',
   sound: 'TON',
+  waffen: 'WAFFEN',
   auto: 'AUTO-FEUER',
   sens: 'MAUS-TEMPO',
   padLook: 'BLICK (R-STICK)',
@@ -168,13 +170,15 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
   switch (row) {
     case 'page':
       return [
-        [ui.setDev === DEV_PAD ? 'TON UND AUTO-FEUER' : 'TON, AUTO-FEUER UND EMPFINDLICHKEIT'],
+        [ui.setDev === DEV_PAD ? 'TON, WAFFEN UND AUTO-FEUER' : 'TON, WAFFEN UND EMPFINDLICHKEIT'],
         ui.padNow ? ['DRÜCK EINEN KNOPF: ER GLÜHT AUF.', 'B FÜHRT ZURÜCK'] : ['NOCH KEIN CONTROLLER DA - DRÜCK EINEN', 'SEINER KNÖPFE, DANN MELDET ER SICH'],
         ['WIE FEIN, WIE WEIT, WIE BLUTIG'],
         ['WAS NACH DEM ZEICHNEN NOCH', 'MIT DEM BILD GESCHIEHT'],
       ][ui.setPage];
     case 'sound':
       return ['MUSIK UND GERÄUSCHE' + (keys ? ' - TASTE M' : '')];
+    case 'waffen':
+      return [ui.flags.waffen ? 'PISTOLE, FLINTE, UZI: MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
     case 'full':
       return [ui.pad ? 'DAS ERLAUBT DER BROWSER NUR PER KLICK' : 'OHNE DIE LEISTEN DES BROWSERS' + (keys ? ' - TASTE F' : '')];
     case 'sens':
@@ -229,13 +233,15 @@ const BOARD: readonly (readonly [string, readonly string[], string])[][] = [
   [['', ['SHIFT'], 'SCHUB'], ['', ['R'], 'LADEN']],
   [['', ['P'], 'PAUSE'], ['', ['V'], 'HELM-VISIER']],
 ];
+/** ... und mit den klassischen Waffen */
+const BOARD_ARSENAL: typeof BOARD = [...BOARD.slice(0, 3), [['', ['1', '2', '3'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
 const BOARD_STEP = 14;
 /** ... so weit vom linken Rand der Spalte enden die Tasten */
 const BOARD_KEYS = [60, 152] as const;
 
-function drawKeys(r: Renderer, x0: number, y: number): void {
+function drawKeys(r: Renderer, x0: number, y: number, arsenal: boolean): void {
   plate(r, x0, y, SET_W, BOARD.length * BOARD_STEP + 6);
-  BOARD.forEach((pair, i) => {
+  (arsenal ? BOARD_ARSENAL : BOARD).forEach((pair, i) => {
     const ky = y + 5 + i * BOARD_STEP;
     pair.forEach(([icon, keys, what], side) => {
       let x = x0 + BOARD_KEYS[side];
@@ -305,8 +311,9 @@ export function drawSettings(r: Renderer, ui: Ui): void {
       hud.text(CONTRASTS[n], mid, ty, 1, n ? HOT : ASH, 0.5, n * 0.3);
     } else {
       const val = ui.flags[row];
-      // das Detail ist eine Wahl zwischen zwei Stufen, kein An/Aus
-      if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? HOT : BONE, 0.5, val ? 0.4 : 0.2);
+      // die Waffen und das Detail sind eine Wahl zwischen zweien, kein An/Aus
+      if (row === 'waffen') hud.text(val ? 'KLASSISCH' : 'RELIKT', mid, ty, 1, HOT, 0.5, 0.4);
+      else if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? HOT : BONE, 0.5, val ? 0.4 : 0.2);
       else hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? HOT : ASH, 0.5, val ? 0.4 : 0);
     }
   }
@@ -315,8 +322,8 @@ export function drawSettings(r: Renderer, ui: Ui): void {
   const cy = setTop(SET_MAX_ROWS + 1) + 5;
   // was dazwischen frei bleibt
   const free = (setTop(rows.length) + cy - 8) / 2;
-  if (ui.setPage === PAGE_PAD) drawPad(r, cx, Math.round(free), ui.padNow, ui.clock);
-  else if (ui.setPage === PAGE_GAME && ui.setDev === DEV_MOUSE) drawKeys(r, x0, Math.round(free - (BOARD.length * BOARD_STEP + 6) / 2));
+  if (ui.setPage === PAGE_PAD) drawPad(r, cx, Math.round(free), ui.padNow, ui.clock, ui.flags.waffen);
+  else if (ui.setPage === PAGE_GAME && ui.setDev === DEV_MOUSE) drawKeys(r, x0, Math.round(free - (BOARD.length * BOARD_STEP + 6) / 2), ui.flags.waffen);
   else if (ui.setPage === PAGE_GAME && ui.setDev === DEV_TOUCH) {
     // (die beiden Knöpfe tragen ihre Namen selbst)
     plate(r, x0, Math.round(free - 9), SET_W, 17);

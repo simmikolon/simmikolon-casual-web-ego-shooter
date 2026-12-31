@@ -1,0 +1,87 @@
+// Wie die klassischen Waffen klingen: Pulver, Stahl und Federn. Bei jedem Schuss dasselbe Gerüst – ein harter Knall, darunter ein Schlag in den
+// Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen.
+import type { Kit } from '../audio';
+
+/** `side` −1: die in der linken Hand ist einen Hauch tiefer */
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi', side: number): void {
+  const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
+  if (was === 'pistole') {
+    burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
+    burst('lowpass', 4200 * p, 0.8, t, 0.09, 0.85, out, 520);
+    burst('lowpass', 900 * p, 0.6, t + 0.03, 0.26, 0.26, out, 160);
+    tone('sine', 190 * p, 44, t, 0.16, 0.8, out);
+    tone('square', 120 * p, 50, t, 0.05, 0.12, out);
+    // (der Schlitten kommt zurück)
+    burst('bandpass', 3400 * p, 6, t + 0.07, 0.016, 0.16, out);
+  } else if (was === 'flinte') {
+    burst('highpass', 2200 * p, 0.5, t, 0.03, 0.55, out);
+    burst('lowpass', 3000 * p, 0.7, t, 0.2, 1, out, 200);
+    burst('lowpass', 700 * p, 0.6, t + 0.05, 0.5, 0.42, out, 90);
+    tone('sine', 128 * p, 30, t, 0.34, 1, out);
+    tone('square', 76 * p, 34, t, 0.11, 0.2, out);
+  } else {
+    burst('highpass', 2800 * p, 0.7, t, 0.016, 0.34, out);
+    burst('lowpass', 3000 * p, 0.8, t, 0.06, 0.52, out, 480);
+    tone('sine', 172 * p, 56, t, 0.07, 0.46, out);
+    burst('bandpass', 4600 * p, 5, t + 0.03, 0.012, 0.11, out);
+  }
+}
+
+/** Abgedrückt, und es kommt nichts */
+export function klick({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 3800, 7, t, 0.012, 0.3, out);
+  tone('square', 900, 700, t, 0.012, 0.04, out);
+}
+
+/** Ein Magazin: 0 es rutscht heraus, 1 das volle rastet ein, 2 der Schlitten schnappt vor */
+export function magazin({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
+  if (step === 0) {
+    burst('bandpass', 2800, 5, t, 0.018, 0.3, out);
+    burst('bandpass', 1300, 1.8, t + 0.03, 0.14, 0.16, out, 2100);
+  } else if (step === 1) {
+    burst('bandpass', 1500, 1.6, t, 0.05, 0.34, out, 900);
+    burst('bandpass', 2300, 4, t + 0.05, 0.02, 0.4, out);
+    tone('sine', 180, 90, t + 0.05, 0.06, 0.26, out);
+  } else {
+    burst('bandpass', 2600, 3, t, 0.02, 0.36, out);
+    burst('bandpass', 3600, 5, t + 0.045, 0.018, 0.42, out);
+    tone('sine', 240, 120, t + 0.045, 0.05, 0.2, out);
+  }
+}
+
+/** Der Vorderschaft: 0 zurück, 1 wieder vor */
+export function pumpe({ t, out, tone, burst }: Kit, step: 0 | 1): void {
+  const f = step ? 1.25 : 1;
+  burst('bandpass', 1500 * f, 1.4, t, 0.06, 0.4, out, 2400 * f);
+  burst('bandpass', 2500 * f, 4, t + 0.06, 0.022, 0.52, out);
+  tone('sine', 210 * f, 96, t + 0.06, 0.06, 0.3, out);
+}
+
+/** Eine Patrone wird in die Röhre gedrückt */
+export function patrone({ t, out, tone, burst }: Kit, n: number): void {
+  burst('bandpass', 1700 + n * 60, 2.4, t, 0.04, 0.3, out, 2600);
+  burst('bandpass', 3000 + n * 80, 6, t + 0.05, 0.016, 0.34, out);
+  tone('triangle', 420 + n * 18, 380, t + 0.05, 0.04, 0.08, out);
+}
+
+/** Die Waffe kommt hoch: Leder, dann ein Griff um Stahl */
+export function ziehen({ t, out, burst }: Kit, schwer: boolean): void {
+  burst('bandpass', schwer ? 700 : 1100, 1.1, t, 0.12, 0.2, out, schwer ? 1300 : 2300);
+  burst('bandpass', schwer ? 1900 : 2900, 4, t + 0.1, 0.02, 0.26, out);
+}
+
+/** Munition aufgehoben */
+export function schachtel({ t, out, tone, burst }: Kit): void {
+  for (let i = 0; i < 3; i++) burst('bandpass', 2600 + i * 500, 6, t + i * 0.035, 0.018, 0.24, out);
+  tone('triangle', 520, 780, t + 0.05, 0.1, 0.12, out);
+}
+
+/** Eine neue Waffe: durchgeladen, und ein tiefer Akkord dazu */
+export function gefunden(k: Kit): void {
+  pumpe(k, 0);
+  pumpe({ ...k, t: k.t + 0.16 }, 1);
+  for (const [i, f] of [110, 164.8, 220].entries()) {
+    k.tone('sawtooth', f, f, k.t + 0.24 + i * 0.05, 0.5, 0.07, k.out, 0.02);
+    k.tone('triangle', f * 2, f * 2, k.t + 0.24 + i * 0.05, 0.4, 0.09, k.out, 0.02);
+  }
+}

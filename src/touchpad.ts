@@ -22,6 +22,9 @@ export interface PadState {
   dashMax: number;
   /** Entladung bereit */
   altReady: boolean;
+  /** Er trägt die klassischen Waffen: Dann gibt es Knöpfe zum Laden und Wechseln */
+  arsenal: boolean;
+  canLoad: boolean;
 }
 
 const CSS = `
@@ -73,6 +76,9 @@ const CSS = `
   border: 2px solid rgba(242, 234, 211, .35); background: rgba(7, 4, 15, .45); transition: opacity .25s; }
 #pad .btn svg { width: 55%; height: 55%; overflow: visible; }
 #pad .btn.big { width: 70px; height: 70px; }
+#pad .btn.mid { width: 50px; height: 50px; }
+#pad .btn.mid.dim { opacity: .4; }
+#pad .btn.mid .lbl { font-size: 9px; }
 #pad .btn.small { width: 40px; height: 40px; }
 #pad .btn.small svg { width: 50%; height: 50%; }
 #pad .btn.down { transform: scale(.92); }
@@ -102,6 +108,10 @@ const ICON = {
   alt: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle r="2.2" fill="currentColor"/><circle r="5.5"/><circle r="9" stroke-dasharray="3 2"/></svg>',
   // Sprung: Doppelpfeil nach vorn
   dash: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M-8 6 L0 -2 L8 6"/><path d="M-8 -1 L0 -9 L8 -1"/></svg>',
+  // Laden: eine Patrone und ein Pfeil im Kreis
+  laden: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7.6 -4 A8.6 8.6 0 1 0 8.6 1.5"/><path d="M8.6 -9 V-3.4 H3"/><path d="M-2 4.5 V-1.5 Q0 -6 2 -1.5 V4.5 Z" fill="currentColor" stroke="none"/></svg>',
+  // Wechseln: zwei Pfeile
+  waffe: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M-8 -4 H7 M3 -8 L7 -4 L3 0"/><path d="M8 5 H-7 M-3 1 L-7 5 L-3 9"/></svg>',
   pause: '<svg viewBox="-10 -10 20 20" fill="currentColor"><rect x="-7" y="-8" width="5" height="16"/><rect x="2" y="-8" width="5" height="16"/></svg>',
   full: '<svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M-9 -3 V-9 H-3 M3 -9 H9 V-3 M9 3 V9 H3 M-3 9 H-9 V3"/></svg>',
 };
@@ -115,6 +125,8 @@ export class TouchLayer {
   private top!: HTMLDivElement;
   private alt!: HTMLDivElement;
   private dash!: HTMLDivElement;
+  private laden!: HTMLDivElement;
+  private waffe!: HTMLDivElement;
 
   constructor(
     private input: Input,
@@ -169,6 +181,8 @@ export class TouchLayer {
 
     this.alt.classList.toggle('ready', s.altReady);
     this.dash.classList.toggle('ready', s.dashReady);
+    for (const b of [this.laden, this.waffe]) b.style.display = s.arsenal ? '' : 'none';
+    this.laden.classList.toggle('dim', !s.canLoad);
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
     const says2 = s.dashMax > 1 ? 'SCHUB ' + s.dashN + '/' + s.dashMax : 'SCHUB',
       lbl2 = this.dash.querySelector('.lbl')!;
@@ -225,6 +239,10 @@ export class TouchLayer {
     const right = 'calc(14px + env(safe-area-inset-right))';
     this.alt = btn('big alt play', ICON.alt, 'ENTLADUNG', 'alt', { right, top: 'calc(min(43%, 76.5% - 135px) - 35px)', color: 'rgb(255, 170, 190)' });
     this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'SCHUB', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
+    // (nur mit den klassischen Waffen: links neben der Entladung)
+    const beside = 'calc(100px + env(safe-area-inset-right))';
+    this.waffe = btn('mid play', ICON.waffe, 'WAFFE', 'waffe', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
+    this.laden = btn('mid play', ICON.laden, 'LADEN', 'laden', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 97px)' });
     btn('small play', ICON.pause, '', 'pause', {}, this.top);
     if (document.fullscreenEnabled) btn('small', ICON.full, '', null, {}, this.top);
     el('turn', 'GERÄT QUER HALTEN');

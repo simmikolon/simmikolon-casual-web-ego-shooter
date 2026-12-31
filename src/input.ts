@@ -66,6 +66,12 @@ export class Input {
   padY = 0;
   padLook = 0;
   padFire = false;
+  /** Er trägt das Arsenal: Dann wechseln Y und das Steuerkreuz die Waffe, und X lädt nach, statt zu feuern */
+  arsenal = false;
+  /** Die Waffe wechseln: eine weiter (1) oder zurück (-1) */
+  swap = 0;
+  private rolled = 0;
+  private rolledAt = 0;
   private padPrev: boolean[] = [];
   /** was am Gamepad gerade gedrückt ist (null: es ist keines da) */
   padNow: PadState | null = null;
@@ -146,7 +152,20 @@ export class Input {
       if (e.button === 0) this.mouseFire = false;
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        // eine Raste, eine Waffe – und ein Trackpad, das hundert kleine Schritte meldet, blättert trotzdem nicht durch
+        if (e.timeStamp - this.rolledAt > 250) this.rolled = 0;
+        this.rolled += e.deltaMode ? e.deltaY * 30 : e.deltaY;
+        if (Math.abs(this.rolled) < 30 || e.timeStamp - this.rolledAt < 130) return;
+        this.swap = Math.sign(this.rolled);
+        this.rolled = 0;
+        this.rolledAt = e.timeStamp;
+      },
+      { passive: false },
+    );
     window.addEventListener('mousemove', (e) => {
       // auch ohne Pointer Lock nutzbar (z. B. in eingebetteten Vorschauen)
       this.lookDX += clamp(e.movementX || 0, -250, 250);
@@ -232,11 +251,13 @@ export class Input {
   }
 
   /** Ein Knopf der Touch-Steuerung wurde angetippt. */
-  press(what: 'alt' | 'dash' | 'pause'): void {
+  press(what: 'alt' | 'dash' | 'pause' | 'laden' | 'waffe'): void {
     this.touch = true;
     this.onGesture?.();
     if (what === 'alt') this.altPressed = true;
     else if (what === 'dash') this.dashPressed = true;
+    else if (what === 'laden') this.pressed.add('KeyR');
+    else if (what === 'waffe') this.swap = 1;
     else this.pressed.add('KeyP');
   }
 
@@ -266,7 +287,8 @@ export class Input {
    * Am Frame-Anfang aufrufen: liest das erste Gamepad aus (Standardbelegung). Die Sticks liegen
    * danach in padX/padY/padLook; Knöpfe lösen dieselben Signale aus wie Tasten, damit Spiel und
    * Menüs nichts davon wissen müssen: A = Schub bzw. Bestätigen, B/RB/LT = Entladung, LB =
-   * Schub, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten.
+   * Schub, Start = Pause, Y/Select = Einstellungen, Steuerkreuz und Stick-Ausschläge = Pfeiltasten. Mit dem Arsenal in
+   * der Hand: X = Laden, Y und Steuerkreuz = Waffe wechseln.
    */
   pollPad(): void {
     const gp = this.findPad();
@@ -287,11 +309,11 @@ export class Input {
       const x = gp.buttons[i];
       return !!x && (x.pressed || x.value > 0.35);
     };
-    this.padFire = b(7) || b(2);
+    this.padFire = b(7) || (b(2) && !this.arsenal);
     this.padNow = { on: gp.buttons.map((_, i) => b(i)), lx: gp.axes[0] ?? 0, ly: gp.axes[1] ?? 0, rx: gp.axes[2] ?? 0, ry: gp.axes[3] ?? 0 };
     const sx = this.stickFree ? 0 : this.padX;
     const sy = this.stickFree ? 0 : this.padY;
-    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, b(3) || b(8)];
+    const now = [b(0), b(1), b(4), b(5), b(6), b(9), b(12) || sy < -0.6, b(13) || sy > 0.6, b(14) || sx < -0.6, b(15) || sx > 0.6, (b(3) && !this.arsenal) || b(8), b(2), b(3) || b(15), b(14)];
     const hit = (i: number): boolean => now[i] && !this.padPrev[i];
     if (hit(0)) {
       this.dashPressed = true;
@@ -302,6 +324,11 @@ export class Input {
     if (hit(2)) this.dashPressed = true;
     if (hit(5)) this.pressed.add('KeyP');
     if (hit(10)) this.pressed.add('KeyO');
+    if (this.arsenal) {
+      if (hit(11)) this.pressed.add('KeyR');
+      if (hit(12)) this.swap = 1;
+      if (hit(13)) this.swap = -1;
+    }
     ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((code, i) => {
       if (hit(6 + i)) this.pressed.add(code);
     });
@@ -338,6 +365,7 @@ export class Input {
     this.ptrMoved = false;
     this.altPressed = false;
     this.dashPressed = false;
+    this.swap = 0;
     this.padBack = false;
   }
 }

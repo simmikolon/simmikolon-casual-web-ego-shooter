@@ -12,12 +12,14 @@ export function uiState(app: App, helmOn: boolean): Ui {
   const { audio, input, progress, r, settings } = app;
   // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
   const next = app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
+  // (im Titel zählt, was eingestellt ist, sonst, womit die Partie gespielt wird)
+  const { best, bestTime } = progress.tafel(app.inTitle ? settings.klassisch : app.game.rules.arsenal !== null);
   return {
     mode: app.mode,
     clock: app.clock,
-    best: progress.best[app.shown][app.played],
+    best: best[app.shown][app.played],
     newBest: progress.newBest,
-    bestTime: progress.bestTime[app.shown][app.played],
+    bestTime: bestTime[app.shown][app.played],
     newTime: progress.newTime,
     muted: audio.muted,
     sliders: settings.sliders,
@@ -43,9 +45,9 @@ export function uiState(app: App, helmOn: boolean): Ui {
     selWaves: app.def.waves ?? WAVES,
     selLord: app.def.boss ?? 'DER GRUFTFÜRST',
     selT: app.clock - app.selAt,
-    ranks: DIFFICULTIES.map((_, d) => ({ score: progress.best[app.sel][d], time: progress.bestTime[app.sel][d] })),
+    ranks: DIFFICULTIES.map((_, d) => ({ score: best[app.sel][d], time: bestTime[app.sel][d] })),
     open: progress.open,
-    beaten: progress.bestTime.map((times) => times.some((t) => t > 0)),
+    beaten: bestTime.map((times) => times.some((t) => t > 0)),
     diff: DIFFICULTIES[app.dsel],
     goal: next ? next.unlockWave : 0,
     goalName: next ? next.name : '',

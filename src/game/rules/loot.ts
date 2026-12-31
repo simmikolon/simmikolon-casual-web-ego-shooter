@@ -84,7 +84,7 @@ export class Loot {
     if (lord) {
       // seine Beute fällt erst, wenn er zerborsten ist (siehe lord.dying)
     } else if (big) {
-      g.rules.relic.trove(e.x, e.z);
+      g.rules.trove(e.x, e.z);
       if (this.heartCool <= 0) {
         g.drop('heart', e.x + 0.5, e.z + 0.3);
         this.heartCool = heartCool;
@@ -101,7 +101,7 @@ export class Loot {
       }
     } else if (thief) {
       // sein Sack: Ampullen, ein Herz – und oft eine Kraftgabe
-      g.rules.relic.trove(e.x, e.z);
+      g.rules.trove(e.x, e.z);
       g.drop('heart', e.x + 0.45, e.z + 0.25);
       this.heartCool = heartCool;
       if (Math.random() < 0.6) {

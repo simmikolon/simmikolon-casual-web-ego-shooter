@@ -1,0 +1,500 @@
+// Das klassische Arsenal: Pistole, Schrotflinte, Uzi – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu spielen neben dem Relikt
+// (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein Arsenal auf, und das Relikt bleibt im Schrank.
+//
+// Man beginnt mit der Pistole. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi eine zweite, dann trägt man ein
+// Paar, eine in jeder Hand. Für die Pistole reicht der Vorrat immer, alles andere frisst Munition, die Gegner fallen lassen.
+//
+//   Laden      ein Magazin auf einmal – beim Paar beide zugleich –, die Schrotflinte Patrone für Patrone; wer dabei abdrückt, hört auf und schießt
+//   Rausch     macht hier nicht stärker: Er gibt Punkte, treibt die Musik und füllt die Entladung
+//   Overdrive  acht Sekunden lang kostet kein Schuss etwas, und alles geht schneller
+//
+// Von außen: Rules ruft update (jedes Bild, in dem man handeln kann), settle (immer), falls, trove, supply und gift; Game ruft take, wenn etwas
+// aufgehoben ist. Das Bild steht in hud/arsenal.ts, die Zeichnung in art/waffen/arsenal/.
+import { clamp, rand } from '../../core/util';
+import * as klang from '../../klang/arsenal';
+import { BOX_HP, GABEN, KALIBER, type Kaliber, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
+import type { Enemy, Pickup, V3 } from '../entities';
+import type { Game } from '../game';
+import type { RGB } from '../../gfx/renderer';
+import { Casings } from './casings';
+import { Lead, POWDER } from './lead';
+
+/** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
+const SENKEN = 0.13,
+  HEBEN = 0.22,
+  BEREIT = 0.07;
+/** Wer während einer Pause abdrückt, dessen Schuss merkt sie sich so lange (s) */
+const MERKT = 0.18;
+/** ... und wer nachladen will, solange sie noch durchlädt oder erst hochkommt, dessen Wunsch so lange */
+const MERKT_LADEN = 0.7;
+/** Augenblicke im Laden eines Magazins (0..1): das alte fällt, das neue ist da, es rastet ein, der Schlitten schnappt vor */
+export const FAELLT = 0.2,
+  KOMMT = 0.38,
+  RASTET = 0.62,
+  SCHNAPPT = 0.8;
+/** Die Schrotflinte: so lange (s) hebt er sie zum Laden an und setzt sie wieder ab; so weit in einer Patrone ist sie drin */
+const ANSETZEN = 0.2,
+  ABSETZEN = 0.3;
+export const DRIN = 0.6;
+/** ... und nach dem Schuss (s): zurück, wieder vor */
+export const PUMPE = [0.22, 0.44] as const;
+/** So weit trägt Schrot das Auto-Feuer */
+const REICHT = 9;
+
+/** Eine Waffe in einer Hand */
+export interface Hand {
+  /** 1 = rechts, −1 = links */
+  side: 1 | -1;
+  ammo: number;
+  /** Zeit seit ihrem letzten Schuss (s), und der wievielte es war */
+  since: number;
+  shots: number;
+  kick: number;
+}
+/** Was er von einer Waffe hat */
+export interface Besitz {
+  id: WaffenId;
+  haende: Hand[];
+}
+/** Woran er gerade ist: −1 = nichts, sonst 0..1 */
+export interface Laden {
+  t: number;
+  /** war sie ganz leer? (dann steht der Schlitten offen) */
+  leer: boolean;
+  /** Patrone für Patrone: ansetzen, laden, absetzen */
+  phase: 'auf' | 'patrone' | 'zu';
+}
+
+export class Arsenal {
+  /** Hülsen in der Luft und am Boden; das Dauerfeuer der Uzi leiht sich seine Leuchtspuren vom Blei */
+  readonly lead: Lead;
+  readonly cases: Casings;
+  /** Was er trägt */
+  readonly besitz = new Map<WaffenId, Besitz>();
+  /** Was er in der Hand hat – und was gleich, wenn er gerade wechselt */
+  id: WaffenId = 'pistole';
+  next: WaffenId | null = null;
+  /** Wechseln: so weit ist sie gerade unten (0 = oben, 1 = ganz weg) */
+  sunk = 1;
+  laden: Laden = { t: -1, leer: false, phase: 'auf' };
+  /** Vorrat je Kaliber */
+  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0 };
+  /** Zum Testen und im Raum der Brut: Nichts geht aus */
+  endlos = false;
+  /** Zeit seit dem letzten Fund (s), was es war und wie viel */
+  got: { t: number; cal: Kaliber | null; n: number } = { t: 9, cal: null, n: 0 };
+  /** Zeit, seit die Waffe in der Hand ist (s) */
+  held = 0;
+  /** für die Auswertung */
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0 } as Record<WaffenId, number> };
+  private cool = 0;
+  private want = 0;
+  private wantLoad = 0;
+  private wasFire = false;
+  /** beim Paar: wer als Nächstes schießt */
+  private turnOf = 0;
+  private purse = 0;
+  /** so viele Gaben des Altars sind schon vergeben */
+  private given = 0;
+  private pumped = 0;
+
+  constructor(private readonly g: Game) {
+    this.lead = new Lead(g);
+    this.cases = this.lead.cases;
+    this.nimm('pistole');
+  }
+
+  // ---------------------------------------------------------------- Was er hat
+
+  get def(): WaffenDef {
+    return WAFFEN[this.id];
+  }
+  get haende(): Hand[] {
+    return this.besitz.get(this.id)!.haende;
+  }
+  get paar(): boolean {
+    return this.haende.length > 1;
+  }
+  /** Ihre Werte: einzeln oder als Paar */
+  werte(id = this.id): Werte {
+    const d = WAFFEN[id];
+    return (this.besitz.get(id)?.haende.length ?? 1) > 1 && d.paar ? d.paar : d.eine;
+  }
+  get color(): RGB {
+    return this.def.col;
+  }
+  /** Schuss in beiden Händen; so viele gingen hinein */
+  get ammo(): number {
+    return this.haende.reduce((n, h) => n + h.ammo, 0);
+  }
+  get size(): number {
+    return this.def.magazin * this.haende.length;
+  }
+  /** Vorrat für diese Waffe (Infinity: geht nie aus) */
+  spare(id = this.id): number {
+    const k = WAFFEN[id].kaliber;
+    return k && !this.endlos ? this.vorrat[k] : Infinity;
+  }
+  /** Schuss insgesamt, die ihm mit dieser Waffe bleiben */
+  bleibt(id: WaffenId): number {
+    const b = this.besitz.get(id);
+    return b ? b.haende.reduce((n, h) => n + h.ammo, 0) + this.spare(id) : 0;
+  }
+  get loading(): boolean {
+    return this.laden.t >= 0;
+  }
+  get canLoad(): boolean {
+    return !this.loading && this.next === null && this.spare() > 0 && this.ammo < this.size;
+  }
+  /** Fehlt es an Munition für irgendetwas, das er trägt? */
+  get low(): boolean {
+    return this.kaliber.some((k) => this.vorrat[k] < KALIBER[k].box * 1.2);
+  }
+  /** Kaliber, die er brauchen kann */
+  get kaliber(): Kaliber[] {
+    return WAFFEN_IDS.flatMap((id) => (this.besitz.has(id) && WAFFEN[id].kaliber ? [WAFFEN[id].kaliber!] : []));
+  }
+  /** So weit trägt sie das Auto-Feuer (null: so weit wie jede) */
+  get reach(): number | null {
+    return this.def.schrot ? REICHT : null;
+  }
+
+  // ---------------------------------------------------------------- Ein Bild lang
+
+  /** `slot`: Taste 1, 2, 3 …; `step`: eine weiter (1) oder zurück (−1) */
+  update(dt: number, fire: boolean, load: boolean, slot = 0, step = 0): void {
+    this.got.t += dt;
+    this.held += dt;
+    this.waehle(slot, step);
+    this.wechsle(dt);
+    // (wer kurz tippt, während sie noch nachlädt oder durchlädt, dessen Schuss kommt gleich danach)
+    this.want = fire ? MERKT : Math.max(0, this.want - dt);
+    const pressed = fire && !this.wasFire;
+    this.wasFire = fire;
+    const will = fire || this.want > 0;
+    this.cool -= dt;
+    this.pumpe();
+    this.wantLoad = load ? MERKT_LADEN : Math.max(0, this.wantLoad - dt);
+    if (this.loading) this.lade(dt, will);
+    else if (this.wantLoad > 0) this.beginne();
+    const ready = this.next === null && this.sunk < BEREIT / HEBEN && !this.loading;
+    const hagelt = ready && fire && this.ammo > 0 && !!this.def.hagel;
+    this.lead.update(dt, hagelt, 1);
+    if (!ready) {
+      this.cool = Math.max(this.cool, 0);
+      return;
+    }
+    if (this.ammo <= 0) {
+      this.cool = Math.max(this.cool, 0);
+      // leer: Sie lädt von selbst, sobald der Schuss verklungen ist – oder er greift zur nächsten, die noch etwas hat
+      if (Math.min(...this.haende.map((h) => h.since)) < 0.2) return;
+      if (this.spare() > 0) this.beginne();
+      else {
+        if (pressed) this.g.sfx.play(klang.klick);
+        this.log.dry++;
+        this.zieh(this.beste());
+      }
+      return;
+    }
+    if (!will) {
+      this.cool = Math.max(this.cool, 0);
+      return;
+    }
+    if (this.cool > 0) return;
+    const { perks, overdrive } = this.g;
+    const pace = this.werte().pace * (perks.heavy ? SCHWER.pace : 1) * (overdrive > 0 ? WAHN : 1);
+    this.cool = Math.max(this.cool, -pace / 2) + pace;
+    this.want = 0;
+    this.schiesse();
+  }
+
+  /** Jedes Bild, auch wenn der Spieler fällt */
+  settle(dt: number): void {
+    for (const { haende } of this.besitz.values()) for (const h of haende) {
+      h.since += dt;
+      h.kick = Math.max(0, h.kick - dt * (5 + h.kick * 8));
+    }
+    this.lead.settle(dt);
+  }
+
+  // ---------------------------------------------------------------- Wechseln
+
+  private waehle(slot: number, step: number): void {
+    const now = this.next ?? this.id;
+    if (slot > 0) {
+      const id = WAFFEN_IDS.find((id) => WAFFEN[id].platz === slot);
+      if (id && this.besitz.has(id)) this.zieh(id);
+    } else if (step) {
+      const alle = WAFFEN_IDS.filter((id) => this.besitz.has(id) && (id === now || this.bleibt(id) > 0));
+      this.zieh(alle[(alle.indexOf(now) + step + alle.length) % alle.length]);
+    }
+  }
+
+  /** Greift zu dieser */
+  zieh(id: WaffenId): void {
+    if (id === (this.next ?? this.id)) return;
+    // (kehrt er um, ehe die alte unten ist, kommt sie einfach wieder hoch)
+    this.next = id === this.id ? null : id;
+    if (this.loading && this.laden.phase !== 'zu') this.laden.t = -1;
+  }
+
+  private wechsle(dt: number): void {
+    if (this.next === null) {
+      this.sunk = Math.max(0, this.sunk - dt / HEBEN);
+      return;
+    }
+    this.sunk += dt / SENKEN;
+    if (this.sunk < 1) return;
+    this.sunk = 1;
+    this.id = this.next;
+    this.next = null;
+    this.held = 0;
+    this.laden.t = -1;
+    this.turnOf = 0;
+    this.cool = 0;
+    this.want = 0;
+    this.pumped = 2;
+    this.g.sfx.play(klang.ziehen, !!this.def.einzeln);
+  }
+
+  /** Die stärkste, für die noch etwas da ist */
+  private beste(): WaffenId {
+    return ([...WAFFEN_IDS].reverse().find((id) => this.bleibt(id) > 0)) ?? 'pistole';
+  }
+
+  // ---------------------------------------------------------------- Laden
+
+  private beginne(): void {
+    if (!this.canLoad) return;
+    // (nach einem Schuss muss erst durchgeladen sein)
+    if (this.def.einzeln && this.pumped < 2) return;
+    this.laden = { t: 0, leer: this.ammo <= 0, phase: 'auf' };
+    this.want = this.wantLoad = 0;
+    if (!this.def.einzeln) this.g.sfx.play(klang.magazin, 0);
+  }
+
+  private lade(dt: number, will: boolean): void {
+    const L = this.laden;
+    const { sfx, overdrive } = this.g;
+    const schnell = overdrive > 0 ? 1 / WAHN : 1;
+    const p = L.t;
+    if (!this.def.einzeln) {
+      L.t += (dt * schnell) / this.werte().laden;
+      if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) this.cases.toss([h.side * (this.paar ? 17 : 9), -26, 44]);
+      if (p < RASTET && L.t >= RASTET) {
+        sfx.play(klang.magazin, 1);
+        // (ab hier ist es drin: Wer jetzt wechselt, hat es nicht umsonst getan)
+        for (const h of this.haende) this.fuelle(h, this.def.magazin - h.ammo);
+      }
+      if (p < SCHNAPPT && L.t >= SCHNAPPT) sfx.play(klang.magazin, 2);
+      if (L.t >= 1) L.t = -1;
+      return;
+    }
+    const [h] = this.haende;
+    if (L.phase === 'auf') {
+      L.t += (dt * schnell) / ANSETZEN;
+      if (L.t >= 1) {
+        L.phase = 'patrone';
+        L.t = 0;
+      }
+    } else if (L.phase === 'patrone') {
+      L.t += (dt * schnell) / this.def.eine.laden;
+      if (p < DRIN && L.t >= DRIN) {
+        this.fuelle(h, 1);
+        sfx.play(klang.patrone, h.ammo);
+      }
+      // voll, nichts mehr da – oder er will schießen
+      if (L.t >= 1 || (will && h.ammo > 0 && L.t >= DRIN + 0.1)) {
+        L.t = 0;
+        if (h.ammo >= this.def.magazin || this.spare() <= 0 || will) {
+          L.phase = 'zu';
+          if (L.leer) {
+            sfx.play(klang.pumpe, 0);
+            this.pumped = 1;
+          }
+        }
+      }
+    } else {
+      // (war sie leer, muss er noch einmal durchladen)
+      L.t += (dt * schnell) / (L.leer ? ABSETZEN : ABSETZEN * 0.6);
+      if (L.leer && this.pumped < 2 && L.t >= 0.6) {
+        this.pumped = 2;
+        sfx.play(klang.pumpe, 1);
+      }
+      if (L.t >= 1) {
+        L.t = -1;
+        this.pumped = 2;
+      }
+    }
+  }
+
+  private fuelle(h: Hand, n: number): void {
+    const k = this.def.kaliber;
+    const m = Math.min(n, this.spare());
+    h.ammo += m;
+    if (k && !this.endlos) this.vorrat[k] -= m;
+  }
+
+  /** Nach jedem Schuss mit der Schrotflinte: zurück (die Hülse springt heraus), wieder vor */
+  private pumpe(): void {
+    if (!this.def.einzeln || this.pumped > 1 || this.loading) return;
+    const { since } = this.haende[0];
+    const schnell = this.g.overdrive > 0 ? WAHN : 1;
+    if (since < PUMPE[this.pumped] * schnell) return;
+    if (!this.pumped) this.cases.eject([15, -13.5, 48], 1.5, 'schrot');
+    this.g.sfx.play(klang.pumpe, this.pumped as 0 | 1);
+    this.pumped++;
+  }
+
+  // ---------------------------------------------------------------- Der Schuss
+
+  private schiesse(): void {
+    const { g, haende, def } = this;
+    let h = haende[this.turnOf % haende.length];
+    if (h.ammo <= 0) h = haende.find((h) => h.ammo > 0)!;
+    this.turnOf = (haende.indexOf(h) + 1) % haende.length;
+    const w = this.werte();
+    h.since = 0;
+    h.shots++;
+    h.kick = w.kick;
+    this.log.shots++;
+    this.log.per[this.id]++;
+    if (g.overdrive <= 0) h.ammo--;
+
+    const muzzle: V3 = [h.side * w.vorn[0], w.vorn[1], 0.5];
+    const dmg = w.dmg * (g.perks.heavy ? SCHWER.dmg : 1);
+    if (def.schrot) {
+      g.gun.volley(g.yaw, def.schrot.streuung, def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER);
+      this.pumped = 0;
+    } else if (def.hagel) {
+      this.lead.bullet(g.yaw, muzzle, dmg, 1, false, POWDER);
+      this.cases.eject([h.side * (this.paar ? 20 : 16.5), -9.5, 50], h.side * 1.3);
+    } else {
+      // (die erste Kugel sitzt; wer sie herausjagt, streut ein wenig)
+      g.gun.ray(g.yaw + rand(-1, 1) * 0.008, POWDER, null, muzzle, false, dmg);
+      const t = g.tracers[g.tracers.length - 1];
+      t.band = 1;
+      t.w = 0.026;
+      t.life += 0.04;
+      this.cases.eject([h.side * (this.paar ? 20 : 15.5), -10, 48], h.side * 1.4);
+    }
+    g.gun.muzzle = 1;
+    g.shake = Math.min(1.5, g.shake + w.shake);
+    g.feel.fire(def.hagel ? 0.22 : w.kick, haende.length > 1 ? h.side : 0);
+    g.flare.fire(muzzle[0], POWDER);
+    g.sfx.play(klang.knall, this.id, h.side);
+  }
+
+  // ---------------------------------------------------------------- Fundstücke
+
+  /** Er bekommt diese Waffe – oder, hat er schon eine, die zweite für die linke Hand. Hat er alles, gibt es Munition. `still`: ohne Fanfare */
+  nimm(id: WaffenId, still = true): void {
+    const { g } = this;
+    const d = WAFFEN[id];
+    const da = this.besitz.get(id);
+    const hand = (side: 1 | -1): Hand => ({ side, ammo: d.magazin, since: 9, shots: 0, kick: 0 });
+    if (!da) this.besitz.set(id, { id, haende: [hand(1)] });
+    else if (d.paar && da.haende.length < 2) da.haende.push(hand(-1));
+    else {
+      if (d.kaliber) this.munition(d.kaliber, KALIBER[d.kaliber].start);
+      return;
+    }
+    if (d.kaliber) this.vorrat[d.kaliber] = Math.min(KALIBER[d.kaliber].most, this.vorrat[d.kaliber] + KALIBER[d.kaliber].start);
+    if (still) return;
+    const zwei = !!da;
+    g.notes.stage(this.werte(id).name, 2.4, { look: 'glow', col: d.col, sub: zwei ? 'EINE IN JEDER HAND' : d.sagt, subCol: d.col, slight: true });
+    g.sfx.play(klang.gefunden);
+    g.screenFlash = Math.max(g.screenFlash, 0.14);
+    g.flashes.push({ x: g.x, y: g.y + 0.7, z: g.z, radius: 7, col: d.col, t: 0, life: 0.4, ball: 0 });
+    // gleich in die Hand damit
+    if (this.id === id && this.next === null) {
+      this.next = id;
+      this.laden.t = -1;
+    } else this.zieh(id);
+  }
+
+  private munition(k: Kaliber, n: number): void {
+    const was = this.vorrat[k];
+    this.vorrat[k] = Math.min(KALIBER[k].most, was + n);
+    // (was kurz hintereinander kommt, zählt zusammen)
+    const more = this.got.cal === k && this.got.t < 0.8 ? this.got.n : 0;
+    this.got = { t: 0, cal: k, n: more + this.vorrat[k] - was };
+    this.log.found += this.vorrat[k] - was;
+    this.g.sfx.play(klang.schachtel);
+  }
+
+  /** Aufgehoben */
+  take(p: Pickup): void {
+    if (p.waffe) this.nimm(p.waffe, false);
+    else if (p.cal) this.munition(p.cal, p.zahl ?? KALIBER[p.cal].box);
+  }
+
+  /** Der Spieler hat einen erlegt: ab und zu liegt eine Schachtel da, eher von dem, was ihm fehlt */
+  falls(e: Enemy): void {
+    const { kaliber } = this;
+    if (!kaliber.length || e.type === 'lord') return;
+    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds));
+    if (this.purse < BOX_HP) return;
+    const voll = (k: Kaliber): number => this.vorrat[k] / KALIBER[k].most;
+    const pool = kaliber.filter((k) => voll(k) < 1);
+    if (!pool.length) return;
+    this.purse -= BOX_HP;
+    pool.sort((a, b) => voll(a) - voll(b));
+    const k = pool[Math.random() < 0.7 ? 0 : pool.length - 1];
+    this.lege({ cal: k, zahl: KALIBER[k].box }, e.x, e.z);
+  }
+
+  /** Was ein Großer bei sich trägt: von allem eine doppelte Schachtel (die des Fürsten fliegt einem zu) */
+  trove(x: number, z: number, lord = false): void {
+    this.kaliber.forEach((k, i, all) => this.lege({ cal: k, zahl: KALIBER[k].box * 2 }, x + (i - (all.length - 1) / 2) * 0.5, z, lord));
+  }
+
+  private lege(was: Pick<Pickup, 'cal' | 'zahl' | 'waffe'>, x: number, z: number, homing = false): void {
+    const { g } = this;
+    g.pickups.push({ x, y: g.arena.groundAt(x, z) + (homing ? 1 : 0.28), z, kind: was.waffe ? 'waffe' : 'mun', ...was, t: 0, ttl: 28, orbit: false, homing });
+  }
+
+  /** Die Welle ist geschafft: Der Altar füllt auf – und gibt vielleicht eine Waffe her. Liefert, was unter „Geschafft“ steht. */
+  supply(): { text: string; col: RGB } {
+    const al = this.g.altar;
+    this.kaliber.forEach((k, i) => this.lege({ cal: k, zahl: KALIBER[k].altar }, al.x + 0.3 + i * 0.4, al.z, true));
+    const id = this.gift(this.g.wave);
+    if (!id) return { text: this.kaliber.length ? 'DER ALTAR FÜLLT DEINE TASCHEN' : 'VERSCHNAUF', col: [0.95, 0.85, 0.6] };
+    return { text: this.besitz.has(id) ? 'EINE ZWEITE ' + WAFFEN[id].eine.name + ' AM ALTAR' : WAFFEN[id].eine.name + ' AM ALTAR', col: WAFFEN[id].col };
+  }
+
+  /** Nach so vielen Wellen: Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */
+  gift(welle: number): WaffenId | null {
+    const gabe = GABEN[this.given];
+    if (!gabe || gabe.welle > welle) return null;
+    this.given++;
+    const { g } = this;
+    const al = g.altar;
+    const ay = g.arena.baseAt(al.x, al.z);
+    const { col } = WAFFEN[gabe.id];
+    g.pickups.push({ x: al.x, y: ay + 1.4, z: al.z, kind: 'waffe', waffe: gabe.id, t: 0.7 + this.given * 1.4, ttl: 1e9, orbit: true, homing: false });
+    g.flashes.push({ x: al.x, y: ay + 1.1, z: al.z, radius: 9, col, t: 0, life: 0.7, ball: 0.8 });
+    g.parts.burst(al.x, ay + 1.1, al.z, 22, col, 3.5, 0.8, 0.05, 2.5);
+    g.sfx.coreSpawn();
+    return gabe.id;
+  }
+
+  /** Zum Testen und im Raum der Brut: Er hat alles, und nichts geht aus */
+  alles(): void {
+    for (const id of WAFFEN_IDS) {
+      if (!this.besitz.has(id)) this.nimm(id);
+      if (WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(id);
+    }
+    this.given = GABEN.length;
+    this.endlos = true;
+  }
+
+  /** Zum Testen: Diese in der Hand, `zwei` = als Paar */
+  gib(id: WaffenId, zwei: boolean): void {
+    if (!this.besitz.has(id)) this.nimm(id);
+    if (zwei && WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(id);
+    this.id = id;
+    this.next = null;
+    this.sunk = 0;
+  }
+}

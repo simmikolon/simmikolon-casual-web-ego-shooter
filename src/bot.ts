@@ -1,6 +1,7 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
 import { STEP_UP } from './game/arena';
+import { WAFFEN, type WaffenId } from './game/data/arsenal';
 import type { Controls, Enemy } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
@@ -200,7 +201,7 @@ export class Bot {
       seek = false;
     if (this.skill.cores && bd > 2.6) {
       for (const p of g.pickups) {
-        if (p.kind !== 'core' && p.kind !== 'boon') continue;
+        if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'waffe') continue;
         const goal = p.orbit ? g.altar : p;
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
@@ -378,7 +379,7 @@ export class Bot {
       }
     }
     // solange niemand da ist, lädt er nach
-    const calm = { alt, dash, load: !aim && g.rules.relic.canLoad };
+    const calm = { alt, dash, load: !aim && (g.rules.arsenal ?? g.rules.relic).canLoad, slot: this.slot(g, aim ? bd : 99) };
     // (auf dem Weg zum Tor blickt er dorthin, wohin er geht)
     if (!aim && hunt) {
       const d = angDiff(Math.atan2(this.dir.z, this.dir.x), g.yaw);
@@ -391,7 +392,7 @@ export class Bot {
     const diff = angDiff(Math.atan2(aim.z - g.z, aim.x - g.x) + this.noise, g.yaw);
     const side = Math.sin(g.time * 0.6) > 0 ? 1 : -1;
     // (mit kurzer Reichweite muss er näher heran)
-    const short = g.rules.relic.reach !== null;
+    const short = (g.rules.arsenal ?? g.rules.relic).reach !== null;
     const nearT = short ? 3.5 : 4,
       farT = short ? 7 : 9;
     return this.dash(
@@ -403,8 +404,17 @@ export class Bot {
         fire: Math.abs(diff) < 0.1 + this.skill.noise * 1.5,
         alt,
         dash,
+        slot: calm.slot,
       }),
     );
+  }
+
+  /** Mit den klassischen Waffen: Nah nimmt er die Flinte, sonst die Uzi, und die Pistole, wenn beide leer sind oder niemand da ist */
+  private slot(g: Game, d: number): number {
+    const a = g.rules.arsenal;
+    if (!a || a.held < 1.2 || a.loading) return 0;
+    const hat = (id: WaffenId): boolean => a.bleibt(id) > 0;
+    return WAFFEN[d > 40 ? a.id : hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('uzi') ? 'uzi' : 'pistole'].platz;
   }
 
   /**

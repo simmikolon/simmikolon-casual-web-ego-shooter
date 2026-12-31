@@ -2,6 +2,7 @@
 // Pakt – und auf dem Radar die Brutpforten. Was sie im Ablauf ausmacht, steht in game/rules/rules.ts.
 import { CANDLE, SOUL } from '../game/common';
 import { CORES } from '../game/data/arms';
+import { WAFFEN } from '../game/data/arsenal';
 import { GOLD } from '../game/data/enemies';
 import { PACTS } from '../game/data/pacts';
 import { PERKS } from '../game/data/perks';
@@ -12,6 +13,7 @@ import type { Game } from '../game/game';
 import type { RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import type { Frame } from './frame';
+import { radarMunition } from './arsenal';
 import { radarVials } from './relic';
 import { BLOOD, CYAN, DIM, INK, inked, LAV, radarSpot, YELLOW } from './kit';
 
@@ -42,8 +44,8 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
   for (let i = 1; i < LORD.acts; i++) hud.fill(fx0 + Math.round((fw * i) / LORD.acts), y, 1, 4, INK);
 }
 
-/** Kniffe, die auf der Startseite reihum unten stehen */
-export const tips = (ui: Ui): [string, RGB][] => [
+/** Kniffe zum Relikt ... */
+const relikt = (ui: Ui): [string, RGB][] => [
   ['KILLS HEIZEN DEIN RELIKT AUF: JE HEISSER, DESTO GRÖSSER UND SCHNELLER', MOON],
   ['STEHT DER KAMPF STILL, KÜHLT ES AB UND FÄLLT STUFE UM STUFE ZURÜCK', CORES.burn.col],
   ['STUFE III WIRD NACH WELLE ' + OPEN[2] + ' FREI, STUFE IV NACH DEM ERSTEN FÜRSTEN', YELLOW],
@@ -51,6 +53,20 @@ export const tips = (ui: Ui): [string, RGB][] => [
   ['JEDEN KERN VOLLENDET EIN SEGEN: SPRENG WIRD MIT SCHWEREM KALIBER ZUM MÖRSER', CORES.blast.col],
   ['DER ZWILLING LEGT EINE ZWEITE IN DEINE LINKE HAND', PERKS.twin.col],
   [ui.touch || ui.pad ? 'LEERES MAGAZIN? ES LÄDT VON SELBST - AMPULLEN LASSEN DIE TOTEN FALLEN' : 'R LÄDT NACH - AMPULLEN LASSEN DIE TOTEN FALLEN', LAV],
+];
+/** ... und zu den klassischen Waffen */
+const klassisch = (ui: Ui): [string, RGB][] => [
+  ['DIE PISTOLE GEHT NIE LEER - ALLES ANDERE FRISST MUNITION', WAFFEN.pistole.col],
+  ['NEUE WAFFEN SCHWEBEN ÜBER DEM ALTAR, NACH GESCHAFFTEN WELLEN', YELLOW],
+  ['DIE SCHROTFLINTE LÄDT PATRONE FÜR PATRONE: DRÜCK AB, UND SIE HÖRT AUF', WAFFEN.flinte.col],
+  ['NAH DRAN TRIFFT DIE GANZE GARBE - WEIT WEG NUR NOCH EIN PAAR KUGELN', WAFFEN.flinte.col],
+  ['AUS ZWEI UZIS KOMMT BLEI WIE AUS EINEM SCHLAUCH - ACHTE AUF DEN VORRAT', WAFFEN.uzi.col],
+  [ui.touch ? 'IST SIE LEER, LÄDT SIE VON SELBST - SCHACHTELN LASSEN DIE TOTEN FALLEN' : ui.pad ? 'X LÄDT NACH, Y WECHSELT DIE WAFFE' : 'R LÄDT NACH, 1 BIS 3 ODER DAS MAUSRAD WECHSELT DIE WAFFE', LAV],
+];
+
+/** Kniffe, die auf der Startseite reihum unten stehen */
+export const tips = (ui: Ui): [string, RGB][] => [
+  ...(ui.flags.waffen ? klassisch(ui) : relikt(ui)),
   ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
   ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
   ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
@@ -141,7 +157,8 @@ export function status(f: Frame, y: number): boolean {
  */
 export function radar(f: Frame, cx: number, cy: number): void {
   const { r, g, ui } = f;
-  radarVials(f, cx, cy);
+  if (g.rules.arsenal) radarMunition(f, cx, cy);
+  else radarVials(f, cx, cy);
   if (g.rules.won) {
     radarSpot(g, g.altar.x, g.altar.z, at);
     const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;

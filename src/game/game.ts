@@ -17,6 +17,7 @@ import type { Audio } from '../audio';
 import type { Camera, Renderer, RGB, Theme } from '../gfx/renderer';
 import { clamp, damp, lerp, rand } from '../core/util';
 import { CLINGS, CORE_KINDS, type CoreKind, CORES, HEAT_LORD, HEAT_SIGHT, stageOf, STAGES } from './data/arms';
+import { KALIBER, WAFFEN } from './data/arsenal';
 import { DREAD_ORDER, type EType, GOLD, GORY, INTRO_ORDER, INTROS, type Mark, MARKS, WINE } from './data/enemies';
 import { type Lesson, LESSON_ORDER, LESSONS, LORE } from './data/lessons';
 import { type MutId, PERKS, PERK_IDS, type PerkId } from './data/perks';
@@ -431,12 +432,14 @@ export class Game {
     def: ArenaDef,
     readonly sfx: Audio,
     diff: Difficulty = DIFFICULTIES[DIFF_DEFAULT],
+    /** mit den klassischen Waffen statt des Relikts (weapons/arsenal.ts) */
+    klassisch = false,
   ) {
     this.diff = inArena(diff, ARENA_GRADE[def.id] ?? 0);
     this.arena = new Arena(def);
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;
-    this.rules = new Rules(this);
+    this.rules = new Rules(this, klassisch);
     this.lord = new Lord(this);
     this.x = def.start.x;
     this.z = def.start.z;
@@ -554,7 +557,7 @@ export class Game {
       // Auto-Feuer prüft nach der Drehung dieses Frames, damit es genau dorthin schießt, wo das Fadenkreuz jetzt liegt
       this.gun.autoLock = !!c.auto && this.gun.inSights();
       this.rules.loot.cool(dt);
-      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, c.load);
+      this.rules.wield(dt, c.fire || this.gun.autoLock, c.alt, c.load, c.slot, c.step);
       this.director.update(dt);
       if (this.multiT > 0) {
         this.multiT -= dt;
@@ -761,7 +764,7 @@ export class Game {
 
   /** Was von selbst abläuft: Rausch, Raureif, die Pause der Entladung. */
   simmer(dt: number): void {
-    const { coldest: floor, hottest, relic } = this.rules;
+    const { coldest: floor, hottest, relic, arsenal } = this.rules;
     // Der Rausch will gefüttert werden: er klingt ständig ab, ohne Kills schneller.
     this.sinceKill += dt;
     // (gibt es gerade nichts zu töten – Pause zwischen zwei Wellen –, halten sich die Kraftgaben; der Rausch erkaltet auch dann)
@@ -778,7 +781,7 @@ export class Game {
       this.heat = hottest;
     } else if (cools) {
       // der Boden bremst nur das Abkühlen – nach einer Entladung muss man sich wieder hochschießen
-      const rate = this.sinceKill < 0.9 || relic.loading ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
+      const rate = this.sinceKill < 0.9 || (arsenal ?? relic).loading ? 0.015 + 0.055 * this.heat : 0.035 + 0.12 * this.heat;
       this.heat = Math.max(floor, this.heat - dt * rate * Math.pow(0.5, this.perks.calm) * this.diff.cool);
     }
     const i = STAGES.findIndex((s) => s.level === this.level);
@@ -1106,7 +1109,7 @@ export class Game {
     pool.sort((a, b) => +this.offered.includes(a) - +this.offered.includes(b));
     this.choice = pool.length > 0 ? pool.slice(0, 3) : null;
     // einer passt immer zu dem, was der Spieler in Händen hält
-    const fit = this.rules.relic.fitting(pool);
+    const fit = this.rules.arsenal ? null : this.rules.relic.fitting(pool);
     if (this.choice && fit && !this.choice.includes(fit)) this.choice[Math.floor(Math.random() * this.choice.length)] = fit;
     // einer davon gehört immer zum Schub, solange dort noch einer offen ist – an welcher Stelle, ist Zufall
     if (this.choice && !this.choice.some((id) => PERKS[id].dash)) {
@@ -1409,9 +1412,12 @@ export class Game {
       if (p.orbit) {
         // kreist um den Kristall, bis der Spieler an den Altar tritt – der Segen gegenüber dem Kern, etwas höher
         const boon = p.kind === 'boon';
-        const a = p.t * 1.5 + (boon ? Math.PI : 0);
-        p.x = al.x + Math.cos(a) * 0.72;
-        p.z = al.z + Math.sin(a) * 0.72;
+        // (eine Waffe steht davor, dem Spieler zugewandt: Sie ist groß, und man soll gleich sehen, welche es ist)
+        const waffe = p.kind === 'waffe';
+        const a = waffe ? Math.atan2(this.z - al.z, this.x - al.x) : p.t * 1.5 + (boon ? Math.PI : 0);
+        const away = waffe ? 0.95 : 0.72;
+        p.x = al.x + Math.cos(a) * away;
+        p.z = al.z + Math.sin(a) * away;
         p.y = alY + ALTAR_Y + (boon ? 0.3 : 0) + Math.sin(p.t * 2.3) * 0.05;
         if (!this.dead && Math.hypot(this.x - al.x, this.z - al.z) < ALTAR_REACH) {
           // (Kerne fliegen nicht: davon kreisen dort zwei, und da wird gewählt)
@@ -1455,6 +1461,10 @@ export class Game {
         } else if (p.kind === 'vial') {
           this.rules.relic.take(p.mags ?? 1);
           this.parts.burst(p.x, this.y + 0.5, p.z, 8, CORES[p.core!].col, 2, 0.4, 0.045, 2);
+        } else if (p.kind === 'mun' || p.kind === 'waffe') {
+          // Munition oder eine Waffe fürs klassische Arsenal
+          this.rules.arsenal?.take(p);
+          this.parts.burst(p.x, this.y + 0.5, p.z, 8, p.cal ? KALIBER[p.cal].col : WAFFEN[p.waffe!].col, 2, 0.4, 0.045, 2);
         } else if (p.kind === 'boon') {
           // der Segen vom Altar: jetzt wird gewählt
           this.boons++;

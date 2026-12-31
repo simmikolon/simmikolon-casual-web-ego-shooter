@@ -3,6 +3,7 @@ import type { Bot } from '../bot';
 import { IDLE } from '../app/controls';
 import { CORES, type CoreKind } from '../game/data/arms';
 import { ENEMIES, MARKS, SQUADS, type EType, type Mark } from '../game/data/enemies';
+import { WAFFEN, type WaffenId } from '../game/data/arsenal';
 import { MUTATORS, PERKS, type MutId, type PerkId } from '../game/data/perks';
 import { PACTS, type PactId } from '../game/data/pacts';
 import { DIFFICULTIES, inArena } from '../game/difficulty';
@@ -21,8 +22,13 @@ export const testPerks = (g: Game): void => {
  * (?wuchs=4: mit einem Kern erwacht es), ein Kern steckt darin (?kern=arc), und mit ?perk=twin,calm kommen Segen dazu.
  */
 export const testArms = (g: Game): void => {
-  const { relic } = g.rules;
+  const { relic, arsenal } = g.rules;
   testPerks(g);
+  // ?arsenal=alle: alles am Gürtel, und nichts geht aus; ?arsenal=uzi (flinte, pistole): nur die dazu, gleich in der Hand; mit einer 2 dahinter ein Paar
+  const will = params.get('arsenal') ?? '';
+  const [, art, zwei] = /^([a-z]*?)(2?)$/.exec(will) ?? [];
+  if (will === 'alle') arsenal?.alles();
+  else if (art in WAFFEN) arsenal?.gib(art as WaffenId, !!zwei);
   if (params.has('wuchs')) relic.growTo(Number(params.get('wuchs')) || 3);
   if (testCore) {
     g.giveCore(testCore);

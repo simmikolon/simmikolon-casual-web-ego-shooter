@@ -134,8 +134,8 @@ export class App {
     // (fresh baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
     this.game = new Game(this.def, audio, DIFFICULTIES[this.dsel]);
     this.played = this.dsel;
-    this.fresh();
     this.settings = new Settings(input, audio);
+    this.fresh();
     this.helm = new Helm();
   }
 
@@ -156,7 +156,7 @@ export class App {
 
   /** Baut eine frische Partie in diesem Level und lädt dessen Geometrie, falls gerade ein anderes zu sehen ist. */
   private enter(def: ArenaDef): void {
-    this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel]);
+    this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel], this.settings.klassisch);
     if (this.level !== def.id) {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setGlut(this.game.arena.glutMap(), this.game.arena.w, this.game.arena.h);
@@ -278,6 +278,8 @@ export class App {
     this.enter(schauDef(lord, 'DER ' + name, 0.055));
     this.show = null;
     this.trial = new Trial(this.game, this.kin);
+    // (mit den klassischen Waffen ist er ein Schießstand: Alles hängt am Gürtel, und nichts geht aus)
+    this.game.rules.arsenal?.alles();
     this.helm.reset();
     this.mode = 'playing';
     this.hadLock = this.input.locked;

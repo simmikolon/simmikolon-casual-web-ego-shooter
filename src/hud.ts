@@ -18,6 +18,8 @@ import { visorInset } from './art/visor';
 import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 import { dashBar, dashCount, dashLines } from './hud/dash';
+import { lootColor } from './game/draw/loot';
+import { drawArsenal, drawArsenalPanel } from './hud/arsenal';
 import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
 import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
@@ -442,11 +444,11 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
     keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WELLE', g.wave + '/' + g.rules.waves]], cx, cy, ASH, BONE);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const best = stageAt(g.bestLevel);
-    const rausch: [string, string, RGB][] = [['RELIKT BIS', best.name, best.col]];
+    const rausch: [string, string, RGB][] = [g.rules.arsenal ? ['RAUSCH BIS', 'X' + best.level, best.col] : ['RELIKT BIS', best.name, best.col]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, BONE]);
     keyLine(r, rausch, cx, (cy += 10), ASH, BONE);
     const more: [string, string, RGB][] = [
-      ['KERNE', '' + g.corePicks, BONE],
+      g.rules.arsenal ? ['SCHÜSSE', '' + g.rules.arsenal.log.shots, BONE] : ['KERNE', '' + g.corePicks, BONE],
       ['ENTLADUNGEN', '' + g.discharge.count, BONE],
     ];
     if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
@@ -569,7 +571,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   // (wer fällt, lässt sie sinken – danach ist das Bild frei fürs Ergebnis)
   // (hinter dem Tor einer Arena ebenso)
   const over = g.dead || (ui.mode === 'dead' && g.rules.won);
-  if (!over || (g.dead && g.deadT < 0.6)) drawRelic({ r, g, ui, W, H, cx });
+  if (!over || (g.dead && g.deadT < 0.6)) (g.rules.arsenal ? drawArsenal : drawRelic)({ r, g, ui, W, H, cx });
   if (!over) {
     if (ui.helm) {
       // Helm-Visier: die Anzeigen stehen im Glas – also rückt alles vom Bildrand ab, hinter den Rahmen
@@ -725,7 +727,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
 
-    drawRelicPanel(f);
+    if (g.rules.arsenal) drawArsenalPanel(f);
+    else drawRelicPanel(f);
 
     // (im Raum der Brut gibt es weder Punkte noch Wellen noch ein Radar)
     if (ui.trial) {
@@ -830,7 +833,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       let px = (-fz * dx + fx * dz) * sc,
         py = -(fx * dx + fz * dz) * sc;
       const l = Math.hypot(px, py);
-      if (p.kind === 'core' || p.kind === 'boon' || p.kind === 'life') {
+      if (p.kind === 'core' || p.kind === 'waffe' || p.kind === 'boon' || p.kind === 'life') {
         // Kerne bleiben auch am Radarrand sichtbar: sie sind das Ziel der Welle – ebenso der Segen
         // am Altar und ein Lebenslicht
         if (l > 19) {
@@ -838,7 +841,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
           py *= 19 / l;
         }
         const big = Math.floor(ui.clock * 5) & 1 ? 3 : 2;
-        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' ? CORES[p.core!].col : p.kind === 'boon' ? SOUL : CANDLE, 1);
+        hud.fill(Math.round(rcx + px - big / 2), Math.round(rcy + py - big / 2), big, big, p.kind === 'core' || p.kind === 'waffe' ? lootColor(p) : p.kind === 'boon' ? SOUL : CANDLE, 1);
       } else if (l < 19 && Math.floor(ui.clock * 5) & 1) hud.fill(Math.round(rcx + px), Math.round(rcy + py), 1, 1, WHITE, 1);
     }
     // die Hölle: droht oder tobt der Funkensturm, blinkt das nächste Dach als kleiner Giebel –

@@ -8,7 +8,7 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
 import { away, SOUL, WHITE } from '../common';
-import { CORES } from '../data/arms';
+import { lootColor } from './loot';
 import { FACKEL_BILDER } from '../../art/deko/fackel';
 import { FEUER_BILDER } from '../../art/deko/hoelle';
 
@@ -61,7 +61,7 @@ export class Lamps {
         if (g.rules.won) continue;
         if (altar || boon) {
           k = 1.7 + 0.5 * Math.sin(time * 6);
-          c = altar ? CORES[altar.core!].col : SOUL;
+          c = altar ? lootColor(altar) : SOUL;
         } else {
           // der Kristall pulsiert und glüht mit dem Rausch auf
           k = 1.15 + 0.2 * Math.sin(time * 1.7) + g.heat * 0.9;

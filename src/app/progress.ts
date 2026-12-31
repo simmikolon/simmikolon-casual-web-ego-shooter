@@ -20,10 +20,13 @@ const FOLLOWS = [
  * Wellen Level mit Pausen waren) bleiben unangetastet im Speicher.
  */
 export class Progress {
-  /** Bestwerte je Arena und Schwierigkeitsgrad */
-  readonly best = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('abest', i, d), 0)));
-  /** schnellster Sieg je Arena und Schwierigkeitsgrad in Sekunden (0: noch nicht bezwungen) */
-  readonly bestTime = ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf('atime', i, d), 0)));
+  /** Zwei Tafeln: eine für das Relikt, eine für die klassischen Waffen – die einen Punkte sagen nichts über die anderen */
+  private readonly tafeln = ['', 'k'].map((v) => ({
+    /** Bestwerte je Arena und Schwierigkeitsgrad */
+    best: ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf(v + 'abest', i, d), 0))),
+    /** schnellster Sieg je Arena und Schwierigkeitsgrad in Sekunden (0: noch nicht bezwungen) */
+    bestTime: ARENAS.map((_, i) => DIFFICULTIES.map((_d, d) => store.get(keyOf(v + 'atime', i, d), 0))),
+  }));
   /** welche Arenen offen sind */
   readonly open = ARENAS.map((a, i) => i === 0 || a.unlockWave <= 0 || params.has('unlock') || store.get('open.' + a.id, 0) !== 0);
   /** die laufende bzw. letzte Partie hat einen neuen Bestwert gebracht */
@@ -45,6 +48,11 @@ export class Progress {
     for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && old(i - 1) >= OLD_GOAL) this.open[i] = true;
   }
 
+  /** Die Tafel dazu, womit man kämpft */
+  tafel(klassisch: boolean): (typeof this.tafeln)[0] {
+    return this.tafeln[klassisch ? 1 : 0];
+  }
+
   /** Wer genug Wellen schafft, schaltet noch in der laufenden Partie die nächste Arena frei. */
   checkUnlock(g: Game, shown: number): void {
     const n = shown + 1;
@@ -63,19 +71,22 @@ export class Progress {
    * mehrmals gerufen werden: ein Sieg zählt sofort und nicht erst, wenn der Spieler durch das Tor geht.
    */
   record(g: Game, shown: number, played: number): void {
-    if (g.score > this.best[shown][played]) {
-      this.best[shown][played] = g.score;
+    const klassisch = g.rules.arsenal !== null;
+    const { best, bestTime } = this.tafel(klassisch);
+    const v = klassisch ? 'k' : '';
+    if (g.score > best[shown][played]) {
+      best[shown][played] = g.score;
       this.newBest = true;
       // (was der Autopilot erspielt, steht nur da, bis die Seite neu lädt)
-      if (!this.bot) store.set(keyOf('abest', shown, played), g.score);
+      if (!this.bot) store.set(keyOf(v + 'abest', shown, played), g.score);
     }
     // (eine Sekunde mindestens: 0 heißt „noch nicht bezwungen“)
     const time = Math.max(1, Math.floor(g.rules.clock));
-    const was = this.bestTime[shown][played];
+    const was = bestTime[shown][played];
     if (g.rules.won && (was === 0 || time < was)) {
-      this.bestTime[shown][played] = time;
+      bestTime[shown][played] = time;
       this.newTime = true;
-      if (!this.bot) store.set(keyOf('atime', shown, played), time);
+      if (!this.bot) store.set(keyOf(v + 'atime', shown, played), time);
     }
   }
 }

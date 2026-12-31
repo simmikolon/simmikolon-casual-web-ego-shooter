@@ -29,6 +29,7 @@ interface Wirt {
 /** Was fein gezeichnet ist, kommt im Atlas in den Streifen für die Hände: dort ist Platz dafür */
 export const place = (r: Renderer): Wirt => (korn === 1 ? r.held : r);
 const smoke = (r: Renderer, n: number) => sprite(place(r), `rauch${n}_${korn}`, () => mid(rauch(n, 2 / korn)));
+const SCHROT: Stoff = { ramp: ramp('#0a1c12', '#1a4530', '#2f7a51', '#58ab79', '#93d6ab'), blank: 0.4 };
 const MESSING: Stoff = { ramp: ramp('#4a2508', '#8f5212', '#cc8a22', '#f2c048', '#ffeea6'), blank: 0.4 };
 
 /** Alles, was der Spieler in Händen hält, hat dasselbe Korn: Abstände rasten darauf ein */
@@ -94,7 +95,8 @@ export function flying(f: Frame, cases: Casings): void {
   const { x, y, bobX, bobY } = hang(f);
   for (const c of cases.flight) {
     const n = casePhase(c.phase);
-    const s = sprite(place(f.r), `huelse_${n}_${korn}`, () => huelse(MESSING, n, 42, 2.7, 0.62));
+    // (eine Schrotpatrone ist dicker und grün, nur ihr Fuß ist aus Messing)
+    const s = c.art === 'schrot' ? sprite(place(f.r), `huelse_s${n}`, () => huelse(SCHROT, n, 40, 6, 1, MESSING)) : sprite(place(f.r), `huelse_${n}_${korn}`, () => huelse(MESSING, n, 42, 2.7, 0.62));
     if (s) f.r.hands.sprite2d(s.name, x + grid((c.p[0] / c.p[2]) * F - bobX) + s.x * korn, y - grid((c.p[1] / c.p[2]) * F + bobY) + s.y * korn, korn, WHITE, 0.06, 1, lit);
   }
 }
