@@ -1,4 +1,4 @@
-// Das klassische Arsenal: Pistole, Schrotflinte, Uzi – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu spielen neben dem Relikt
+// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu spielen neben dem Relikt
 // (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein Arsenal auf, und das Relikt bleibt im Schrank.
 //
 // Man beginnt mit der Pistole. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi eine zweite, dann trägt man ein
@@ -18,6 +18,7 @@ import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
 import { Casings } from './casings';
 import { Lead, POWDER } from './lead';
+import { Plasma } from './plasma';
 
 /** Wechseln: So lange (s) sinkt die alte, so lange kommt die neue hoch; schießen kann man kurz davor */
 const SENKEN = 0.13,
@@ -69,6 +70,8 @@ export class Arsenal {
   /** Hülsen in der Luft und am Boden; das Dauerfeuer der Uzi leiht sich seine Leuchtspuren vom Blei */
   readonly lead: Lead;
   readonly cases: Casings;
+  /** Was die Plasmakanone verschossen hat und noch fliegt */
+  readonly plasma: Plasma;
   /** Was er trägt */
   readonly besitz = new Map<WaffenId, Besitz>();
   /** Was er in der Hand hat – und was gleich, wenn er gerade wechselt */
@@ -78,7 +81,7 @@ export class Arsenal {
   sunk = 1;
   laden: Laden = { t: -1, leer: false, phase: 'auf' };
   /** Vorrat je Kaliber */
-  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0 };
+  readonly vorrat: Record<Kaliber, number> = { schrot: 0, neun: 0, zelle: 0 };
   /** Zum Testen und im Raum der Brut: Nichts geht aus */
   endlos = false;
   /** Zeit seit dem letzten Fund (s), was es war und wie viel */
@@ -86,7 +89,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0 } as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -101,6 +104,7 @@ export class Arsenal {
   constructor(private readonly g: Game) {
     this.lead = new Lead(g);
     this.cases = this.lead.cases;
+    this.plasma = new Plasma(g);
     this.nimm('pistole');
   }
 
@@ -215,6 +219,7 @@ export class Arsenal {
       h.kick = Math.max(0, h.kick - dt * (5 + h.kick * 8));
     }
     this.lead.settle(dt);
+    this.plasma.update(dt);
   }
 
   // ---------------------------------------------------------------- Wechseln
@@ -254,7 +259,7 @@ export class Arsenal {
     this.cool = 0;
     this.want = 0;
     this.pumped = 2;
-    this.g.sfx.play(klang.ziehen, !!this.def.einzeln);
+    this.g.sfx.play(klang.ziehen, !!this.def.beide);
   }
 
   /** Die stärkste, für die noch etwas da ist */
@@ -270,7 +275,7 @@ export class Arsenal {
     if (this.def.einzeln && this.pumped < 2) return;
     this.laden = { t: 0, leer: this.ammo <= 0, phase: 'auf' };
     this.want = this.wantLoad = 0;
-    if (!this.def.einzeln) this.g.sfx.play(klang.magazin, 0);
+    if (!this.def.einzeln) this.g.sfx.play(this.def.kugel ? klang.zelle : klang.magazin, 0);
   }
 
   private lade(dt: number, will: boolean): void {
@@ -279,14 +284,16 @@ export class Arsenal {
     const schnell = overdrive > 0 ? 1 / WAHN : 1;
     const p = L.t;
     if (!this.def.einzeln) {
+      const { kugel } = this.def;
+      const laut = kugel ? klang.zelle : klang.magazin;
       L.t += (dt * schnell) / this.werte().laden;
-      if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) this.cases.toss([h.side * (this.paar ? 17 : 9), -26, 44]);
+      if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) this.cases.toss(kugel ? [3, -14, 46] : [h.side * (this.paar ? 17 : 9), -26, 44], kugel ? 'zelle' : 'magazin');
       if (p < RASTET && L.t >= RASTET) {
-        sfx.play(klang.magazin, 1);
+        sfx.play(laut, 1);
         // (ab hier ist es drin: Wer jetzt wechselt, hat es nicht umsonst getan)
         for (const h of this.haende) this.fuelle(h, this.def.magazin - h.ammo);
       }
-      if (p < SCHNAPPT && L.t >= SCHNAPPT) sfx.play(klang.magazin, 2);
+      if (p < SCHNAPPT && L.t >= SCHNAPPT) sfx.play(laut, 2);
       if (L.t >= 1) L.t = -1;
       return;
     }
@@ -369,7 +376,8 @@ export class Arsenal {
     } else if (def.hagel) {
       this.lead.bullet(g.yaw, muzzle, dmg, 1, false, POWDER);
       this.cases.eject([h.side * (this.paar ? 20 : 16.5), -9.5, 50], h.side * 1.3);
-    } else {
+    } else if (def.kugel) this.plasma.fire(g.yaw, muzzle, dmg, def.col);
+    else {
       // (die erste Kugel sitzt; wer sie herausjagt, streut ein wenig)
       g.gun.ray(g.yaw + rand(-1, 1) * 0.008, POWDER, null, muzzle, false, dmg);
       const t = g.tracers[g.tracers.length - 1];
@@ -381,7 +389,7 @@ export class Arsenal {
     g.gun.muzzle = 1;
     g.shake = Math.min(1.5, g.shake + w.shake);
     g.feel.fire(def.hagel ? 0.22 : w.kick, haende.length > 1 ? h.side : 0);
-    g.flare.fire(muzzle[0], POWDER);
+    g.flare.fire(muzzle[0], def.kugel ? def.col : POWDER);
     g.sfx.play(klang.knall, this.id, h.side);
   }
 

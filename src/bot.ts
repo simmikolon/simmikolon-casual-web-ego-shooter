@@ -409,12 +409,12 @@ export class Bot {
     );
   }
 
-  /** Mit den klassischen Waffen: Nah nimmt er die Flinte, sonst die Uzi, und die Pistole, wenn beide leer sind oder niemand da ist */
+  /** Mit den klassischen Waffen: Nah nimmt er die Flinte, sonst die Plasmakanone, dann die Uzi – und die Pistole, wenn alle leer sind */
   private slot(g: Game, d: number): number {
     const a = g.rules.arsenal;
     if (!a || a.held < 1.2 || a.loading) return 0;
     const hat = (id: WaffenId): boolean => a.bleibt(id) > 0;
-    return WAFFEN[d > 40 ? a.id : hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('uzi') ? 'uzi' : 'pistole'].platz;
+    return WAFFEN[d > 40 ? a.id : hat('flinte') && d < (a.id === 'flinte' ? 8 : 5.5) ? 'flinte' : hat('plasma') ? 'plasma' : hat('uzi') ? 'uzi' : 'pistole'].platz;
   }
 
   /**

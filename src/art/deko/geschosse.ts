@@ -203,6 +203,44 @@ function bolzen(f: number): Pix {
   return p;
 }
 
+/** Die Farben der Plasmakanone (art/waffen/arsenal/plasma.ts) */
+const LADUNG = stoff(5, '#021018', '#053048', '#0a6590', '#16a4d4', '#4cd8fa', '#a4f4ff', '#f4ffff');
+
+/** Ihre Kugel: eine Haut, über die es wogt, darin ein Kern, von dem Blitze zum Rand schlagen. (Sie kommt erst in den Atlas, wenn eine fliegt) */
+export function ladung(f: number): Pix {
+  const N = 32,
+    M = N / 2,
+    p = new Pix(N, N);
+  const ph = (f / FLUG_BILDER) * TAU;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + 0.5 - M,
+      dy = y + 0.5 - M,
+      a = Math.atan2(dy, dx),
+      d = Math.hypot(dx, dy);
+    const rand = 12.4 + 0.7 * Math.sin(a * 5 + ph) + 0.6 * Math.sin(a * 3 - ph);
+    if (d > rand) continue;
+    const w = cloud(dx / 3.4 + 9 + Math.cos(ph) * 1.2, dy / 3.4 + 9 + Math.sin(ph) * 1.2, 0, 711) - 0.5;
+    // innen gleißt es, davor liegt eine dunkle Schale, der Rand leuchtet wieder
+    let q = d < 5 ? 6.4 - d * 0.35 : 3.4 - (d - 5) * 0.3 + w * 3.4;
+    if (rand - d < 1.2) q = 1;
+    else if (rand - d < 2.8) q = 3.4 + w * 2;
+    if (rand - d > 1.4 && d > 8 && dx + dy < -11) q = 5;
+    p.set(x, y, ton(LADUNG, clamp(q, 0, 6)));
+  }
+  for (let k = 0; k < 6; k++) {
+    let a = k * (TAU / 6) + cell(f, k, 0, 712) * 1.1,
+      x = M + Math.cos(a) * 4,
+      y = M + Math.sin(a) * 4;
+    for (let i = 0; i < 9 + (k & 1) * 3; i++) {
+      a += (cell(f * 7 + i, k, 1, 712) - 0.5) * 1.4;
+      x += Math.cos(a);
+      y += Math.sin(a);
+      p.set(x, y, ton(LADUNG, i < 6 ? 6 : i < 9 ? 5 : 4));
+    }
+  }
+  return p;
+}
+
 // ---------------------------------------------------------------- Sägeblatt
 
 const STAHL = ramp('#0d0f15', '#1b1f29', '#2e3441', '#485162', '#6c788b', '#a3afbf');

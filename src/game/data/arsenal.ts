@@ -1,11 +1,11 @@
 // Das klassische Arsenal in Zahlen: was es an Waffen gibt, was sie fressen und was die Gegner davon fallen lassen. Wie sie schießen und laden,
 // steht in weapons/arsenal.ts, wie sie aussehen, in art/waffen/arsenal/. Warum es so ist: docs/arsenal.md.
 //
-// Eine neue Waffe (Plasmakanone, Raketenwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
+// Eine neue Waffe (Raketenwerfer, Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi';
-export type Kaliber = 'schrot' | 'neun';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma';
+export type Kaliber = 'schrot' | 'neun' | 'zelle';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
 export interface Werte {
@@ -37,6 +37,10 @@ export interface WaffenDef {
   einzeln?: boolean;
   /** Dauerfeuer: Die Kugeln ziehen Leuchtspuren und wandern auseinander */
   hagel?: boolean;
+  /** statt Blei fliegt eine Kugel aus Plasma: `dmg` ist ihre ganze Ladung (weapons/plasma.ts) */
+  kugel?: boolean;
+  /** schwer: Er hält sie mit beiden Händen */
+  beide?: boolean;
   /** Farbe ihrer Anzeige und ihres Fundstücks */
   col: RGB;
   /** ein Satz, wenn er sie findet */
@@ -60,6 +64,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     eine: { name: 'SCHROTFLINTE', pace: 0.84, dmg: 0.9, laden: 0.4, kick: 2.2, shake: 0.5, vorn: [0.11, -0.09] },
     schrot: { zahl: 9, streuung: 0.1, nah: 5 },
     einzeln: true,
+    beide: true,
     col: [0.42, 0.9, 0.58],
     sagt: 'NAH DRAN REISST SIE ALLES UM',
   },
@@ -73,12 +78,23 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [1, 0.76, 0.34],
     sagt: 'HALT DRAUF',
   },
+  plasma: {
+    platz: 4,
+    kaliber: 'zelle',
+    magazin: 10,
+    eine: { name: 'PLASMAKANONE', pace: 0.52, dmg: 7, laden: 1.7, kick: 2.4, shake: 0.42, vorn: [0.11, -0.08] },
+    kugel: true,
+    beide: true,
+    col: [0.2, 0.84, 1],
+    sagt: 'WAS STIRBT, HÄLT SIE NICHT AUF',
+  },
 };
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
   schrot: { name: 'SCHROT', most: 48, box: 6, start: 16, altar: 8, col: [0.42, 0.9, 0.58] },
   neun: { name: '9 MM', most: 384, box: 40, start: 96, altar: 64, col: [1, 0.76, 0.34] },
+  zelle: { name: 'PLASMA', most: 60, box: 5, start: 20, altar: 10, col: [0.2, 0.84, 1] },
 };
 /** So viel Leben muss fallen, bis wieder eine Schachtel dabei ist */
 export const BOX_HP = 24;
@@ -88,7 +104,8 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 0, id: 'pistole' },
   { welle: 1, id: 'flinte' },
   { welle: 2, id: 'uzi' },
-  { welle: 4, id: 'uzi' },
+  { welle: 4, id: 'plasma' },
+  { welle: 6, id: 'uzi' },
 ];
 
 /** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */

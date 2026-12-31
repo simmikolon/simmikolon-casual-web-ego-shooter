@@ -7,10 +7,11 @@ import { Bank, mitKorn, type Ort, type Stoff } from '../bank';
 import { MESSING } from '../faust';
 import * as FL from './flinte';
 import * as PI from './pistole';
+import * as PL from './plasma';
 import { DUNKEL } from './teile';
 import * as UZ from './uzi';
 
-/** Mündung nach rechts, ihre rechte Seite zum Auge, ein wenig von oben */
+/** Mündung nach links, ihre linke Seite zum Auge, ein wenig von oben */
 const QUER: M3 = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]];
 const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][j] + z[1] * b[1][j] + z[2] * b[2][j])) as M3;
 
@@ -18,10 +19,11 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
+    else if (id === 'plasma') PL.kanone(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0, glut: 2, wirbel: 0, zelle: 0, voll: true });
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });
@@ -49,6 +51,12 @@ export function schachtel(k: Kaliber): Pix {
         b.rohr(b.teil(q, FL.PATRONE, { group: 10 + i }), [x, -1, z], [x, 2.6, z], 0.85, 0.85, 10);
         b.rohr(b.teil(q, MESSING, { group: 10 + i }), [x, 2.4, z], [x, 3.5, z], 0.92, 0.92, 10);
       }
+      return b.zeichne().pix;
+    }
+    if (k === 'zelle') {
+      // zwei volle Zellen, eine steht, eine lehnt daran
+      PL.zelle(b, { m: q.m, o: [-1.6, 4.6, 80] }, true, 0, 60);
+      PL.zelle(b, { m: mal(q.m, rot(0, 0, -34)), o: [2.6, 3.2, 78] }, true, 1, 70);
       return b.zeichne().pix;
     }
     // eine Blechkiste, davor drei lose Patronen

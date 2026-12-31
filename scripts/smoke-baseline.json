@@ -3,26 +3,26 @@
   "faelle": {
     "arsenal-alle": {
       "stand": {
-        "t": 12.93533,
-        "score": 172,
-        "kills": 17,
+        "t": 13,
+        "score": 111,
+        "kills": 11,
         "wave": 4,
-        "hp": 120,
+        "hp": 113.455,
         "pos": [
-          15.09431,
+          17.23606,
           0,
-          23.93965,
-          6.72897
+          40.70731,
+          4.77249
         ],
         "level": 2,
-        "alive": 8,
+        "alive": 15,
         "dead": false,
-        "gegner": 8,
-        "gegnerSumme": 466.1104,
+        "gegner": 15,
+        "gegnerSumme": 943.67619,
         "pickups": 0,
         "boss": false
       },
-      "bild": "319ba3c62b052d12"
+      "bild": "bedcd4dcf8b238b6"
     },
     "arsenal-flinte": {
       "stand": {
@@ -45,7 +45,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "efeb7fab19dff4dc"
+      "bild": "6c845fea1de05c8d"
     },
     "arsenal-pistole": {
       "stand": {
@@ -68,7 +68,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "f98f124d9e46b383"
+      "bild": "7c8ee155b40433ac"
     },
     "arsenal-pistole2": {
       "stand": {
@@ -91,10 +91,33 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "bd87b3407daa584d"
+      "bild": "b0f3f48f5ddc8713"
+    },
+    "arsenal-plasma": {
+      "stand": {
+        "t": 13,
+        "score": 591,
+        "kills": 25,
+        "wave": 4,
+        "hp": 118.1975,
+        "pos": [
+          24.59465,
+          1,
+          43.91596,
+          5.89349
+        ],
+        "level": 4,
+        "alive": 4,
+        "dead": false,
+        "gegner": 4,
+        "gegnerSumme": 276.22589,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "cda227c930236e34"
     },
     "arsenal-sim": {
-      "sim": "SIM gruft pilger\nrun 0: t=240s kills=223 score=4351 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:100/flinte:75/uzi:83 gefunden=208 trocken=0 vorrat=13/157 wellen=42:1:9:0,61:0:13:0,66:0:16:0 gedränge=[1.8^7/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=46/46/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=feast multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=1 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=12/0/0 sturz=0/0/0 schaden=imp:39,grunt:19,fire:9,skull:7 brut=grunt:56,imp:136,skull:22,pyro:9,bat:4 mut=dark lv%=33/59/0/8/0/0 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp99/n13/x2 120s:hp79/n8/x2 150s:hp120/n0/x1 180s:hp120/n13/x2 210s:hp99/n14/x4 240s:hp120/n0/x1"
+      "sim": "SIM gruft pilger\nrun 0: t=240s kills=223 score=4351 wave=3 geschafft=3 relikt=1@ wahl=- schuss=0 ampullen=0 leer=0 arsenal=pistole:100/flinte:75/uzi:83/plasma:0 gefunden=208 trocken=0 vorrat=13/157/0 wellen=42:1:9:0,61:0:13:0,66:0:16:0 gedränge=[1.8^7/5] zurück=0 cores=0 kerne=arc:0,blast:0,plasma:0,saw:0,burn:0,lead:0 entl=2 nova=0 sprung=20 rammen=46/46/0/0 gnade=0/0/0/0/0 glut=0 fürst=0 altar=1 kraft=2 licht=0/0 segen=feast multi=5 male=0 dieb=0/0 galle=0 eigentor=0 funken=0/0 brocken=0/0 brand=0 nebel=0 lampe=1 türen=0 rotten=0/0 grauen=0/0/0/0 feuer=12/0/0 sturz=0/0/0 schaden=imp:39,grunt:19,fire:9,skull:7 brut=grunt:56,imp:136,skull:22,pyro:9,bat:4 mut=dark lv%=33/59/0/8/0/0 | 30s:hp114/n3/x2 60s:hp120/n0/x1 90s:hp99/n13/x2 120s:hp79/n8/x2 150s:hp120/n0/x1 180s:hp120/n13/x2 210s:hp99/n14/x4 240s:hp120/n0/x1"
     },
     "arsenal-uzi": {
       "stand": {
@@ -117,7 +140,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "531cb8b5e7f2cb3d"
+      "bild": "74ee1d76c5473906"
     },
     "arsenal-uzi2": {
       "stand": {
@@ -140,7 +163,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "142daba12dffbb70"
+      "bild": "236c0cb470aba5ce"
     },
     "bild-beinhaus": {
       "stand": {

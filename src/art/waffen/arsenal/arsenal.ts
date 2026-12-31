@@ -11,10 +11,11 @@ import { at, Bank, type Bild, bild as imBild, mitKorn } from '../bank';
 import type { P2 } from '../relikt-teile';
 import * as FL from './flinte';
 import * as PI from './pistole';
+import * as PL from './plasma';
 import { greife, stehe, type Stand, stuetze } from './teile';
 import * as UZ from './uzi';
 
-export type Bauart = 'pistole' | 'flinte' | 'uzi';
+export type Bauart = 'pistole' | 'flinte' | 'uzi' | 'plasma';
 /** Was gerade zu sehen ist: `seite` −1 = in der linken Hand, `zwei` = eine von zweien (dann sitzt sie weiter außen) */
 export interface Ansicht {
   art: Bauart;
@@ -34,8 +35,9 @@ const PLATZ: Record<Bauart, { eine: V3; zwei: V3 }> = {
   pistole: { eine: [15.5, -11.5, 39], zwei: [20, -12, 41] },
   flinte: { eine: [15.5, -12, 36], zwei: [21, -13, 38] },
   uzi: { eine: [15.5, -11, 36], zwei: [20.5, -12, 38] },
+  plasma: { eine: [16.2, -12.2, 38], zwei: [23, -13, 40] },
 };
-/** Verschlussteil (Schlitten, Vorderschaft, Verschluss) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
+/** Verschlussteil (Schlitten, Vorderschaft, Verschluss, Klauen) 0..1, Magazin (cm heraus, null = keines), was die linke Hand hält */
 interface Haltung extends Partial<Stand> {
   weg?: V3;
   lauf?: number;
@@ -44,8 +46,14 @@ interface Haltung extends Partial<Stand> {
   hand?: 'magazin' | 'patrone';
   /** die Patrone: so weit ist sie noch vom Ladeschacht weg (cm) */
   rest?: number;
+  /** Plasma: so hell leuchtet die Kammer (plasma.ts), das wievielte Bild davon – und ob die Zelle voll ist */
+  glut?: number;
+  wirbel?: number;
+  voll?: boolean;
 }
 const NACH: Haltung = { weg: [-4, 6.5, 2], hoch: 20, roll: -34, gier: 4 };
+/** Die Plasmakanone legt er nur schräg: Die Zelle steckt in ihrer linken Flanke */
+const QUER: Haltung = { weg: [-3, 3.4, 3], hoch: 13, roll: -13, gier: 11 };
 /** „…z“: Der Schlitten steht dabei offen – so sieht sie aus, wenn sie leergeschossen ist */
 export const STAND: Record<Bauart, Record<string, Haltung>> = {
   pistole: {
@@ -83,6 +91,21 @@ export const STAND: Record<Bauart, Record<string, Haltung>> = {
     lade4: { ...NACH, weg: [-4, 7.5, 2], hoch: 23, mag: 0, hand: 'magazin' },
     lade5: { weg: [-3, 0.5, 0], hoch: 3, roll: -10, lauf: 1 },
   },
+  // (in Ruhe tobt das Plasma: drei Bilder im Wechsel)
+  plasma: {
+    ruhe: { glut: 2, wirbel: 0 },
+    ruhe1: { glut: 2, wirbel: 1 },
+    ruhe2: { glut: 2, wirbel: 2 },
+    feuer: { glut: 3, wirbel: 1, lauf: 1, weg: [0.6, 0, -2.2], hoch: 4.5, feuer: true },
+    rueck: { glut: 0, wirbel: 0, lauf: 0.85, weg: [0.4, 0, -1.4], hoch: 3 },
+    sammelt: { glut: 1, wirbel: 2, lauf: 0.3, hoch: 0.8 },
+    leer: { glut: 0, wirbel: 0, lauf: 0.6, voll: false },
+    lade1: { ...QUER, glut: 0, mag: 3, voll: false },
+    lade2: { ...QUER, glut: 0, mag: 11, hand: 'magazin', voll: true },
+    lade3: { ...QUER, glut: 0, mag: 4.5, hand: 'magazin', voll: true },
+    lade4: { ...QUER, weg: [-2.2, 3.7, 3], hoch: 14, glut: 1, wirbel: 1, mag: 0, hand: 'magazin', voll: true },
+    lade5: { weg: [-1.4, 1, 1], hoch: 4, roll: -5, gier: 4, glut: 3, wirbel: 2, lauf: 0.4 },
+  },
 };
 
 /** Welche Haltungen es von ihr gibt. Mit einer in jeder Hand hat er keine frei: Zum Laden kippen beide, werfen das Magazin ab und sinken aus dem Bild */
@@ -93,11 +116,14 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
   const [px, py, pz] = PLATZ[art][zwei ? 'zwei' : 'eine'];
   const [wx, wy, wz] = h.weg ?? [0, 0, 0];
   const q = stehe({ p: [seite * (px + wx), py + wy, pz + wz], hoch: h.hoch, gier: seite * (h.gier ?? 0), roll: seite * (h.roll ?? 0) });
-  const W = { pistole: PI, flinte: FL, uzi: UZ }[art];
+  const W = { pistole: PI, flinte: FL, uzi: UZ, plasma: PL }[art];
   const vorn = at(q, W.MUENDUNG);
   return mitKorn(1, () => {
     const b = new Bank(seite);
-    if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'flinte' ? 18 : 12 };
+    if (art === 'plasma') {
+      const glut = h.glut ?? 0;
+      if (glut) b.schein = { at: at(q, [0, 0.5, glut > 2 ? 35 : 36]), r: glut > 2 ? 26 : 6 + glut * 3, farbe: PL.SCHEIN };
+    } else if (h.feuer) b.schein = { at: at(q, [0, 2.5, W.LANG + 2]), r: art === 'flinte' ? 18 : 12 };
     const mag = h.mag === undefined ? 0 : h.mag;
     if (art === 'pistole') {
       PI.pistole(b, q, { schlitten: h.lauf ?? 0, magazin: mag, seite });
@@ -107,6 +133,11 @@ export function zeichne({ art, haltung, seite, zwei }: Ansicht): Zeichnung {
       UZ.uzi(b, q, { verschluss: h.lauf ?? 0, magazin: mag, seite });
       greife(b, q, seite, [2.7, -5.6, UZ.GRIFF + 1.5], h.feuer ? 'abzug' : 'ruhe');
       if (h.hand === 'magazin') greife(b, q, -1, [2.3, -17 - mag!, UZ.GRIFF + 0.4 - mag! * 0.1], 'faust', [30, -50, 26]);
+    } else if (art === 'plasma') {
+      PL.kanone(b, q, { auf: h.lauf ?? 0, glut: h.glut ?? 0, wirbel: h.wirbel ?? 0, zelle: mag, voll: h.voll ?? true });
+      greife(b, q, 1, [2.7, -7.4, 0.2], h.feuer ? 'abzug' : 'ruhe');
+      if (h.hand === 'magazin') greife(b, PL.anZelle(q, mag!), -1, [2.4, 3.4 - PL.ZELLE, 1.4], 'faust', [30, -50, 26]);
+      else stuetze(b, q, [2.6, -6.9, 27]);
     } else {
       const s = h.lauf ?? 0;
       FL.flinte(b, q, { schaft: s });

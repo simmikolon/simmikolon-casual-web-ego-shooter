@@ -1,6 +1,7 @@
 // Plasmabolzen: schnelle Kugeln aus Licht, die Schilde brechen, vom Lauf bis zum Einschlag. Sprengen tun sie nichts.
 //
-// Von außen: das Relikt und die Kern-Entladung feuern sie ab (fire), Game.draw() ruft lights und draw an ihrer Stelle.
+// Von außen: das Relikt und die Kern-Entladung feuern sie ab (fire), Game.draw() ruft lights und draw an ihrer Stelle; die Kugeln der
+// Plasmakanone (plasma.ts) fragen hier nach Ziel und Mauern.
 import type { Bolt, Enemy, V3 } from '../entities';
 import type { Game } from '../game';
 import type { LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -103,7 +104,7 @@ export class Bolts {
   }
 
   /** Wohin zielt das Fadenkreuz? Höhe und Abstand des vordersten Monsters – oder null, wenn dort keins steht. */
-  private aimAt(dx: number, dz: number): { y: number; t: number } | null {
+  aimAt(dx: number, dz: number): { y: number; t: number } | null {
     const g = this.g;
     const A = g.arena;
     const maxT = A.ray(g.x, g.z, dx, dz, 40, A.shot);
@@ -120,7 +121,7 @@ export class Bolts {
   }
 
   /** Steckt an dieser Stelle auf Höhe y eine Mauer oder das Gelände? */
-  private solidAt(x: number, z: number, y: number): boolean {
+  solidAt(x: number, z: number, y: number): boolean {
     const g = this.g;
     const A = g.arena;
     const cx = Math.floor(x),

@@ -21,8 +21,8 @@ const LIE = 30,
 /** Schwere vor der Kamera (cm/s²): etwas sachter als in echt, damit man den Bogen sieht */
 const FALL = 760;
 
-/** Messing, eine Schrotpatrone oder ein leeres Magazin */
-export type Huelse = 'messing' | 'schrot' | 'magazin';
+/** Messing, eine Schrotpatrone, ein leeres Magazin oder eine erloschene Plasmazelle */
+export type Huelse = 'messing' | 'schrot' | 'magazin' | 'zelle';
 
 interface Flying {
   /** Ort und Tempo im Raum der Kamera (cm), Phase des Überschlags */
@@ -55,11 +55,12 @@ const ART = ['.ooo.\n#hhm-\n.mmm.', '..o.\n.oh-\nohm.\n#m..', '.o-\nohm\nohm\n#m
 /** ... und was größer ist: eine Schrotpatrone (grün, der Fuß aus Messing), ein Magazin */
 const SCHROT = ['.ogggG.\nohhggG-\nommGGG-', '..gG.\n.ggG-\nohgG.\nomG..', 'gGG\nggG\nggG\nhoo\nmmm', '.gG..\n-ggG.\n.ggho\n..Gom'];
 const MAGAZIN = ['.sssssssss.\nskkkkkkkkks\nskkkkkkkkkK\n.KKKKKKKKK.', '......ss.\n....sskK.\n..sskkK..\nsskkKK...\nskKK.....', '.ssk.\n.skK.\n.skK.\n.skK.\n.skK.\n.skK.\nsskKK', '.ss......\n.Kkss....\n..Kkkss..\n...KKkkss\n.....KKks'];
+const ZELLE = ['.ssttttttss.\nsskTttttTkss\nskkTTTTTTkkK\n.KKkkkkkkKK.', '......sss.\n....ttsskK\n..tttTTkK.\nsstTTkKK..\nskkkKK....\n.KKK......', '.ssss.\nsskkkK\n.tttT.\n.ttTT.\n.ttTT.\n.ttTT.\nsskkkK\n.KKKK.', '.sss......\nsskktt....\n.KkTttttt.\n..KKkTTtss\n....KKkkkK\n......KKK.'];
 const INKS: Record<string, number> = {
   h: hex('#ffe487'), o: hex('#d69a2c'), m: hex('#9a5f16'), '#': hex('#5e360a'), '-': hex('#1a0c04'),
-  g: hex('#3f8a5c'), G: hex('#1c4a31'), s: hex('#6d768a'), k: hex('#2b303e'), K: hex('#12141c'),
+  g: hex('#3f8a5c'), G: hex('#1c4a31'), s: hex('#6d768a'), t: hex('#2f5664'), T: hex('#15262f'), k: hex('#2b303e'), K: hex('#12141c'),
 };
-const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, magazin: MAGAZIN };
+const BODEN: Record<Huelse, string[]> = { messing: ART, schrot: SCHROT, magazin: MAGAZIN, zelle: ZELLE };
 
 /** So hoch springt sie, so breit ist ein Punkt der Zeichnung, so groß ihr Schatten (Einheiten der Welt) */
 const HOP = 0.42,
@@ -101,9 +102,9 @@ export class Casings {
     });
   }
 
-  /** Ein leeres Magazin fällt aus der Waffe zu Boden */
-  toss(from: readonly [number, number, number]): void {
-    this.drop(from, 0.1 * (this.dice(9) - 0.5), -0.4, 0.25, this.dice(4), 'magazin');
+  /** Ein leeres Magazin (oder eine leere Zelle) fällt aus der Waffe zu Boden */
+  toss(from: readonly [number, number, number], art: Huelse = 'magazin'): void {
+    this.drop(from, 0.1 * (this.dice(9) - 0.5), -0.4, 0.25, this.dice(4), art);
   }
 
   /** Aus der Hand in die Welt: ein Ort vor der Kamera (cm), das Tempo in Einheiten je Sekunde nach rechts, oben, vorn */

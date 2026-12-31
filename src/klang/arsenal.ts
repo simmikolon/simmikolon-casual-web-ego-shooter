@@ -1,9 +1,10 @@
 // Wie die klassischen Waffen klingen: Pulver, Stahl und Federn. Bei jedem Schuss dasselbe Gerüst – ein harter Knall, darunter ein Schlag in den
-// Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen.
+// Magen, dahinter der Hall – nur die Größe ändert sich. Dazu alles, was klappert: Magazine, Schlitten, der Vorderschaft, Patronen. Nur die
+// Plasmakanone kennt kein Pulver: Sie reißt die Luft auf.
 import type { Kit } from '../audio';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma', side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -19,6 +20,14 @@ export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 
     burst('lowpass', 700 * p, 0.6, t + 0.05, 0.5, 0.42, out, 90);
     tone('sine', 128 * p, 30, t, 0.34, 1, out);
     tone('square', 76 * p, 34, t, 0.11, 0.2, out);
+  } else if (was === 'plasma') {
+    // ein Schlag, darüber etwas Zerreißendes, das in die Tiefe stürzt; dahinter knistert es nach
+    burst('highpass', 3600 * p, 0.7, t, 0.03, 0.36, out);
+    tone('sine', 210 * p, 34, t, 0.32, 1, out);
+    tone('sawtooth', 1150 * p, 92, t, 0.2, 0.2, out);
+    tone('square', 620 * p, 58, t + 0.012, 0.16, 0.13, out);
+    burst('bandpass', 2600 * p, 1.4, t, 0.3, 0.44, out, 260);
+    for (const d of [0.12, 0.17, 0.25]) burst('bandpass', 5200 * p, 7, t + d, 0.014, 0.13, out);
   } else {
     burst('highpass', 2800 * p, 0.7, t, 0.016, 0.34, out);
     burst('lowpass', 3000 * p, 0.8, t, 0.06, 0.52, out, 480);
@@ -47,6 +56,31 @@ export function magazin({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
     burst('bandpass', 3600, 5, t + 0.045, 0.018, 0.42, out);
     tone('sine', 240, 120, t + 0.045, 0.05, 0.2, out);
   }
+}
+
+/** Eine Plasmazelle: 0 der Riegel geht auf, und der Rest entweicht; 1 die volle fährt hinein und rastet ein; 2 die Kammer lädt sich auf */
+export function zelle({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
+  if (step === 0) {
+    burst('bandpass', 1900, 4, t, 0.026, 0.42, out);
+    burst('highpass', 3200, 0.8, t + 0.03, 0.34, 0.2, out, 6800);
+    tone('sine', 340, 60, t + 0.02, 0.3, 0.16, out);
+  } else if (step === 1) {
+    burst('bandpass', 1100, 1.4, t, 0.07, 0.36, out, 700);
+    burst('bandpass', 2100, 4, t + 0.07, 0.026, 0.5, out);
+    tone('sine', 150, 62, t + 0.07, 0.12, 0.46, out);
+  } else {
+    tone('sawtooth', 90, 520, t, 0.34, 0.08, out, 0.12);
+    tone('sine', 180, 1040, t, 0.36, 0.14, out, 0.14);
+    burst('bandpass', 5000, 6, t + 0.34, 0.02, 0.2, out);
+  }
+}
+
+/** Eine Plasmakugel zerplatzt, `vol` = so nah */
+export function zerplatzt({ t, out, tone, burst }: Kit, vol: number): void {
+  tone('sine', 170, 32, t, 0.3, 0.7 * vol, out);
+  burst('lowpass', 2600, 0.8, t, 0.24, 0.5 * vol, out, 180);
+  burst('highpass', 2800, 0.8, t, 0.16, 0.26 * vol, out, 7600);
+  tone('sawtooth', 760, 70, t, 0.14, 0.1 * vol, out);
 }
 
 /** Der Vorderschaft: 0 zurück, 1 wieder vor */

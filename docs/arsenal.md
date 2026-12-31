@@ -14,13 +14,19 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | **Schrotflinte** | `2` | 8 | Schrot | neun Kugeln je Schuss: nah reißt sie alles um, ab fünf Schritt lässt sie nach |
 | **Uzi** | `3` | 32 | 9 mm | Dauerfeuer mit Leuchtspuren |
 | **Doppel-Uzi** | `3` | 2 × 32 | 9 mm | doppelt so viel Blei, doppelt so schnell leer |
+| **Plasmakanone** | `4` | 10 | Plasma | schwere Kugeln, die durch alles hindurchbrennen, was sie töten; gegen Reihen und Schilde |
 
-- **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die zweite nach
-  Welle 4 (`GABEN`). Was man findet, hat man gleich in der Hand.
+- **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die
+  Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi nach Welle 6 (`GABEN`). Was man findet, hat man gleich in der Hand.
+- **Die Plasmakanone** verschießt kein Blei, sondern Kugeln, denen man nachsehen kann (20 Schritt je Sekunde): Auf Entfernung muss man vorhalten.
+  Jede trägt eine Ladung von 7 und gibt jedem, den sie trifft, so viel davon, wie er zum Sterben braucht. Was stirbt, hält sie nicht auf: Zwei Ghule
+  hintereinander fallen mit einem Schuss. Erst an dem, der stehen bleibt, oder an der Mauer zerplatzt sie; dann trifft knapp ein Drittel der vollen
+  Ladung alles im Umkreis von zwei Schritt. Schilde bricht sie. Alle Zahlen dazu stehen oben in `weapons/plasma.ts` und in `WAFFEN`.
 - **Munition** lassen Gegner fallen, eher die, die gerade fehlt; Große und Fürsten tragen mehr. Nach jeder Welle füllt der Altar etwas auf.
-- **Nachladen** (`R`, oder von selbst, wenn sie leer ist): Pistole und Uzi bekommen ein neues Magazin. Die Flinte wird Patrone für Patrone
+- **Nachladen** (`R`, oder von selbst, wenn sie leer ist): Pistole und Uzi bekommen ein neues Magazin, die Plasmakanone eine neue
+  Zelle in die linke Flanke. Die Flinte wird Patrone für Patrone
   gestopft; wer dabei abdrückt, hört auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand hat, lädt beide zugleich, das dauert länger.
-- **Wechseln:** `1` `2` `3`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
+- **Wechseln:** `1` bis `4`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
   und nichts mehr in den Taschen, greift er selbst zur nächsten.
 - **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
@@ -37,6 +43,10 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
   das eine eigene gezeichnete Haltung.
 - **Die Pistole geht nie leer.** Wer sich verschätzt, steht nicht wehrlos da, und Munition bleibt trotzdem etwas wert.
 - **Eine Waffe je Aufgabe** statt einer Leiter, in der die neue die alte ersetzt: nah, mittel, überall.
+- **Die Plasmakanone sprengt nicht.** Ein Knall, der alles umwirft, gehört dem Raketenwerfer, der noch kommen soll. Sie bekam darum die andere
+  Hälfte: Es lohnt sich, zu warten, bis die Brut in einer Reihe steht.
+- **Sie leuchtet türkis.** Rot ist im Spiel vergeben, das Plasma des Relikts ist rosa, Flüche sind lila. Jede Waffe hat ihre Farbe, an Anzeige, Beute und Altar.
+- **Sie kommt erst nach dem Fürsten.** Gegen ihn soll man sich noch mühen, und nach Welle 4 gibt es so wieder etwas zu holen.
 - **Das Relikt bleibt, wie es war.** Keine seiner Zahlen und kein Würfel hat sich geändert; der Rauchtest hält das fest.
 
 ## 3 Wo was steht
@@ -45,21 +55,23 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | --- | --- |
 | `game/data/arsenal.ts` | alle Zahlen: Werte je Waffe, Kaliber, Beute, wann der Altar was hergibt |
 | `game/weapons/arsenal.ts` | tragen, wechseln, schießen, laden, Munition (`Rules.arsenal`, `null` beim Relikt) |
+| `game/weapons/plasma.ts` | die Kugeln der Plasmakanone: Flug, Durchschlag, Zerplatzen |
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen und leere Magazine |
 | `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
 | `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige |
-| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone |
+| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle |
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
 
-**Eine neue Waffe** (Plasmakanone, Raketenwerfer, Granatwerfer, Chaingun) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
+**Eine neue Waffe** (Raketenwerfer, Granatwerfer, Chaingun) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
 `KALIBER`; ihren Platz in `GABEN`; eine Zeichnung mit ihren Haltungen in `arsenal.ts`; einen Knall; und in `Arsenal.schiesse` einen Zweig dafür, was
 aus dem Lauf kommt. Gürtel, Munition, Altar, Radar, Tasten und Autopilot kommen dann von selbst mit – der Autopilot wählt sie erst, wenn `slot` in
-`bot.ts` sie kennt.
+`bot.ts` sie kennt. Bilder, die nur sie braucht (ihr Geschoss, ihr Fundstück), kommen erst in den Atlas, wenn sie zu sehen sind (`addSprite`):
+Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Rauchtest meldet jedes Bild des Relikts als verändert.
 
 ## 4 Ausprobieren
 
 - `?waffen=klassisch` spielt sie für diesen Besuch, `?waffen=relikt` das Relikt, gleich, was eingestellt ist.
-- `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`) legt nur diese in die Hand; mit der `2` als Paar.
+- `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`) legt nur diese in die Hand; mit der `2` als Paar.
 - `?sim=…` rechnet damit genauso; die Zeile nennt dann, womit geschossen und wie viel Munition gefunden wurde.
 
 ## 5 Offen
@@ -67,4 +79,4 @@ aus dem Lauf kommt. Gürtel, Munition, Altar, Radar, Tasten und Autopilot kommen
 - **Gemessen ist nur grob:** Der Autopilot kommt mit beiden Systemen etwa gleich weit, am ersten Fürsten braucht er hier länger. Wie sich die
   Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
-- Auf Welle 4 folgt nichts Neues mehr. Dort ist Platz für die nächsten Waffen.
+- Auf Welle 6 folgt nichts Neues mehr. Dort ist Platz für die nächsten Waffen.
