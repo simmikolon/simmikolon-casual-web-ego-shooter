@@ -287,7 +287,7 @@ export class Arena {
   readonly shade: Float32Array;
   readonly hasShade: boolean;
   /** Funkenflug und Funkensturm (siehe ArenaDef.embers) */
-  readonly hasEmbers: boolean;
+  hasEmbers: boolean;
   /** Begehbarer Boden unter freiem Himmel: dort fällt die Glut */
   readonly sky: Uint8Array;
   /** Je Zelle vier Bits: in diese Richtungen (DIRS) kommt man zu Fuß weiter, ohne zu klettern */
@@ -366,6 +366,9 @@ export class Arena {
   private open: number[] = [];
   /** freie Zellen unter hoher Decke oder offenem Himmel, nie über der Glut */
   private tallOpen: number[] = [];
+  /** ... auf der ganzen Karte, wenn nur ein Teil davon gilt (siehe confine) */
+  private everyOpen?: number[];
+  private everyTall?: number[];
   private lavaCells: number[] = [];
   private waterCells: number[] = [];
   private queue: Int32Array;
@@ -2190,6 +2193,14 @@ export class Arena {
     }
     const i = this.open[Math.floor(Math.random() * this.open.length)];
     return { x: (i % this.w) + 0.5, z: ((i / this.w) | 0) + 0.5 };
+  }
+
+  /** Begrenzt alles, was irgendwo erscheint, auf einen Teil der Karte (mechanics/stationen.ts) */
+  confine(ok: (i: number) => boolean): void {
+    this.everyOpen ??= this.open;
+    this.everyTall ??= this.tallOpen;
+    this.open = this.everyOpen.filter(ok);
+    this.tallOpen = this.everyTall.filter(ok);
   }
 
   /** Alle freien Zellen (nie in der Glut) – als Indizes ins Gitter, zum Durchsuchen */

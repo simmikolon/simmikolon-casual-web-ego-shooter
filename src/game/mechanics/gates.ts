@@ -3,6 +3,7 @@
 // Reihe wechseln. Wer unter einem fallenden Gitter steht, wird hinausgedrückt und verletzt.
 //
 // Die Gitter selbst (Lage, offen/zu, Plan des nächsten Wechsels) hält die Arena.
+// In einer Arena mit Stationen wechselt nichts von selbst: dort zieht und senkt sie mechanics/stationen.ts.
 // Von außen lesen das HUD (Ankündigung, Karte) und Game (Licht, Bild).
 import type { Gate } from '../arena';
 import type { Game } from '../game';
@@ -83,17 +84,20 @@ export class Gates {
   /** In der Pause: kurz vor der nächsten Welle rasseln die Gitter, die sich gleich bewegen. */
   direct(): void {
     const g = this.g;
+    if (g.stations) return;
     const D = g.director;
     if (g.wave >= 1 && this.shiftIn <= 0 && D.resting && D.restT > 0 && D.restT <= GATE_WARN) this.warn(D.restT, this.count(g.wave + 1));
   }
 
   /** Mitten in der Welle: mit dem nächsten Schub wechseln sie ebenfalls. */
   shift(): void {
+    if (this.g.stations) return;
     if (this.shiftIn <= 0) this.warn(GATE_WARN, this.count(this.g.wave));
   }
 
   /** Der Gebeinfürst gebietet über die Gitter: mit seinen Irrlichtern wechseln sie außer der Reihe. */
   lordShift(): void {
+    if (this.g.stations) return;
     this.warn(GATE_WARN_LORD, this.count(this.g.wave));
   }
 
@@ -187,6 +191,7 @@ export class Gates {
     for (const gt of this.g.arena.gates) {
       const due = this.due(gt);
       if (!due && !this.down(gt)) continue;
+      if (this.g.stations && Math.hypot(gt.x - this.g.x, gt.z - this.g.z) > 26) continue;
       const c = due ? GATE_DUE : GATE_SHUT;
       const k = (due ? 0.35 + 0.35 * Math.sin(time * 22) : 0.62) * (1 - 0.4 * dk);
       L.add(gt.x, gt.y + 1.3, gt.z, 4.4, c[0] * k, c[1] * k, c[2] * k);

@@ -7,7 +7,7 @@ Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einz
 das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
 Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Nach der letzten – je nach Arena der achten oder zwölften, für geübte Spieler zehn
-bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Sieben Arenen, vier Schwierigkeitsgrade vom
+bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Acht Arenen, vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
@@ -254,7 +254,7 @@ Ab fünfen steht das Wort groß auf der Bühne und tropft, darunter nur im Ticke
 | Leiste des Rauschs (unten rechts) | eine neue Stufe (`STUFE III`) |
 | Punktestand (oben links) | Extrapunkte; darunter Zeit und Bestwert |
 
-**Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena:
+**Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena (im Abstieg ist es jedes Mal ein anderer):
 Ist das Kontingent der Welle fast gefallen, färbt sich der Himmel rot, und er
 steigt aus dem Boden. Er schreitet auf Abstand um einen herum, schleudert
 Fluchfächer und Fluchringe, beschwört Irrlichter und wechselt durch den Raum,
@@ -1255,6 +1255,7 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Die Hölle | Welle 8 am Rabenstein schaffen |
 | Die Nebelklamm | Welle 8 in der Hölle schaffen |
 | Das Sonnengrab | Welle 8 in der Nebelklamm schaffen |
+| Der Abstieg | Welle 8 im Sonnengrab schaffen |
 
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
@@ -1582,6 +1583,23 @@ Galaxien und alle Lichter stehen darin kopf. Acht Obelisken in acht Farben stehe
   Brut an den Nordrand lockt, lässt ziehen. Einen Sturz verursacht ein Sog höchstens: Danach lässt er einen los, bis er vorbei ist.
 - **Der Sonnenfresser** ruft statt des Fluchrings den Sog, mit weniger Vorwarnung, und er hält länger an.
 
+**Der Abstieg:** Kein großer Platz, sondern ein Level (72 x 102 Felder): sechs Orte hintereinander, jeder etwa so groß wie der
+Klosterhof, jeder mit eigenem Altar, eigener Farbstimmung und eigenem Himmel. An jedem muss man zwei Wellen überstehen. Erst dann
+geht das Fallgitter zum nächsten auf (`DAS GITTER IST OFFEN`), es leuchtet golden und steht auf dem Radar. Die Uhr bleibt so lange
+stehen: Man kann in Ruhe Segen und Kerne holen und geht, wann man will. Ist man drüben, fällt das Gitter hinter einem, und nach
+sieben Sekunden kommt die nächste Welle. Zurück geht es nicht mehr, und wer stirbt, beginnt wieder oben.
+
+| Station | Was dort wartet |
+| --- | --- |
+| 1 Der Totenacker | Friedhof vor der geschändeten Kirche: Galgen, offene Gräber, Pfützen; der Ausgang ist das Portal |
+| 2 Die Klosterkirche | das Schiff mit eingestürztem Gewölbe, Säulen und Seitenschiffe als Deckung – **der Gruftfürst** |
+| 3 Das Totenwasser | ein Hof im Gebein: trockener Damm, Wasser links und rechts, ringsum Arkaden |
+| 4 Die Glutgruft | eine Insel aus Obsidian im Glutsee, vier Stege; hinaus geht es durch den Mund der Totenmaske – **der Aschefürst** |
+| 5 Der Marterkeller | der einzige Ort ohne Himmel: Halle mit Pfeilern, Zellen an den Seiten, Glut in den Ecken |
+| 6 Das Höllentor | offener Krater mit Funkenflug und Funkensturm, Schutz unter der Torhalle und zwei Baldachinen – **der Höllenfürst** |
+
+Oben im Bild steht, wo man ist (`STATION 2/6 - WELLE 1/2`). Gebaut ist der Abstieg ganz aus Kacheln und Bildern der übrigen Arenen.
+
 Kulisse: steinerne Wächter mit glimmenden Augen an den Toren, Seerosen und
 Schilf an den Teichen, Ranken an den Felswänden, Tropfsteine an den
 Höhlendecken, Grabsteine (keiner wie der andere), Kerzen auf den Sarkophagen,
@@ -1858,7 +1876,8 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
-                   Lichtfarben und Fackeln in common.ts; schau.ts: der Raum der Brut (steht nicht in ARENAS)
+                   Lichtfarben und Fackeln in common.ts; abstieg/: die sechs Orte des Abstiegs, je eine Datei, dazu
+                   gaenge.ts und werk.ts (setzt Teilkarten zu einer Karte zusammen); schau.ts: der Raum der Brut (steht nicht in ARENAS)
     schau.ts       der Raum der Brut: Vorführung (Show) und Kampf (Trial)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
                    Rausch-Stufen, Kerne (arms.ts), Segen und
@@ -1885,7 +1904,7 @@ src/
                    zweitschuss.ts (die zweite Taste, wo man sie hält: zielen, merken, schwenken, fächern)
     mechanics/     die Arena-Mechaniken, je eine Klasse mit Zustand, Konstanten, Update,
                    Lichtern und Zeichnen (Game hält sie als game.hell, game.mist …):
-                   gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
+                   stationen.ts (eine Arena als Level: Orte hintereinander, siehe unten), gates.ts (Fallgitter), hell.ts (Funkenflug und Funkensturm,
                    Glutbrocken, Brandherde, Glut auf der Haut), water.ts (Wasser), torch.ts (Taschenlampe),
                    doors.ts, mist.ts (Nebelklamm: Steintüren, Nebel und Nebelflut),
                    gewitter.ts (Rabenstein: Regen, Wetterleuchten, der Blitz in die Räder),
@@ -2004,7 +2023,7 @@ Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, best
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
 **Der Himmel** wird für jede Karte in `SKY_FS` (`src/gfx/shaders.ts`) aus ihren Farben (`theme.sky`) gerechnet.
-Klosterhof, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen: `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
+Klosterhof, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen (der Abstieg leiht sich zwei davon, je Station): `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
 `src/gfx/himmel` malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet
 sind Mond, Wolken, Sterne, Gesichter und Horizont, gerechnet nur, was sich bewegt (Polarlicht, Feuer, Rauch,
 Wetterleuchten). Das Bild kennt keine Farben, nur Mengen (wie hell, wie dicht, wie tief): Die Farben kommen auch
@@ -2182,6 +2201,13 @@ betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein
 berechnet die Arena einmal als Lichtkarte; der Level-Shader liest sie aus
 derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 
+Ein Level aus mehreren Orten ist eine gewöhnliche Karte mit `ArenaDef.stations`: je Ort Name, Zahl der Wellen, Ankunft, Altar und die
+Fallgitter zurück und voran, dazu, wenn gewünscht, Farbstimmung, Himmel und Fürst. Ein Ort ist, was zwischen den Gittern zusammenhängt;
+`Stations` (`mechanics/stationen.ts`) lässt die Brut nur dort antreten (`Arena.confine`). Die Karte setzt `plan()` in
+`arenas/abstieg/werk.ts` aus Teilen zusammen: Jeder Bau hat seine eigene Karte, Legende und Höhen und zählt seine Koordinaten von
+seiner Ecke aus. Ein siebter Ort ist also eine Datei mehr und eine Zeile in `STATIONEN`. Die Karte benutzt mehr als die 256 Kacheln, die
+WebGL2 zusichert; was auf den wenigen Geräten geschieht, die nicht mehr können, steht in `gfx/lagen.ts`.
+
 Höhen stehen in einer zweiten Karte (`heights`), Zeile für Zeile parallel zur
 ersten: je Zelle eine Ziffer in Viertelschritten (`4` = eine Einheit). Eine
 Treppenzelle steigt in ihre Richtung um eine halbe Einheit an – gezeichnet in
@@ -2283,7 +2309,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`) – startet in dieser
+- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`, `?arena=abstieg`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -2297,6 +2323,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&welle=8` – die Partie beginnt mit dieser Welle; `&pakt=glass` stellt jede Welle, für die der
   Altar ihn anbieten dürfte, unter diesen Pakt, samt Lohn (`haste`, `glass`, `dearth`, `host`, `brutes`, `marks`); `&grund=3` setzt die Grundschwierigkeit der Arena (alle drei nur mit
   `?bot` oder `?sim`)
+- `&station=3` – im Abstieg beginnt die Partie an dieser Station, mit ihrer ersten Welle (auch mit `?zoo`)
 - `?sieg` – jede Partie beginnt damit, dass die Arena eben bezwungen ist: das Tor öffnet sich (`?sieg=4`: es ist schon vier
   Sekunden her). Geht von Hand – gemerkt wird davon nichts – und mit `?bot`, der dann hindurchgeht
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
@@ -2342,7 +2369,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung (oder den Zweitschuss)
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für den Rabenstein, `&arena=5` für die Hölle, `&arena=6` für die Nebelklamm, `&arena=7` für das Sonnengrab; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für den Rabenstein, `&arena=5` für die Hölle, `&arena=6` für die Nebelklamm, `&arena=7` für das Sonnengrab, `&arena=8` für den Abstieg; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=burn` misst einen Kern allein; `&turn=1.6&noise=0.3` macht den Bot zu einem
   mäßigen Schützen – Drehtempo in rad/s und Streuung beim Zielen;

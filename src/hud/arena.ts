@@ -123,7 +123,11 @@ export function gauge({ r, g, ui }: Frame): number {
 }
 
 /** Oben in der Mitte: wo man gerade ist (vor der ersten Welle: die Ankunft) */
-export const where = (g: Game): string => (g.wave || !g.director.lead ? 'WELLE ' + g.wave + '/' + g.rules.waves : 'MACH DICH BEREIT');
+export const where = (g: Game): string => {
+  if (!g.wave && g.director.lead) return 'MACH DICH BEREIT';
+  const S = g.stations;
+  return S ? 'STATION ' + (S.at + 1) + '/' + S.list.length + ' - WELLE ' + Math.max(1, S.wave) + '/' + S.now.waves : 'WELLE ' + g.wave + '/' + g.rules.waves;
+};
 
 /** Darunter, in der Zeile y: der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie – was davon am dringendsten ist. Steht dort nichts: false. */
 export function status(f: Frame, y: number): boolean {
@@ -143,6 +147,10 @@ export function status(f: Frame, y: number): boolean {
     const lines = R.portal.ready ? ['DAS TOR AM ALTAR STEHT OFFEN', 'GEH HINEIN, WENN DU SO WEIT BIST'] : ['AM ALTAR ÖFFNET SICH EIN TOR'];
     if (ui.earned) lines.push('FREIGESCHALTET: ' + ui.earned);
     inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
+  } else if (g.stations?.done) {
+    // die Station ist überstanden: weiter geht es, wenn der Spieler es will
+    const next = g.stations.list[g.stations.at + 1].name;
+    if (g.stations.open) inked(hud, ['DAS GITTER IST OFFEN', 'WEITER: ' + next][Math.floor(ui.clock / 2) % 2], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (D.resting && g.wave > 0) {
     if (R.callT > 0 && D.restT > CALL_LEAD) {
       const w = 60,
@@ -181,6 +189,13 @@ export function radar(f: Frame, cx: number, cy: number): void {
   else radarVials(f, cx, cy);
   if (g.rules.won) {
     radarSpot(g, g.altar.x, g.altar.z, at);
+    const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;
+    r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, 0.8);
+  }
+  // ... und an einer überstandenen Station der Weg zur nächsten
+  const way = g.stations?.way;
+  if (way) {
+    radarSpot(g, way.x, way.z, at);
     const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;
     r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, 0.8);
   }

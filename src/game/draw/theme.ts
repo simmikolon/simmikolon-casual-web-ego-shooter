@@ -57,7 +57,7 @@ export function themeOf(g: Game): Theme {
 }
 
 function moonTheme(g: Game): Theme {
-  const base = g.arena.def.theme;
+  const base = g.stations?.theme ?? g.arena.def.theme;
   const k = g.moon * 0.85;
   if (k < 0.004) return base;
   const B = BLOOD_MOON,

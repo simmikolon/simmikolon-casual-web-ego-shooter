@@ -4,6 +4,7 @@ import * as S from './shaders';
 import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
 import { Glut } from './glut';
+import { lagen, mittel } from './lagen';
 import { Himmel, HIMMEL_FS } from './himmel';
 import type { Himmelsbild, Himmelsname } from '../art/himmel';
 import { Stains } from './stains';
@@ -1120,26 +1121,29 @@ export class Renderer {
 
   /**
    * Lädt die Kacheln, die in dieser Geometrie vorkommen, dicht an dicht in die Textur – und gibt die Geometrie mit
-   * den neuen Nummern zurück. WebGL2 sichert nur 256 Lagen zu; so viele braucht keine Karte, das Spiel zusammen
-   * aber längst mehr. Kommt eine feine Kachel vor, sind alle Lagen doppelt so groß: bei den groben wird jeder Bildpunkt
+   * den neuen Nummern zurück. WebGL2 sichert nur 256 Lagen zu; das Spiel zusammen braucht
+   * längst mehr, und auf manchem Gerät wird es schon für eine große Karte eng (lagen.ts). Kommt eine feine Kachel vor, sind alle Lagen doppelt so groß: bei den groben wird jeder Bildpunkt
    * zu vieren, sie sehen also aus wie zuvor. Die zweite Stufe hat die alte Größe und gilt in der Ferne, sonst flimmerten
    * die feinen dort.
    */
   private packTiles(mesh: Float32Array, ganz: boolean): Float32Array {
     const gl = this.gl;
-    const lay = this.tileLayer;
-    lay.clear();
     const out = mesh.slice();
-    for (let i = 5; i < out.length; i += 11) {
-      let k = lay.get(out[i]);
-      if (k === undefined) lay.set(out[i], (k = lay.size));
-      out[i] = k;
-    }
-    const size = TILE * TILE * 4,
-      n = Math.max(1, lay.size);
+    const size = TILE * TILE * 4;
+    const max = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number;
+    const lay = (this.tileLayer = lagen(
+      out.filter((_, i) => i % 11 === 5),
+      max,
+      (id) => mittel(this.tileData, id, size),
+    ));
+    for (let i = 5; i < out.length; i += 11) out[i] = lay.get(out[i])!;
+    const n = Math.max(1, Math.min(max, lay.size));
     const data = new Uint8Array(n * size);
     const fine = new Map<number, Pix>();
+    let voll = 0;
     for (const [id, k] of lay) {
+      if (k < voll) continue; // geliehen
+      voll++;
       const p = this.fineTile(id, ganz ? this.tileData : undefined);
       if (p) fine.set(k, p);
       data.set((p && fernTile(id, p)) ?? this.tileData.subarray(id * size, (id + 1) * size), k * size);

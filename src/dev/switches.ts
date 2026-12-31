@@ -75,6 +75,11 @@ export const testWave = (g: Game): void => {
   if (params.has('sog') && g.sog.on) g.sog.start(2.5, Number(params.get('sog')) || 5);
 };
 
+/** ?station=3: ein Level mit Stationen beginnt an der dritten, was davor lag, ist geschafft */
+export const testStation = (g: Game): void => {
+  if (params.has('station')) g.stations?.jump(Math.floor(Number(params.get('station')) || 1) - 1);
+};
+
 /** Was kommen darf (?kern, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */
 export const testLimits = (g: Game): void => {
   // ?welle=8: die Partie beginnt mit der achten Welle
@@ -85,6 +90,7 @@ export const testLimits = (g: Game): void => {
   // ?grund=3: Grundschwierigkeit der Arena, statt der aus ARENA_GRADE
   if (params.has('grund')) g.diff = inArena(DIFFICULTIES.find((d) => d.id === g.diff.id)!, Number(params.get('grund')) || 0);
   testBrood(g);
+  testStation(g);
   g.onlyCore = testCore;
 };
 
@@ -97,6 +103,7 @@ export const testWon = params.has('sieg');
 export const testWin = (g: Game): void => {
   if (!testWon) return;
   const { rules } = g;
+  g.stations?.jump(g.stations.list.length - 1);
   g.enemies.length = 0;
   g.wave = g.cleared = rules.waves;
   g.director.phase = 'rest';

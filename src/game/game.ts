@@ -25,6 +25,7 @@ import type { Arc, Blast, Controls, Decal, Enemy, FlashLight, Pickup, PickupKind
 import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVITY, HEART_HEAL, INTRO_TIME, PLAYER_R, S_DOWN, S_DYING, S_FADE, S_LEAP, S_SPAWN, S_WINDUP, SOUL, SPEED, WHITE } from './common';
 import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
 import { Gates } from './mechanics/gates';
+import { Stations } from './mechanics/stationen';
 import { Doors } from './mechanics/doors';
 import { Gewitter } from './mechanics/gewitter';
 import { Leere } from './mechanics/leere';
@@ -325,6 +326,8 @@ export class Game {
 
   /** Fallgitter (mechanics/gates.ts) */
   readonly gates = new Gates(this);
+  /** Die Arena ist ein Level mit mehreren Stationen (mechanics/stationen.ts) – sonst null */
+  readonly stations: Stations | null;
 
   /** Kulisse: was in der Arena lebt und sich regt, ohne mitzukämpfen (mechanics/scene.ts) */
   readonly scene = new Scene(this);
@@ -467,7 +470,8 @@ export class Game {
     this.yaw = def.start.yaw;
     this.scene.init();
     this.glut.init();
-    if (this.arena.gates.length > 0) this.gates.init();
+    this.stations = def.stations ? new Stations(this, def.stations) : null;
+    if (this.arena.gates.length > 0 && !this.stations) this.gates.init();
     this.mist.init();
     this.gewitter.init();
     this.leere.init();
@@ -607,6 +611,7 @@ export class Game {
     }
 
     if (A.gates.length > 0) this.gates.update(dt);
+    this.stations?.update(dt);
     if (A.doors.length > 0) this.doors.update(dt);
     this.rules.update(dt);
     this.torch.update(dt);
@@ -1052,7 +1057,7 @@ export class Game {
     if (e.mark) this.markFalls(e, e.mark, big);
 
     if (byPlayer && !this.staged) {
-      const kin = lord ? 'lord.' + (this.arena.def.bossKind ?? 'gruft') : e.type;
+      const kin = lord ? 'lord.' + (this.lord.own.bossKind ?? 'gruft') : e.type;
       this.bag[kin] = (this.bag[kin] ?? 0) + 1;
     }
     if (byPlayer) {
@@ -1706,6 +1711,7 @@ export class Game {
     const reach = this.lamps.reach(cam);
     this.lamps.lights(L, cam, time, dk, reach, altar, boon);
     this.gates.lights(L, time, dk);
+    this.stations?.lights(L, time);
     this.rules.lights(L, time);
     this.shots.lights(L);
     lootLights(this, L);
@@ -1719,6 +1725,7 @@ export class Game {
     this.rules.draw(r, time, rx, rz, cam);
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.gates.length > 0) this.gates.draw(r, cam, time);
+    this.stations?.draw(r, cam, time);
 
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);

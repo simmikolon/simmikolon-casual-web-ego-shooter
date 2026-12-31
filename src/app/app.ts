@@ -30,7 +30,7 @@ import { Settings } from './settings';
 import { store } from './store';
 import { Bag } from './strecke';
 import { scenery } from '../art/deko';
-import { himmelsbild } from '../art/himmel';
+import { himmelsbild, type Himmelsname } from '../art/himmel';
 
 /** Gemerkte Wahl aus der Zeit, als es neun Arenen gab: ihre Nummer damals → heute */
 const OLD_SEL: Record<number, number> = { 1: 1, 2: 2, 6: 4, 8: 5 };
@@ -168,11 +168,17 @@ export class App {
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
       this.r.setGlut(this.game.arena.glutMap(), this.game.arena.w, this.game.arena.h);
       this.r.setBake(this.game.arena.bake);
-      this.r.setHimmel(def.himmel ? himmelsbild(def.himmel) : null);
+      // (ein Level hat an jeder Station seinen eigenen: gleich alle malen, damit später nichts stockt)
+      for (const s of def.stations ?? []) this.sky(s.himmel ?? null);
+      this.sky(def.himmel ?? null);
       this.r.setScenery(scenery(this.game.arena));
       this.level = def.id;
     }
     this.audio.setKey(def.musicKey ?? 0);
+  }
+
+  sky(name: Himmelsname | null): void {
+    this.r.setHimmel(name && himmelsbild(name));
   }
 
   /** Baut eine frische Partie in Arena i. */

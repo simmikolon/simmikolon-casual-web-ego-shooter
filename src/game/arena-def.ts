@@ -159,6 +159,30 @@ export interface FallDef {
   w: number;
 }
 
+/** Ein Ort in einer Arena, die ein Level ist (mechanics/stationen.ts) */
+export interface StationDef {
+  name: string;
+  /** So viele Wellen muss man hier überstehen, bis es weitergeht */
+  waves: number;
+  /** Hier kommt man an (oder steht von Anfang an) – und dorthin geht es von der Station davor */
+  start: { x: number; z: number; yaw: number };
+  altar: { x: number; z: number };
+  /** Eine Zelle des Fallgitters, das hinter dem Spieler fällt (fehlt der ersten) – und eine dessen, das zur nächsten führt (fehlt der letzten) */
+  back?: [number, number];
+  forth?: [number, number];
+  /** Farbstimmung (Standard: die der Arena) */
+  theme?: Theme;
+  /** Gemalter Himmel (Standard: der der Arena; null: hier wird er gerechnet) */
+  himmel?: Himmelsname | null;
+  /** Wer hier zum Blutmond erwacht (siehe ArenaDef) */
+  boss?: string;
+  bossKind?: ArenaDef['bossKind'];
+  /** Hier treibt Funkenflug, und der Funkensturm zieht auf (siehe ArenaDef.embers) */
+  embers?: boolean;
+  /** steht bei der Ankunft unter dem Namen */
+  tip?: string;
+}
+
 export interface ArenaDef {
   id: string;
   name: string;
@@ -171,6 +195,8 @@ export interface ArenaDef {
   unlockWave: number;
   /** So viele Wellen hat sie, dann ist sie bezwungen – fehlt die Angabe, sind es WAVES (data/waves.ts) */
   waves?: number;
+  /** Die Arena ist ein Level: diese Orte liegen hintereinander, zwischen ihnen Fallgitter (mechanics/stationen.ts). `waves`, `start` und `altar` sind dann die Summe und der erste davon */
+  stations?: StationDef[];
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
   /**

@@ -6,7 +6,7 @@ import type { MoveName } from '../art/figur';
 import type { Game } from '../game/game';
 import { METEOR_R } from '../game/mechanics/hell';
 import { params } from '../params';
-import { testBrood, testCore, testWave } from './switches';
+import { testBrood, testCore, testStation, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
 const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler'; back: MoveName[]; front: MoveName[] }> = {
@@ -35,7 +35,8 @@ const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'blo
 };
 
 export function fillZoo(g: Game): void {
-  const s = g.arena.def.start;
+  testStation(g);
+  const s = g.stations?.now.start ?? g.arena.def.start;
   // ?zoo=leer: nur die Arena, ohne Monster und Beute (ebenso ?zoo=brocken, siehe unten)
   if (params.get('zoo') === 'neu') {
     // ?zoo=neu: die neue Brut – Häscher, Schemen, Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger

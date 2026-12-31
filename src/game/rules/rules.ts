@@ -92,6 +92,7 @@ export class Rules {
     const g = this.g;
     const D = g.director;
     g.wave++;
+    g.stations?.begin(g.wave);
     if (!this.called) {
       if (this.streak > 1) g.notes.tick('RUFSERIE VORBEI', [0.78, 0.72, 0.95]);
       this.streak = 0;
@@ -105,7 +106,7 @@ export class Rules {
     const def = g.arena.def;
     // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
     if (g.wave === 1 && def.tip && !D.lead) g.notes.stage('WELLE 1', 4.5, { sub: def.tip, subCol: def.tipCol ?? WHITE });
-    else g.notes.stage(this.last ? 'LETZTE WELLE' : 'WELLE ' + g.wave, lord ? 2.8 : 2.2, { over: this.last ? 'WELLE ' + g.wave : '', sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
+    else g.notes.stage(this.title, lord ? 2.8 : 2.2, { over: g.stations ? g.stations.now.name : this.last ? 'WELLE ' + g.wave : '', sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
     if (g.wave > 1 || D.lead) g.sfx.wave();
     // jede dritte Welle steht unter einem Vorzeichen
     const mut = this.always ?? (g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
@@ -127,6 +128,17 @@ export class Rules {
     g.squads.due = g.squads.left = 0;
     if (mut !== 'swarm' && mut !== 'powder' && !D.only) g.squads.left = W.SQUADS_AT.filter((w) => g.wave >= w).length;
     if (g.squads.left > 0) g.squads.due = rand(...W.SQUAD_PAUSE.first);
+  }
+
+  /** So heißt die laufende Welle in den Bannern – an einer Station zählen nur deren eigene */
+  private get title(): string {
+    const S = this.g.stations;
+    return this.last ? 'LETZTE WELLE' : 'WELLE ' + (S ? S.wave + ' VON ' + S.now.waves : this.g.wave);
+  }
+
+  /** Es geht zur nächsten Station: der Weg dorthin bricht die Rufserie nicht. */
+  carry(): void {
+    this.called = this.streak > 0;
   }
 
   /** Jedes Bild, solange eine Welle läuft: Rotten, Langfinger – und die Brutpforten wandern. */
@@ -250,7 +262,7 @@ export class Rules {
     this.mutLog.push(id);
     const m = MUTATORS[id];
     // (die Nummer der Welle steht in der Zeile darüber)
-    g.notes.stage(m.name, 3.8, { look: 'glow', col: m.col, over: g.wave > 0 ? (this.last ? 'LETZTE WELLE' : 'WELLE ' + g.wave) : '', sub: m.desc, subCol: m.col, instead: true });
+    g.notes.stage(m.name, 3.8, { look: 'glow', col: m.col, over: g.wave > 0 ? this.title : '', sub: m.desc, subCol: m.col, instead: true });
     g.sfx.mutator();
     if (id === 'brittle') {
       // auch wer schon da ist, wird morsch
@@ -272,15 +284,16 @@ export class Rules {
       this.win();
       return 0;
     }
+    const over = g.stations?.cleared() ? g.stations.now.name : '';
     g.sfx.waveDone();
     g.waveReward(g.wave % W.POWER_EVERY === 0);
     // (was am Altar wartet, färbt die Zeile)
     if (this.arsenal) {
       const { text, col } = this.arsenal.supply();
-      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: text, subCol: col });
+      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, over, sub: text, subCol: col });
     } else {
       this.relic.supply();
-      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, sub: 'ZWEI KERNE AM ALTAR - WÄHLE EINEN', subCol: this.relic.present() });
+      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, over, sub: 'ZWEI KERNE AM ALTAR - WÄHLE EINEN', subCol: this.relic.present() });
     }
     const deal = g.pact.settle();
     if (deal) {
@@ -307,13 +320,13 @@ export class Rules {
     g.owed = g.choiceT = 0;
     g.choice = null;
     g.pickups = g.pickups.filter((p) => !p.orbit);
-    g.notes.stage('BEZWUNGEN!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALLE ' + this.waves + ' WELLEN ÜBERSTANDEN', subCol: GOLD });
+    g.notes.stage('BEZWUNGEN!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALLE ' + (g.stations ? g.stations.list.length + ' STATIONEN' : this.waves + ' WELLEN') + ' ÜBERSTANDEN', subCol: GOLD });
     this.portal.start();
   }
 
   /** So viele Wellen hat die Arena */
   get waves(): number {
-    return this.g.arena.def.waves ?? W.WAVES;
+    return this.g.stations?.waves ?? this.g.arena.def.waves ?? W.WAVES;
   }
 
   /** Ist die letzte davon an der Reihe? Was erst danach nützt – ein Segen –, wäre jetzt umsonst. */
@@ -333,7 +346,7 @@ export class Rules {
 
   /** Dort erscheinen Kerne, dort kommen die Herzen her */
   get altar(): Spot {
-    return this.g.arena.def.altar;
+    return (this.g.stations?.now ?? this.g.arena.def).altar;
   }
 
   /** Er ist durch das Tor gegangen */
@@ -343,7 +356,7 @@ export class Rules {
 
   /** Für den Autopiloten: Ist niemand in Sicht, geht er dorthin (null: der Kampf kommt zu ihm) */
   get quest(): Spot | null {
-    return this.won ? this.portal.way : null;
+    return this.won ? this.portal.way : (this.g.stations?.goal ?? null);
   }
 
   /** Jedes Bild, gleich ob gerade eine Welle läuft */
@@ -469,6 +482,11 @@ export class Rules {
     this.restAge += dt;
     // (solange die Wahl eines Segens oder Pakts aussteht, wartet die nächste Welle)
     if (g.choiceT > 0 || g.pact.offer) return false;
+    // (an dieser Station ist alles überstanden: die nächste Welle wartet an der nächsten)
+    if (g.stations?.done) {
+      this.callT = 0;
+      return false;
+    }
     if (restT > W.CALL_LEAD && g.wave > 0) {
       const al = g.altar;
       if (this.restAge > W.CALL_AFTER && Math.hypot(g.x - al.x, g.z - al.z) < W.CALL_REACH) {

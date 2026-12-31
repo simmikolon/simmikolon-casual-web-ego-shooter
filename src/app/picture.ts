@@ -43,6 +43,7 @@ export class Picture {
     // im Titel steht die Arena in ihrem eigenen Licht, im Spiel färbt der Blutmond mit
     const inTitle = app.inTitle;
     const theme = inTitle || app.show ? app.game.arena.def.theme : app.game.theme();
+    if (app.game.stations) app.sky(app.game.stations.himmel);
     r.contrast = settings.contrast;
     app.game.draw(r, cam, app.clock, theme);
     // Helm-Visier: im Titel (Kamerafahrt um den Altar) trägt niemand einen Helm. Rahmen und Glas werden

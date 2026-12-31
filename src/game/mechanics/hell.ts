@@ -153,6 +153,12 @@ export class Hell {
     this.stop();
   }
 
+  /** Der Spieler kommt erst jetzt unter diesen Himmel (mechanics/stationen.ts): bis zum ersten Sturm bleibt ihm so viel Zeit wie sonst zu Beginn. */
+  wake(): void {
+    this.next = this.g.time + CINDER_FIRST;
+    this.meteorT = 9;
+  }
+
   /** Der Funkensturm legt sich (seine Zeit ist um, oder der Fürst ist gefallen). */
   private stop(): void {
     const g = this.g;

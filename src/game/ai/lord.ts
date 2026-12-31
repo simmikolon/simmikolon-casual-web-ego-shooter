@@ -5,6 +5,7 @@
 // Was die Fürsten der Arenen rufen, liegt bei deren Mechaniken: hell.lordCall/lordVolley, mist.lordCall, gewitter.lordCall, sog.lordCall, gates.lordShift.
 // Game.draw() ruft lights und draw (Glutsäulen) an ihrer Stelle. Ihn selbst zeichnen draw/bande.ts und draw/brood.ts und
 // lesen dafür, was er vorhat (ACT_…, windup), BLINK_TIME und rages; seine Bilder: art/fuerst.ts.
+import type { ArenaDef } from '../arena-def';
 import type { Enemy, Omen, PickupKind } from '../entities';
 import type { Game } from '../game';
 import type { Camera, LightSet, Renderer, RGB } from '../../gfx/renderer';
@@ -40,29 +41,33 @@ export const BLINK_TIME = 0.32;
 const OMEN_BURN = 0.45;
 
 export class Lord {
+  /** Wo steht, wer er ist: in der Arena – oder in der Station, an der man gerade ist */
+  get own(): Pick<ArenaDef, 'boss' | 'bossKind'> {
+    return this.g.stations?.now ?? this.g.arena.def;
+  }
   /** die Arena hat ihren eigenen Fürsten: den Aschefürsten mit seinen Glutsäulen */
   get ash(): boolean {
-    return this.g.arena.def.bossKind === 'ash';
+    return this.own.bossKind === 'ash';
   }
   /** ... den Gebeinfürsten, der über die Fallgitter gebietet */
   get bone(): boolean {
-    return this.g.arena.def.bossKind === 'bone';
+    return this.own.bossKind === 'bone';
   }
   /** ... den Höllenfürsten: Pechschädel, Glutbrocken und der Funkensturm */
   get hell(): boolean {
-    return this.g.arena.def.bossKind === 'hell';
+    return this.own.bossKind === 'hell';
   }
   /** ... den Rabenfürsten, auf dessen Wink der Blitz in die Räder fährt */
   get storm(): boolean {
-    return this.g.arena.def.bossKind === 'storm';
+    return this.own.bossKind === 'storm';
   }
   /** ... den Sonnenfresser, für den das Schwarze Loch Atem holt */
   get sun(): boolean {
-    return this.g.arena.def.bossKind === 'sun';
+    return this.own.bossKind === 'sun';
   }
   /** ... oder den Nebelfürsten, der die Nebelflut ruft – ist nichts davon gesetzt, herrscht der Gruftfürst */
   get mist(): boolean {
-    return this.g.arena.def.bossKind === 'mist';
+    return this.own.bossKind === 'mist';
   }
   /** Male der Glutsäulen, die der Asche- und der Höllenfürst aus dem Boden brechen lassen */
   omens: Omen[] = [];
@@ -79,13 +84,12 @@ export class Lord {
 
   /** der wievielte der sieben er ist (art/fuerst.ts) */
   get kind(): number {
-    return Math.max(0, KINDS.indexOf(this.g.arena.def.bossKind ?? 'gruft'));
+    return Math.max(0, KINDS.indexOf(this.own.bossKind ?? 'gruft'));
   }
 
   /** Name des Fürsten dieser Arena */
   get name(): string {
-    const g = this.g;
-    return g.arena.def.boss ?? 'DER GRUFTFÜRST';
+    return this.own.boss ?? 'DER GRUFTFÜRST';
   }
 
   /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */

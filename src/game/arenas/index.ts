@@ -1,5 +1,6 @@
 // Alle Arenen in der Reihenfolge, in der sie freigeschaltet werden.
 import type { ArenaDef } from '../arena-def';
+import { ABSTIEG } from './abstieg';
 import { BEINHAUS } from './beinhaus';
 import { GRUFT } from './gruft';
 import { HOELLE } from './hoelle';
@@ -8,4 +9,4 @@ import { KRYPTA } from './krypta';
 import { RABENSTEIN } from './rabenstein';
 import { SONNENGRAB } from './sonnengrab';
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, RABENSTEIN, HOELLE, NEBELKLAMM, SONNENGRAB];
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, RABENSTEIN, HOELLE, NEBELKLAMM, SONNENGRAB, ABSTIEG];
