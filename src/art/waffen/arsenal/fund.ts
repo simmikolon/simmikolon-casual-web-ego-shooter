@@ -6,6 +6,7 @@ import { rot, type M3, type V3 } from '../../puppe';
 import { Bank, mitKorn, type Ort, type Stoff } from '../bank';
 import { MESSING } from '../faust';
 import * as CH from './chaingun';
+import * as DF from './doppelflinte';
 import * as FL from './flinte';
 import * as PI from './pistole';
 import * as PL from './plasma';
@@ -20,12 +21,13 @@ const mal = (a: M3, b: M3): M3 => a.map((z) => [0, 1, 2].map((j) => z[0] * b[0][
 export function seitlich(id: WaffenId, weit: number): Pix {
   return mitKorn(1, () => {
     const b = new Bank();
-    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3] }[id];
+    const [lang, hoch] = { pistole: [PI.LANG, 4], flinte: [FL.LANG - 4, 2], uzi: [UZ.LANG, 5], plasma: [PL.LANG - 2, 3], chaingun: [CH.LANG, 3], doppelflinte: [DF.LANG, 3] }[id];
     const q: Ort = { m: mal(rot(0, -14, 0), QUER), o: [-lang / 2, hoch, weit] };
     if (id === 'pistole') PI.pistole(b, q, { schlitten: 0, magazin: 0, seite: -1 });
     else if (id === 'flinte') FL.flinte(b, q, { schaft: 0 });
     else if (id === 'plasma') PL.kanone(b, { ...q, o: [lang / 2, hoch, weit] }, { auf: 0, glut: 2, wirbel: 0, zelle: 0, voll: true });
     else if (id === 'chaingun') CH.chaingun(b, { ...q, o: [lang / 2, hoch, weit] }, { dreh: 0, heiss: 0, wach: false, gurt: true, kiste: [0, 0, 0], deckel: 0 });
+    else if (id === 'doppelflinte') DF.doppelflinte(b, { ...q, o: [lang / 2, hoch, weit] }, { offen: 0, gespannt: true, drin: 0 });
     else UZ.uzi(b, q, { verschluss: 0, magazin: 0, seite: -1 });
     return b.zeichne().pix;
   });

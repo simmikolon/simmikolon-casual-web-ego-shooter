@@ -16,9 +16,11 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | **Doppel-Uzi** | `3` | 2 × 32 | 9 mm | doppelt so viel Blei, doppelt so schnell leer |
 | **Plasmakanone** | `4` | 10 | Plasma | schwere Kugeln, die durch alles hindurchbrennen, was sie töten; gegen Reihen und Schilde |
 | **Chaingun** | `5` | 90 | Gurt | sechs drehende Läufe: das meiste Blei von allen, sobald sie läuft; wer schießt, geht schwer |
+| **Doppelflinte** | `6` | 2 | Schrot | beide Läufe auf einmal: ein Schuss räumt alles weg, was vor einem steht; danach muss er laden |
 
-- **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die
-  Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi nach Welle 5, die Chaingun nach Welle 6 (`GABEN`). Was man findet, hat man gleich in der Hand.
+- **Waffen** schweben über dem Altar: die zweite Pistole mitten in Welle 1, die Flinte nach Welle 1, die Uzi nach Welle 2, die Doppelflinte nach Welle
+  3, die Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi nach Welle 5, die Chaingun nach Welle 6 (`GABEN`). Was man findet,
+  hat man gleich in der Hand.
 - **Die Plasmakanone** verschießt kein Blei, sondern Kugeln, denen man nachsehen kann (20 Schritt je Sekunde): Auf Entfernung muss man vorhalten.
   Jede trägt eine Ladung von 7 und gibt jedem, den sie trifft, so viel davon, wie er zum Sterben braucht. Was stirbt, hält sie nicht auf: Zwei Ghule
   hintereinander fallen mit einem Schuss. Erst an dem, der stehen bleibt, oder an der Mauer zerplatzt sie; dann trifft knapp ein Drittel der vollen
@@ -26,12 +28,15 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 - **Die Chaingun** muss erst anlaufen: Nach einer knappen Viertelsekunde kommen die ersten Schüsse, nach zwei Dritteln läuft sie voll, zwanzig in der Sekunde.
   Lässt man los, läuft sie gut eine Sekunde aus; wer in der Zeit wieder abdrückt, wartet nicht noch einmal. Je schneller sie sich dreht,
   desto langsamer geht er, bis zu drei Zehntel (`dreht` in `WAFFEN`). Nach einer Sekunde Dauerfeuer glühen die Läufe; das ist nur Schau.
+- **Die Doppelflinte** sitzt als Einzige in der Mitte. Ein Schuss leert beide Läufe: zwanzig Kugeln, breit gestreut, volle Kraft bis vier Schritt. Sie lädt
+  von selbst, mit Schuss und Laden braucht sie knapp anderthalb Sekunden. Hat er nur noch eine Patrone, feuert ein Lauf mit zehn Kugeln.
 - **Munition** lassen Gegner fallen, eher die, die gerade fehlt; Große und Fürsten tragen mehr. Nach jeder Welle füllt der Altar etwas auf.
-- **Nachladen** (`R`, oder von selbst, wenn sie leer ist): Pistole und Uzi bekommen ein neues Magazin, die Plasmakanone eine neue
-  Zelle in die linke Flanke, die Chaingun eine Kiste mit einem neuen Gurt (das dauert am längsten). Die Flinte wird Patrone für Patrone
-  gestopft; wer dabei abdrückt, hört auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand hat, lädt beide zugleich, das dauert länger.
-- **Wechseln:** `1` bis `5`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
-  und nichts mehr in den Taschen, greift er selbst zur nächsten.
+- **Nachladen** (`R`, oder von selbst, wenn sie leer ist): Pistole und Uzi bekommen ein neues Magazin, die Plasmakanone eine neue Zelle in die linke
+  Flanke, die Chaingun eine Kiste mit einem neuen Gurt (das dauert am längsten). Die Doppelflinte klappt er auf, die Hülsen springen heraus, zwei neue
+  hinein. Die Flinte wird Patrone für Patrone gestopft; wer dabei abdrückt, hört auf und schießt mit dem, was drin ist. Wer eine Waffe in jeder Hand
+  hat, lädt beide zugleich, das dauert länger.
+- **Wechseln:** `1` bis `6`, Mausrad; am Gamepad `Y` und Steuerkreuz (dort lädt `X` nach); auf dem Touchscreen zwei Knöpfe. Ist eine ganz leer
+  und nichts mehr in den Taschen, greift er selbst zur nächsten (`GREIFT_ZU`).
 - **Rausch:** Er macht hier nicht stärker. Kills füllen ihn, er vervielfacht die Punkte, treibt die Musik an und lädt die Entladung. So fällt
   auch nichts zurück, wenn es einmal still ist. **Overdrive** heißt: acht Sekunden kostet kein Schuss etwas, und alles geht schneller.
 - **Segen** gelten wie sonst, nur den Zwilling gibt es nicht zu wählen: Die zweite Waffe findet man.
@@ -55,6 +60,11 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
   greift besser zur Flinte. Und wer steht und mäht, wird eingeholt. Ihr Gurt ist knapp: Was ein
   Toter fallen lässt, reicht gut eine Sekunde. Wer nur sie benutzt, steht bald ohne da und muss wechseln.
 - **Der Schädel zeigt, dass sie läuft.** Solange sie sich dreht, glühen seine Augen – in der Hand sieht man so auch ohne Balken, ob gleich etwas kommt.
+- **Die Doppelflinte kommt aus der Mitte.** Man blickt an beiden Läufen entlang aufs Fadenkreuz, und sie fühlt sich darum anders an als alle anderen.
+  Das geht nur, weil sie kurz ist: Die Mündung bleibt ein gutes Stück unter dem Fadenkreuz. Zum Laden dreht er sie zur Seite, sonst verdeckte der
+  Kasten die Kammern.
+- **Zwei Flinten, ein Schrot.** Auf Dauer macht die Doppelflinte aus nächster Nähe knapp doppelt so viel Schaden wie die Flinte, je Patrone kaum mehr,
+  und nach jedem Schuss steht er über eine Sekunde ohne Schuss da. Die Flinte trifft weiter und hat acht Schuss.
 - **Beim Wechseln steht die Liste am Rand.** Nebeneinander lagen fünf Waffen quer über der, die er in der Hand hält; übereinander ist Platz für acht.
 - **Das Relikt bleibt, wie es war.** Keine seiner Zahlen und kein Würfel hat sich geändert; der Rauchtest hält das fest.
 
@@ -69,7 +79,7 @@ Einstellungen, womit man kämpft, und beides teilt sich Arenen, Wellen, Schub, S
 | `game/weapons/gun.ts` | `volley`: die Schrotgarbe; `game/weapons/casings.ts`: Hülsen, leere Magazine und Kisten |
 | `art/waffen/arsenal/` | die Zeichnung: `teile.ts` (Werkstoffe, Stand, Hände), je Waffe eine Datei, `arsenal.ts` (Haltungen und Plätze), `fund.ts` (Fundstücke, Zeichen am Gürtel, Schachteln), `vorrat.ts` und `gehilfe.ts` (im Voraus gezeichnet, auf einem anderen Kern) |
 | `hud/arsenal.ts` | welche Haltung wann zu sehen ist, Mündungsfeuer, Anzeige |
-| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor und Gurt |
+| `klang/arsenal.ts` | Knall, Magazin, Pumpe, Patrone, Zelle, Motor, Gurt, Scharnier |
 | `scripts/waffe.mjs` | Werkstatt: `node scripts/waffe.mjs uzi` legt alle Haltungen mit Fadenkreuz nach `figur-out/` |
 
 **Eine neue Waffe** (Raketenwerfer, Granatwerfer) braucht: eine Zeile in `WAFFEN` und, wenn sie etwas anderes verschießt, in
@@ -81,7 +91,7 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 ## 4 Ausprobieren
 
 - `?waffen=klassisch` spielt sie für diesen Besuch, `?waffen=relikt` das Relikt, gleich, was eingestellt ist.
-- `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`, `chaingun`) legt nur diese in die Hand; mit der `2` als Paar.
+- `?arsenal=alle` hängt alles an den Gürtel, und nichts geht aus. `?arsenal=flinte` (`uzi`, `uzi2`, `pistole2`, `plasma`, `chaingun`, `doppelflinte`) legt nur diese in die Hand; mit der `2` als Paar.
 - `?sim=…` rechnet damit genauso; die Zeile nennt dann, womit geschossen und wie viel Munition gefunden wurde.
 
 ## 5 Offen

@@ -4,7 +4,7 @@
 // Eine neue Waffe (Raketenwerfer, Granatwerfer …) bekommt hier ihre Zeile und, wenn sie etwas anderes verschießt, ein Kaliber.
 import type { RGB } from '../../gfx/renderer';
 
-export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun';
+export type WaffenId = 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte';
 export type Kaliber = 'schrot' | 'neun' | 'zelle' | 'gurt';
 
 /** Wie sie schießt – einzeln oder als Paar, eine in jeder Hand */
@@ -31,8 +31,8 @@ export interface WaffenDef {
   eine: Werte;
   /** Findet er eine zweite, trägt er beide */
   paar?: Werte;
-  /** Schrot: so viele Kugeln je Schuss, so weit streuen sie (Bogenmaß), ab dieser Entfernung verlieren sie an Kraft */
-  schrot?: { zahl: number; streuung: number; nah: number };
+  /** Schrot: so viele Kugeln je Schuss, so weit streuen sie (Bogenmaß), ab dieser Entfernung verlieren sie an Kraft, und so weit trägt es das Auto-Feuer */
+  schrot?: { zahl: number; streuung: number; nah: number; weit: number };
   /** jede Patrone wird einzeln geladen, nach jedem Schuss wird durchgeladen */
   einzeln?: boolean;
   /** Dauerfeuer: Die Kugeln ziehen Leuchtspuren und wandern auseinander */
@@ -44,6 +44,10 @@ export interface WaffenDef {
   /** drehende Läufe: So lange (s) laufen sie an und wieder aus. Schießen kann sie, sobald sie `ab` ihrer vollen Fahrt haben – je schneller, desto dichter;
    * `pace` gilt bei voller Fahrt. `last`: So viel seines Tempos kostet ihn das (weapons/laeufe.ts) */
   dreht?: { an: number; aus: number; ab: number; last: number };
+  /** Läufe, die er zum Laden aufklappt: Sie feuern alle auf einmal, `schrot` gilt für alle zusammen */
+  kipp?: boolean;
+  /** sie sitzt nicht rechts, sondern in der Mitte */
+  mitte?: boolean;
   /** Farbe ihrer Anzeige und ihres Fundstücks */
   col: RGB;
   /** ein Satz, wenn er sie findet */
@@ -65,7 +69,7 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     kaliber: 'schrot',
     magazin: 8,
     eine: { name: 'SCHROTFLINTE', pace: 0.84, dmg: 0.9, laden: 0.4, kick: 2.2, shake: 0.5, vorn: [0.11, -0.09] },
-    schrot: { zahl: 9, streuung: 0.1, nah: 5 },
+    schrot: { zahl: 9, streuung: 0.1, nah: 5, weit: 9 },
     einzeln: true,
     beide: true,
     col: [0.42, 0.9, 0.58],
@@ -102,7 +106,21 @@ export const WAFFEN: Record<WaffenId, WaffenDef> = {
     col: [0.98, 0.9, 0.66],
     sagt: 'LASS SIE ANLAUFEN, DANN MÄHT SIE',
   },
+  doppelflinte: {
+    platz: 6,
+    kaliber: 'schrot',
+    magazin: 2,
+    eine: { name: 'DOPPELFLINTE', pace: 0.35, dmg: 0.85, laden: 1.25, kick: 3.2, shake: 0.85, vorn: [0, -0.1] },
+    schrot: { zahl: 20, streuung: 0.17, nah: 4, weit: 6.5 },
+    kipp: true,
+    beide: true,
+    mitte: true,
+    col: [0.56, 0.9, 0.16],
+    sagt: 'BEIDE LÄUFE AUF EINMAL',
+  },
 };
+/** Ist eine leer, greift er von selbst zu der ersten hier, für die er noch etwas hat: erst, was überall trifft */
+export const GREIFT_ZU: readonly WaffenId[] = ['chaingun', 'plasma', 'uzi', 'doppelflinte', 'flinte', 'pistole'];
 export const WAFFEN_IDS = (Object.keys(WAFFEN) as WaffenId[]).sort((a, b) => WAFFEN[a].platz - WAFFEN[b].platz);
 
 export const KALIBER: Record<Kaliber, { name: string; /** höchstens so viel trägt er */ most: number; /** in einer Schachtel, bei der ersten Waffe dabei, vom Altar nach jeder Welle */ box: number; start: number; altar: number; col: RGB }> = {
@@ -119,6 +137,7 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 0, id: 'pistole' },
   { welle: 1, id: 'flinte' },
   { welle: 2, id: 'uzi' },
+  { welle: 3, id: 'doppelflinte' },
   { welle: 4, id: 'plasma' },
   { welle: 5, id: 'uzi' },
   { welle: 6, id: 'chaingun' },

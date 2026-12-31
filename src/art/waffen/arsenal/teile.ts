@@ -1,5 +1,5 @@
-// Woraus die klassischen Waffen gebaut sind (pistole.ts, flinte.ts, uzi.ts, plasma.ts, chaingun.ts): brünierter und vernickelter Stahl, Kunststoff, Holz – und was
-// sie alle gemeinsam haben: wie sie im Raum vor dem Auge stehen (stehe) und wie eine Hand einen Pistolengriff hält (amAbzug).
+// Woraus die klassischen Waffen gebaut sind (je eine Datei: pistole.ts, flinte.ts …): brünierter und vernickelter Stahl, Kunststoff, Holz – und
+// was sie alle gemeinsam haben: wie sie im Raum vor dem Auge stehen (stehe) und wie eine Hand einen Pistolengriff hält (amAbzug).
 //
 // Raum der Waffe (cm): x rechts, y oben, z zur Mündung; Ursprung hinten auf der Laufachse.
 import { ramp } from '../../../gfx/pix';

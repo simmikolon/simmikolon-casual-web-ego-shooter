@@ -85,7 +85,7 @@ for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()
 CASES.push({ name: 'relikt-allerlei', kind: 'render', frames: 90, url: '?arena=krypta&bot&t=20&kern=lead&perk=vamp,thorn,twin&mut=swarm&elite&rotte' });
 // Die klassischen Waffen: eine Partie im Zeitraffer, und jede einmal im Kampf
 CASES.push({ name: 'arsenal-sim', kind: 'sim', url: '?arena=gruft&waffen=klassisch&sim=1&simmax=240' });
-for (const [i, w] of ['pistole', 'pistole2', 'flinte', 'uzi', 'uzi2', 'alle', 'plasma', 'chaingun'].entries()) CASES.push({ name: `arsenal-${w}`, kind: 'render', frames: 60, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=12&welle=4&arsenal=${w}` });
+for (const [i, w] of ['pistole', 'pistole2', 'flinte', 'uzi', 'uzi2', 'alle', 'plasma', 'chaingun', 'doppelflinte'].entries()) CASES.push({ name: `arsenal-${w}`, kind: 'render', frames: 60, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=12&welle=4&arsenal=${w}` });
 
 const SEED = 0x5eed;
 

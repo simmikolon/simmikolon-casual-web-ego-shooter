@@ -24,9 +24,16 @@ import { drawArm, foreseeArm, raised } from './schubarm';
 /** Was in jeder Hand zuletzt zu sehen war: Fehlt ein Bild noch, bleibt es stehen */
 const shown = new Map<number, [Ansicht, Zeichnung]>();
 /** Mündungsfeuer: halbe Größe; und so viel Rauch */
-const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24 };
+const FEUER: Record<WaffenId, number> = { pistole: 21, flinte: 34, uzi: 16, plasma: 21, chaingun: 24, doppelflinte: 30 };
+/** Die Läufe der Doppelflinte: so weit (Bildpunkte) liegt jede Mündung neben der Mitte */
+const LAUF_AB = 7;
 /** Nach dem Schuss (s): So lange stehen die Klauen offen, so lange ist die Kammer dunkel, bis dahin sammelt sie sich neu */
 const PLASMA = [0.06, 0.17, 0.33] as const;
+
+/** Die Doppelflinte beim Laden: bis dahin (Teil der Zeit) diese Haltung, seit wann. FAELLT, RASTET und SCHNAPPT (weapons/arsenal.ts) liegen darin */
+const KLAPPT: readonly [number, string, number][] = [
+  [0.09, 'lade1', 0], [0.2, 'lade2', 0.09], [0.36, 'lade3', 0.2], [0.54, 'lade4', 0.36], [0.7, 'lade5', 0.54], [0.8, 'lade6', 0.7], [0.93, 'lade7', 0.8],
+];
 
 /** Welche Haltung – und wohin geschoben (Bildpunkte; dx nach außen) */
 interface Pose {
@@ -52,7 +59,7 @@ function laeuft({ laeufe }: Arsenal, h: Hand): string {
 function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
   const { laden, paar, id } = a;
   // (in der Kammer der Plasmakanone tobt es, auch wenn er sie nur hält)
-  const ruhe = id === 'chaingun' ? laeuft(a, h) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
+  const ruhe = id === 'chaingun' ? laeuft(a, h) : h.ammo <= 0 && (id === 'pistole' || id === 'plasma' || id === 'doppelflinte') ? 'leer' : id === 'plasma' ? ['ruhe', 'ruhe1', 'ruhe2'][Math.floor(zeit * 7) % 3] : 'ruhe';
   if (laden.t < 0) {
     const s = h.since / schnell;
     let haltung = ruhe;
@@ -67,6 +74,9 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
       else if (s < PLASMA[1]) haltung = 'rueck';
       else if (s < PLASMA[2] && h.ammo > 0) haltung = 'sammelt';
     } else if (id === 'chaingun') haltung = ruhe;
+    else if (id === 'doppelflinte') {
+      if (s < 0.17) haltung = s < 0.075 ? 'feuer' : 'rueck';
+    }
     else if (s < (id === 'uzi' ? 0.03 : 0.04)) haltung = 'feuer';
     else if (s < (id === 'uzi' ? 0.056 : 0.095)) haltung = 'rueck';
     return { haltung, dx: h.kick * 2.4, dy: h.kick * (a.def.beide ? 5 : 3.2) };
@@ -81,6 +91,12 @@ function pose(a: Arsenal, h: Hand, schnell: number, zeit: number): Pose {
     // (die Hand kommt, drückt sie hinein, und die Waffe gibt einen Ruck nach)
     const haltung = p < 0.34 ? 'lade1' : p < DRIN ? 'lade2' : p < 0.86 ? 'lade3' : 'lade1';
     return { haltung, dx: 0, dy: p > DRIN && p < 0.75 ? -3 : 0 };
+  }
+  if (id === 'doppelflinte') {
+    // er bricht sie auf, die Hülsen springen heraus, zwei neue hinein, ein Ruck, und sie ist zu
+    const [, haltung, ab] = KLAPPT.find(([bis]) => p < bis) ?? [1, 'ruhe', 0.95];
+    const ruck = haltung === 'lade5' ? -3 : haltung === 'lade7' ? -7 : haltung === 'lade2' ? 6 : 0;
+    return { haltung, dx: 0, dy: ruck * (1 - weich((p - ab) / 0.08)) };
   }
   // ein neues Magazin: Sie kippt und kommt zur Mitte, das alte fällt, die linke Hand bringt das volle
   const z = id === 'pistole' && laden.leer ? 'z' : '';
@@ -131,18 +147,21 @@ function hold(f: Frame, a: Arsenal, h: Hand): void {
   const at = hang(f, side);
   // beim Schub nach vorn braucht er den linken Arm: Die Waffe weicht zur Seite, die in der linken Hand (und die mit beiden gehaltene) sinkt ganz weg
   const arm = raised(g.dash);
+  // (die in der Mitte sinkt gerade nach unten, die anderen weichen nach außen)
   const both = !!a.def.beide;
   const s = a.sunk * a.sunk;
-  const x = at.x + grid(side * (dx + s * 26) + arm * (side < 0 ? -40 : 50)),
+  const x = at.x + (a.def.mitte ? 0 : grid(side * (dx + s * 26) + arm * (side < 0 ? -40 : 50))),
     y = at.y + grid(dy + s * 150 + arm * (side < 0 || both ? 130 : 14));
   const [mx, my] = z.muendung;
   const feuer = h.since < 0.07 && a.laden.t < 0;
-  if (feuer) flash(f, h.since, h.shots, x + Math.round(mx), y + Math.round(my), FEUER[a.id], a.def.kugel ? [a.id, a.color] : undefined);
+  // (zwei Läufe, zwei Feuer)
+  const muendungen = a.def.kipp ? [-LAUF_AB, LAUF_AB] : [0];
+  if (feuer) muendungen.forEach((d, i) => flash(f, h.since, h.shots + i, x + d + Math.round(mx), y + Math.round(my), FEUER[a.id], a.def.kugel ? [a.id, a.color] : undefined));
   const pic = z.bild;
   const p = sprite(place(r), 'arsenal_' + nameVon(zeigt), () => pic);
   if (p) r.hands.sprite2d(p.name, x + p.x, y + p.y, 1, WHITE, 0, 1, lit);
   // (die Chaingun raucht erst, wenn sie glühend ausläuft)
-  if ((a.def.dreht ? a.laeufe.heiss > 0.3 && h.since > 0.1 : !a.def.hagel && !a.def.kugel) && a.laden.t < 0 && a.sunk < 0.2) smokes(f, h.since, x + Math.round(mx), y + Math.round(my), side, both ? 1.3 : 0.8);
+  if ((a.def.dreht ? a.laeufe.heiss > 0.3 && h.since > 0.1 : !a.def.hagel && !a.def.kugel) && a.laden.t < 0 && a.sunk < 0.2) for (const d of muendungen) smokes(f, h.since, x + d + Math.round(mx), y + Math.round(my), d < 0 ? -1 : side, both ? 1.3 : 0.8);
 }
 
 // ---------------------------------------------------------------- Anzeige
@@ -153,7 +172,7 @@ const WIDE = 54;
 /** ... links davon steht, wie oft die Punkte zählen */
 const BALKEN = WIDE - 16;
 /** Patronen: Breite, Höhe, Abstand von einer zur nächsten – und für wie viele Schuss eine steht */
-const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6] };
+const PATRONE: Record<WaffenId, readonly [number, number, number, number?]> = { pistole: [2, 5, 3], flinte: [4, 6, 6], uzi: [1, 4, 2], plasma: [4, 6, 5], chaingun: [2, 6, 3, 6], doppelflinte: [6, 12, 9] };
 /** So lange (s) stehen nach dem Wechseln Name und Gürtel da */
 const ZEIGT = 2.2;
 
@@ -203,7 +222,7 @@ export function drawArsenalPanel(f: Frame): void {
 
   // ---- Patrone für Patrone, je Hand eine Reihe
   const [pw, ph, step, je = 1] = PATRONE[a.id];
-  const { magazin, hagel, kugel, dreht } = a.def;
+  const { magazin, hagel, kugel, dreht, kipp } = a.def;
   const zahl = Math.ceil(magazin / je);
   let py = ay - 3;
   for (const h of a.haende) {
@@ -214,10 +233,11 @@ export function drawArsenalPanel(f: Frame): void {
     for (let i = 0; i < zahl; i++) {
       const da = i * je < h.ammo;
       // (die eben verschossene blitzt noch auf)
-      const eben = i * je === h.ammo && h.since < 0.09;
+      const eben = (kipp ? !da : i * je === h.ammo) && h.since < 0.09;
       if (da || eben) hud.fill(px + i * step, py, pw, ph - 1, eben ? WHITE : col, eben ? 0.9 : 0.15);
       else hud.fill(px + i * step, py + ph - 2, pw, 1, OFF);
-      if (da && (dreht || (!hagel && !kugel))) hud.fill(px + i * step, py + ph - 2, pw, 1, [0.85, 0.6, 0.22], 0.1);
+      const fuss = ph > 8 ? 3 : 1;
+      if (da && (dreht || (!hagel && !kugel))) hud.fill(px + i * step, py + ph - 1 - fuss, pw, fuss, [0.85, 0.6, 0.22], 0.1);
     }
   }
 
@@ -244,7 +264,7 @@ export function drawArsenalPanel(f: Frame): void {
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ty, 1, tint, 1, glow);
   if (a.got.t < 1.2 && a.got.cal && a.got.n > 0) say('+' + a.got.n + ' ' + KALIBER[a.got.cal].name, KALIBER[a.got.cal].col, 0.6);
-  else if (low && a.canLoad && !ui.touch) say(ui.pad ? 'X: LADEN' : 'R: LADEN', blink ? col : LAV, 0.2);
+  else if (low && a.canLoad && !ui.touch && !kipp) say(ui.pad ? 'X: LADEN' : 'R: LADEN', blink ? col : LAV, 0.2);
   calls(f, ready, now.col, od);
 }
 

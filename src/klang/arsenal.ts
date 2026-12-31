@@ -4,7 +4,7 @@
 import type { Kit } from '../audio';
 
 /** `side` −1: die in der linken Hand ist einen Hauch tiefer */
-export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun', side: number): void {
+export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 'uzi' | 'plasma' | 'chaingun' | 'doppelflinte', side: number): void {
   const p = (1 + (Math.random() - 0.5) * 0.07) * (side < 0 ? 0.93 : 1);
   if (was === 'pistole') {
     burst('highpass', 3000 * p, 0.6, t, 0.02, 0.5, out);
@@ -20,6 +20,15 @@ export function knall({ t, out, tone, burst }: Kit, was: 'pistole' | 'flinte' | 
     burst('lowpass', 700 * p, 0.6, t + 0.05, 0.5, 0.42, out, 90);
     tone('sine', 128 * p, 30, t, 0.34, 1, out);
     tone('square', 76 * p, 34, t, 0.11, 0.2, out);
+  } else if (was === 'doppelflinte') {
+    // zwei Schläge, so dicht, dass sie einer sind; darunter bebt der Boden, dahinter rollt es nach
+    for (const d of [0, 0.014]) {
+      burst('highpass', (1900 - d * 9000) * p, 0.5, t + d, 0.04, 0.5, out);
+      burst('lowpass', (2600 - d * 20000) * p, 0.7, t + d, 0.26, 0.9, out, 150);
+      tone('sine', (112 - d * 700) * p, 24, t + d, 0.46, 0.95, out);
+    }
+    tone('square', 64 * p, 28, t, 0.15, 0.24, out);
+    burst('lowpass', 560 * p, 0.6, t + 0.06, 0.8, 0.5, out, 70);
   } else if (was === 'plasma') {
     // ein Schlag, darüber etwas Zerreißendes, das in die Tiefe stürzt; dahinter knistert es nach
     burst('highpass', 3600 * p, 0.7, t, 0.03, 0.36, out);
@@ -132,6 +141,27 @@ export function gurt({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
     burst('bandpass', 2700, 5, t + 0.012, 0.02, 0.4, out);
     tone('sine', 165, 58, t, 0.11, 0.55, out);
     burst('bandpass', 3000, 5, t + 0.16, 0.02, 0.36, out);
+  }
+}
+
+/** Die Doppelflinte: 0 er bricht sie auf, und die Hülsen springen heraus; 1 zwei neue rutschen hinein; 2 sie schnappt zu, die Hähne rasten ein */
+export function klappt({ t, out, tone, burst }: Kit, step: 0 | 1 | 2): void {
+  if (step === 0) {
+    burst('bandpass', 1700, 3, t, 0.03, 0.5, out);
+    tone('sine', 200, 74, t, 0.08, 0.4, out);
+    burst('bandpass', 1000, 1.4, t + 0.05, 0.12, 0.24, out, 1700);
+    // (die leeren pfeifen heraus)
+    for (const d of [0.22, 0.25]) burst('bandpass', 2400 + d * 1600, 5, t + d, 0.02, 0.3, out);
+  } else if (step === 1) {
+    for (const d of [0, 0.05]) {
+      burst('bandpass', 1300, 1.8, t + d, 0.05, 0.34, out, 800);
+      tone('sine', 230 - d * 600, 110, t + d, 0.06, 0.3, out);
+    }
+  } else {
+    burst('bandpass', 1300, 2, t, 0.05, 0.7, out, 700);
+    burst('highpass', 2600, 1, t, 0.02, 0.3, out);
+    tone('sine', 175, 52, t, 0.13, 0.66, out);
+    for (const d of [0.12, 0.17]) burst('bandpass', 3300 + d * 3000, 6, t + d, 0.016, 0.34, out);
   }
 }
 

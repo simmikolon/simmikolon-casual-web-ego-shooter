@@ -1,4 +1,4 @@
-// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu
+// Das klassische Arsenal: Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte – mit Magazin, Vorrat und Nachladen. Es ist die andere Art zu
 // spielen neben dem Relikt (relic.ts): Man wählt sie in den Einstellungen, dann baut Rules ein Arsenal auf, und das Relikt bleibt im Schrank.
 //
 // Man beginnt mit der Pistole. Weitere Waffen bringt der Altar (data/arsenal.ts, GABEN); von Pistole und Uzi eine zweite, dann trägt man ein
@@ -12,7 +12,7 @@
 // aufgehoben ist. Das Bild steht in hud/arsenal.ts, die Zeichnung in art/waffen/arsenal/.
 import { clamp, rand } from '../../core/util';
 import * as klang from '../../klang/arsenal';
-import { BOX_HP, GABEN, KALIBER, type Kaliber, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
+import { BOX_HP, GABEN, GREIFT_ZU, KALIBER, type Kaliber, SCHWER, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { RGB } from '../../gfx/renderer';
@@ -40,8 +40,6 @@ const ANSETZEN = 0.2,
 export const DRIN = 0.6;
 /** ... und nach dem Schuss (s): zurück, wieder vor */
 export const PUMPE = [0.22, 0.44] as const;
-/** So weit trägt Schrot das Auto-Feuer */
-const REICHT = 9;
 
 /** Eine Waffe in einer Hand */
 export interface Hand {
@@ -92,7 +90,7 @@ export class Arsenal {
   /** Zeit, seit die Waffe in der Hand ist (s) */
   held = 0;
   /** für die Auswertung */
-  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0 } as Record<WaffenId, number> };
+  readonly log = { shots: 0, found: 0, dry: 0, per: { pistole: 0, flinte: 0, uzi: 0, plasma: 0, chaingun: 0, doppelflinte: 0 } as Record<WaffenId, number> };
   private cool = 0;
   private want = 0;
   private wantLoad = 0;
@@ -160,7 +158,7 @@ export class Arsenal {
   }
   /** Kaliber, die er brauchen kann */
   get kaliber(): Kaliber[] {
-    return WAFFEN_IDS.flatMap((id) => (this.besitz.has(id) && WAFFEN[id].kaliber ? [WAFFEN[id].kaliber!] : []));
+    return [...new Set(WAFFEN_IDS.flatMap((id) => (this.besitz.has(id) && WAFFEN[id].kaliber ? [WAFFEN[id].kaliber!] : [])))];
   }
   /** So schnell kommt er mit ihr voran (1 = wie sonst) */
   get tempo(): number {
@@ -168,7 +166,7 @@ export class Arsenal {
   }
   /** So weit trägt sie das Auto-Feuer (null: so weit wie jede) */
   get reach(): number | null {
-    return this.def.schrot ? REICHT : null;
+    return this.def.schrot?.weit ?? null;
   }
 
   // ---------------------------------------------------------------- Ein Bild lang
@@ -279,9 +277,9 @@ export class Arsenal {
     this.g.sfx.play(klang.ziehen, !!this.def.beide);
   }
 
-  /** Die stärkste, für die noch etwas da ist */
+  /** Die nächste, für die noch etwas da ist */
   private beste(): WaffenId {
-    return ([...WAFFEN_IDS].reverse().find((id) => this.bleibt(id) > 0)) ?? 'pistole';
+    return GREIFT_ZU.find((id) => this.bleibt(id) > 0) ?? 'pistole';
   }
 
   // ---------------------------------------------------------------- Laden
@@ -295,9 +293,10 @@ export class Arsenal {
     if (!this.def.einzeln) this.g.sfx.play(this.wechselt().laut, 0);
   }
 
-  /** Womit er sie lädt: wie es klingt, was dabei zu Boden fällt und wo */
-  private wechselt(): { laut: typeof klang.magazin; leer: Huelse; wo: (h: Hand) => V3 } {
-    const { kugel, dreht } = this.def;
+  /** Womit er sie lädt: wie es klingt, was dabei zu Boden fällt (null: nichts, sie wirft ihre Hülsen aus) und wo */
+  private wechselt(): { laut: typeof klang.magazin; leer: Huelse | null; wo: (h: Hand) => V3 } {
+    const { kugel, dreht, kipp } = this.def;
+    if (kipp) return { laut: klang.klappt, leer: null, wo: () => [0, 0, 0] };
     if (kugel) return { laut: klang.zelle, leer: 'zelle', wo: () => [3, -14, 46] };
     if (dreht) return { laut: klang.gurt, leer: 'kiste', wo: () => [5, -20, 46] };
     return { laut: klang.magazin, leer: 'magazin', wo: (h) => [h.side * (this.paar ? 17 : 9), -26, 44] };
@@ -311,7 +310,11 @@ export class Arsenal {
     if (!this.def.einzeln) {
       const { laut, leer, wo } = this.wechselt();
       L.t += (dt * schnell) / this.werte().laden;
-      if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) this.cases.toss(wo(h), leer);
+      if (p < FAELLT && L.t >= FAELLT) for (const h of this.haende) {
+        if (leer) this.cases.toss(wo(h), leer);
+        // (was verschossen ist, springt nach hinten heraus, die eine nach links, die andere nach rechts)
+        else for (let i = h.ammo; i < this.def.magazin; i++) this.cases.eject([i & 1 ? -2.5 : -5.5, -6, 44], i & 1 ? 0.9 : -1, 'schrot');
+      }
       if (p < RASTET && L.t >= RASTET) {
         sfx.play(laut, 1);
         // (ab hier ist es drin: Wer jetzt wechselt, hat es nicht umsonst getan)
@@ -390,13 +393,18 @@ export class Arsenal {
     h.kick = w.kick;
     this.log.shots++;
     this.log.per[this.id]++;
-    if (g.overdrive <= 0) h.ammo--;
+    // (aus allen Läufen auf einmal – kostet es gerade nichts, steckt er dafür zwei neue ein)
+    const auf = def.kipp ? h.ammo : 1;
+    if (def.kipp) {
+      h.ammo = 0;
+      if (g.overdrive > 0 && def.kaliber) this.vorrat[def.kaliber] = Math.min(KALIBER[def.kaliber].most, this.vorrat[def.kaliber] + auf);
+    } else if (g.overdrive <= 0) h.ammo--;
 
     const muzzle: V3 = [h.side * w.vorn[0], w.vorn[1], 0.5];
     const dmg = w.dmg * (g.perks.heavy ? SCHWER.dmg : 1);
     if (def.schrot) {
-      g.gun.volley(g.yaw, def.schrot.streuung, def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER);
-      this.pumped = 0;
+      g.gun.volley(g.yaw, def.schrot.streuung, def.kipp ? Math.round((def.schrot.zahl * auf) / def.magazin) : def.schrot.zahl, def.schrot.nah, muzzle, dmg, POWDER);
+      if (def.einzeln) this.pumped = 0;
     } else if (def.hagel) {
       this.lead.bullet(g.yaw, muzzle, dmg, 1, false, POWDER);
       // (von so vielen Hülsen sieht man nur jede zweite)
