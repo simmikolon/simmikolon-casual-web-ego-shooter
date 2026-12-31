@@ -30,6 +30,7 @@ export default [
   arena('gruft'),
   arena('krypta'),
   arena('beinhaus'),
+  arena('rabenstein'),
   arena('hoelle'),
   arena('klamm'),
   {

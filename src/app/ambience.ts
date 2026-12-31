@@ -1,4 +1,4 @@
-// Der Klang der Arena je Bild: Wasserfälle, Wind, Glut und Nebel.
+// Der Klang der Arena je Bild: Wasserfälle, Wind, Regen, Glut und Nebel.
 import { CRASH } from '../hud/logo';
 import type { App } from './app';
 
@@ -15,6 +15,10 @@ export function ambience(app: App): void {
   audio.setWind(!hell || quiet ? 0 : app.game.gust, app.game.roof);
   // die Hölle brennt: ein Grollen aus der Tiefe, das im Funkensturm zum Brausen anschwillt
   audio.setInferno(!hell || quiet ? 0 : inTitle ? 0.3 : 0.24 + 0.76 * app.game.hell.fury, app.game.roof);
+  // über dem Rabenstein regnet es, und der Wind geht in Böen
+  const nass = app.game.gewitter.on;
+  if (nass && !quiet) audio.setWind(0.42 + 0.2 * Math.sin(app.clock * 0.37) + 0.12 * Math.sin(app.clock * 0.93), app.game.roof);
+  audio.setRain(!nass || quiet ? 0 : inTitle ? 0.6 : 1, app.game.roof);
   // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
   audio.setMist(!app.game.arena.hasMist || quiet ? 0 : inTitle ? app.game.mist.fog * 0.5 : app.game.mist.fog);
   // der Ton, in dem ein Basilisk starrt, klingt nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt er

@@ -25,6 +25,7 @@ import { drawSettings, type FlagId, type SliderId } from './hud/einstellungen';
 import { badge } from './hud/knoepfe';
 import { drawGate, type GateUi } from './hud/pforte';
 import { type ArenaSpot, drawTitle, type Page } from './hud/titel';
+import { BLITZ_COL } from './game/mechanics/gewitter';
 import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
 import { type BroodUi, drawBrood, drawTrial } from './hud/brut';
@@ -514,10 +515,14 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   const say = (text: string, col: RGB, rate: number): { text: string; col: RGB; on: boolean } => ({ text, col, on: (Math.floor(clock * rate) & 1) === 1 });
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
-  const { hell, mist } = g;
+  const { hell, mist, gewitter } = g;
   if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);
   if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', BLOOD, 8);
   if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
+  if (gewitter.dueIn > 0 || gewitter.danger(g.x, g.z)) {
+    const wet = !!gewitter.danger(g.x, g.z, 0.3);
+    return say(wet ? 'RAUS AUS DEM WASSER!' : 'BLITZ IN ' + Math.ceil(gewitter.dueIn) + ' - WEG VON DEN RÄDERN', BLITZ_COL, wet ? 9 : 6);
+  }
   if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
   return null;
 }

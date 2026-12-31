@@ -593,6 +593,8 @@ export interface Sky {
   ridge: RGB;
   /** So weit steht der Blutmond am Himmel (0..1): im gemalten Himmel reißt der Mond auf */
   blood?: number;
+  /** Es blitzt: wie hell der gemalte Himmel davon ist (0..1), und der wievielte Blitz es ist – daraus folgt, wo er steht (Rabenstein) */
+  blitz?: readonly [number, number];
   /**
    * > 0: Höllenhimmel – Vulkane am Horizont, eine schwarze Sonne mit brennendem Kranz, Funken, die
    * aufsteigen, und hinter den Mauern ein Meer aus Feuer.
@@ -1577,6 +1579,7 @@ export class Renderer {
       gl.uniform3fv(sky.u('uSky[0]'), this.skyCols);
       if (gemalt) {
         gl.uniform1f(sky.u('uBlut'), sc.blood ?? 0);
+        gl.uniform2f(sky.u('uBlitz'), sc.blitz?.[0] ?? 0, sc.blitz?.[1] ?? 0);
         this.himmel.bind(sky);
       } else {
         // das Feuermeer liegt ein gutes Stück unter den Mauern

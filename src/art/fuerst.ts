@@ -3,8 +3,8 @@
 // was vom Fürsten übrig ist, sitzt ihm auf dem Bauch: ein Gesicht, mit Klammern festgemacht, die Lider zugenäht, damit es nicht sieht, was es tut.
 // Zaubern kann nämlich nur das Gesicht. Zwei Ketten hängen in seinen Mundwinkeln; daran reißt ihm der Teufel das Maul auf, und was es dann schreit, sind Flüche.
 //
-// Fünf Arenen, fünf Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
-// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum fünfmal hintereinander (`fivefold`).
+// Sechs Arenen, sechs Fürsten, ein Leib: LOOKS nennt je Arena Haut, Fell, Hörner, Mantel und Glut, `finery` hängt an, was nur dieser eine hat (Pose.stowed
+// = der wievielte, die Reihenfolge steht in KINDS). Jede Bewegung gibt es darum sechsmal hintereinander (`eachLord`).
 //
 // Skelett und Posen: figur.ts, nur die Beine rechnet er selbst: Er geht auf Hufen (`shanks`). Die Felder heißen hier: slide = so weit ist das Maul am Bauch
 // offen (0..1), fire = so hell steht der Fluch darin (0..3), lp = [Flamme zwischen den Hörnern (0..1,6), Lider am Bauch offen (0..1), sein eigenes Maul (0..1)],
@@ -25,13 +25,14 @@ const ease = (x: number): number => ((x = clamp01(x)), x * x * (3 - 2 * x));
 const si = (ph: number, o = 0): number => Math.sin((ph + o) * TAU);
 const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 
-// ---------------------------------------------------------------- Fünf Fürsten
+// ---------------------------------------------------------------- Sechs Fürsten
 
-export const KINDS = ['gruft', 'ash', 'bone', 'hell', 'mist'] as const;
+export const KINDS = ['gruft', 'ash', 'bone', 'hell', 'mist', 'storm'] as const;
 const ASCHE = 1,
   GEBEIN = 2,
   HOELLE = 3,
-  NEBEL = 4;
+  NEBEL = 4,
+  RABE = 5;
 
 interface Look {
   hide: Col[];
@@ -51,12 +52,14 @@ interface Look {
 }
 const glow = (...c: string[]): Col[] => c.map((q) => emi(q));
 /** In diesem Schein steht er im Spiel: die Farbe seiner Glut, je Arena */
-export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [1, 0.36, 0.08], [0.7, 0.5, 1]];
+export const SHINE: [number, number, number][] = [[0.8, 0.36, 1], [1, 0.5, 0.14], [0.66, 0.4, 1], [1, 0.36, 0.08], [0.7, 0.5, 1], [0.36, 0.62, 1]];
 /** Bullenhörner, Widderhörner, Schraube, Geweih, Ast: so läuft das linke */
 const BULL: V3[] = [[3.4, 8.6, 1.4], [8, 11, 0], [12.4, 12.8, 0.6], [15, 17, 3], [14.4, 22.4, 6.4]];
 const RAM: V3[] = [[3.4, 8.8, 0.6], [7.4, 13, -2.6], [12.4, 12.4, -5], [15, 7.4, -3], [13.6, 2.8, 2.4], [15.4, 3.4, 7.6]];
 const SWEEP: V3[] = [[3.2, 8.8, 1], [7.6, 13.4, -2.4], [10.6, 18.6, -4.4], [11, 24.4, -2.4], [8.4, 28.6, 2]];
 const STAG: V3[] = [[3, 9, 0.6], [6.4, 13.6, -2.2], [11, 17.6, -3.4], [13.6, 22.6, -1.6], [13, 27.6, 1.8]];
+/** ... und gezackt, wie der Blitz einschlägt */
+const JAG: V3[] = [[3.4, 8.6, 1], [9.6, 11.2, -1.4], [8.2, 17, -3], [15, 19.6, -2], [13.2, 28.4, 1.6]];
 const VAST: V3[] = [[3.6, 8.4, 1.8], [9.4, 10.4, 0.4], [15, 11.8, 1.6], [18.4, 16.4, 5.4], [17.6, 22, 10.4]];
 
 const LOOKS: Look[] = [
@@ -125,8 +128,22 @@ const LOOKS: Look[] = [
     horns: STAG,
     thick: 2.6,
   },
+  // Rabenstein: gehenkt, gerädert, liegen gelassen – und die Raben haben ihm ihr Kleid dagelassen
+  {
+    hide: ramp('#0a0e14', '#161e29', '#28333f', '#3e4c58', '#5c6b74', '#84918f'),
+    fur: ramp('#05070b', '#0c1119', '#161e2a', '#24303f', '#37475a'),
+    horn: ramp('#090a0e', '#181b22', '#2c323b', '#464e58', '#697178', '#949a98'),
+    coat: ramp('#04060a', '#0a0f18', '#141c2a', '#212e42', '#34475f', '#50698a'),
+    lining: ramp('#0a0906', '#1c1a10', '#34301c', '#4e4828'),
+    pelt: ramp('#04060a', '#0b1019', '#151e2c', '#24334a', '#3c5474'),
+    face: ramp('#1c2024', '#3a4148', '#646b6c', '#8f938a', '#b4b4a2', '#d4d0ba'),
+    glow: glow('#e4f2ff', '#6cacf4', '#2a58ac', '#122a5c'),
+    horns: JAG,
+    thick: 2.8,
+  },
 ];
 const HOOF = ramp('#070506', '#141012', '#26201f', '#3e3531', '#5c5048', '#82746a');
+const WOOD = ramp('#0b0907', '#1b1610', '#32291d', '#4d4030', '#6d5c46', '#8f7c60');
 const IRON = ramp('#08090c', '#15181d', '#282d34', '#40474f', '#5f6871', '#8b949b', '#bcc3c5');
 const GOLD = ramp('#2c1a06', '#5f3b0c', '#9a6714', '#d09a2a', '#f3cb58', '#fff0aa');
 const RUBY = emi('#a81428');
@@ -1096,6 +1113,32 @@ function finery(p: Puppet, q: Pose, C: M3, o: V3, N: M3, no: V3, A: Arm[]): void
       const a = w((noise(i, 2) - 0.5) * 34, 24 - t * 34, (noise(i, 3) - 0.5) * 26);
       p.ball(C, low(a, 1), [0, 0, 0], v(0.55, 0.55, 0.55), G, { group: 155, tex: () => G[t < 0.5 ? 1 : 2] });
     }
+  } else if (kind === RABE) {
+    // das Rad, auf das sie ihn geflochten haben, trägt er noch auf dem Rücken: schief, und ein Stück fehlt
+    const R = 21,
+      hub: V3 = [2, 24, -12.4];
+    const rim = (a: number, r: number): V3 => w(hub[0] + Math.cos(a) * r, hub[1] + Math.sin(a) * r, hub[2] - 1.6 * Math.sin(a));
+    const grain = (t: Spot): void => void (t.l += 0.1 * Math.sin(t.y * 1.9) - 0.04);
+    p.ball(C, w(...hub), [0, 0, 0], v(3, 3, 2), WOOD, { group: 160, tex: (t) => (Math.hypot(t.x, t.y) < 1.5 * K ? void (t.ramp = IRON) : grain(t)) });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + 0.2;
+      // (eine Speiche ist gesplittert)
+      p.limb(rim(a, 2), rim(a, i === 2 ? 11 : R - 0.8), 1.05 * K, (i === 2 ? 0.3 : 0.85) * K, C[2], WOOD, { group: 161 + (i & 1), tex: grain });
+    }
+    for (let i = 0; i < 16; i++) {
+      if (i === 3 || i === 4) continue;
+      const a = (i / 16) * TAU + 0.2;
+      p.limb(rim(a, R), rim(a + TAU / 16, R), 1.5 * K, 1.5 * K, C[2], WOOD, { group: 163 + (i % 3 === 0 ? 1 : 0), tex: (t) => (t.t < 0.16 ? void (t.ramp = IRON) : grain(t)) });
+      if (i % 4 === 1) p.limb(rim(a, R + 1), rim(a, R + 4.4), 0.8 * K, 0.15 * K, C[2], IRON, { group: 165 });
+    }
+    // Rabenfedern: ein Kragen, der über beide Schultern sticht
+    for (const s of [1, -1]) for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      const a = add(A[s > 0 ? 0 : 1].sh, turn(C, v(s * (1.6 - 7 * u), 4.6 - 1.2 * Math.abs(u - 0.4), 4.4 - 11 * u))),
+        l = 7.4 + 4 * noise(i, s + 6);
+      const d = norm(add(turn(C, [s * (1.1 - 0.5 * u), 0.62 + 0.5 * noise(i, s + 9), 0.35 - 0.9 * u]), mul(q.wind, 0.4)));
+      p.limb(a, add(a, mul(d, l * K)), 1.5 * K, 0.2 * K, C[2], L.pelt, { group: 166 + (i & 1), tex: (t) => (lit && q.fire >= 1 && Math.abs(t.x) < 0.22 * K && t.t > 0.2 ? G[2] : void (t.l += Math.abs(t.x) < 0.24 * K ? 0.3 : -0.06 + 0.12 * Math.sin(t.t * 26))) });
+    }
   }
   void N;
   void no;
@@ -1753,10 +1796,10 @@ function riven(i: number): Pose {
 }
 
 /** Jede Bewegung mit jedem der fünf Fürsten */
-const fivefold = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
+const eachLord = (poses: Pose[]): Pose[] => KINDS.flatMap((_, j) => poses.map((q) => ({ ...q, stowed: j })));
 
 function moves(): Partial<Record<MoveName, Move>> {
-  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: fivefold(poses) });
+  const all = (poses: Pose[], dirs: 8 | 5 | 3 = 8): Move => ({ dirs, poses: eachLord(poses) });
   const still = st();
   return {
     wache: all(upTo(6).map(waits)),

@@ -41,9 +41,12 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'hoelle', 'klamm'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm'];
+/** ... und die fünf, über die sich die Kerne verteilen */
+const KERN_ARENAS = ARENAS.filter((a) => a !== 'rabenstein');
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
+  rabenstein: '&gewitter',
   hoelle: '&funkensturm',
   klamm: '&nebel',
 };
@@ -81,7 +84,7 @@ CASES.push({ name: 'zoo-haescher', kind: 'render', frames: 30, url: '?arena=gruf
 CASES.push({ name: 'zoo-wicht', kind: 'render', frames: 30, url: '?arena=gruft&zoo=wicht' });
 CASES.push({ name: 'zoo-feuerteufel', kind: 'render', frames: 30, url: '?arena=gruft&zoo=feuerteufel' });
 // Das Relikt: jeder Kern voll erwacht im Kampf, über die Arenen verteilt, dazu alles zugleich
-for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()) CASES.push({ name: `kern-${k}`, kind: 'render', frames: 90, url: `?arena=${ARENAS[i % ARENAS.length]}&bot&t=14&welle=6&kern=${k}&wuchs=4` });
+for (const [i, k] of ['arc', 'blast', 'plasma', 'saw', 'burn', 'lead'].entries()) CASES.push({ name: `kern-${k}`, kind: 'render', frames: 90, url: `?arena=${KERN_ARENAS[i % KERN_ARENAS.length]}&bot&t=14&welle=6&kern=${k}&wuchs=4` });
 CASES.push({ name: 'relikt-allerlei', kind: 'render', frames: 90, url: '?arena=krypta&bot&t=20&kern=lead&perk=vamp,thorn,twin&mut=swarm&elite&rotte' });
 
 const SEED = 0x5eed;

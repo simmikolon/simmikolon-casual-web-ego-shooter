@@ -112,6 +112,15 @@ export interface StringDef {
   cols: RGB[];
 }
 
+/** Ein Rad auf seinem Pfahl, in das der Blitz schlägt (mechanics/gewitter.ts): `top` = so hoch ragt es über null, rx, rz = Halbachsen seiner Lache */
+export interface RodDef {
+  x: number;
+  z: number;
+  top: number;
+  rx: number;
+  rz: number;
+}
+
 /** Ein Wasserfall: wo er aufschlägt – für Gischt und Rauschen. */
 export interface FallDef {
   /** Mitte seines Fußes, an der Wand */
@@ -184,8 +193,11 @@ export interface ArenaDef {
    * 'bone' = der Gebeinfürst: wenn er Irrlichter ruft, wechseln die Fallgitter außer der Reihe.
    * 'hell' = der Höllenfürst: Höllenfeuer, das den Spieler in Brand setzt, und der Funkensturm.
    * 'mist' = der Nebelfürst: statt des Fluchrings ruft er die Nebelflut.
+   * 'storm' = der Rabenfürst: statt des Fluchrings ruft er den Blitz in alle Räder zugleich.
    */
-  bossKind?: 'ash' | 'bone' | 'hell' | 'mist';
+  bossKind?: 'ash' | 'bone' | 'hell' | 'mist' | 'storm';
+  /** Es gewittert: Regen im Freien, und immer wieder schlägt der Blitz in eines dieser Räder – und in alles, was in seiner Lache steht */
+  rods?: RodDef[];
   /** Wasserfälle der Arena */
   falls?: FallDef[];
   /**

@@ -5,5 +5,6 @@ import { GRUFT } from './gruft';
 import { HOELLE } from './hoelle';
 import { NEBELKLAMM } from './klamm';
 import { KRYPTA } from './krypta';
+import { RABENSTEIN } from './rabenstein';
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, HOELLE, NEBELKLAMM];
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, RABENSTEIN, HOELLE, NEBELKLAMM];

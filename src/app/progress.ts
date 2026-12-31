@@ -8,10 +8,14 @@ import { keyOf, store } from './store';
 
 /** So lange (s) musste man früher durchhalten, um die nächste Arena zu öffnen: wer das geschafft hat, behält sie */
 const OLD_GOAL = 180;
-/** Diese Arenen gibt es nicht mehr; an ihrer Stelle folgt die daneben */
+/**
+ * Wer die erste offen hat, bekommt auch die daneben: Zwei gibt es nicht mehr, an ihrer Stelle folgt eine andere. Und wer die Hölle
+ * schon kannte, ehe der Rabenstein sich davorschob, soll ihn sich nicht erst verdienen müssen.
+ */
 const FOLLOWS = [
   ['stufenstadt', 'hoelle'],
   ['labor', 'klamm'],
+  ['hoelle', 'rabenstein'],
 ] as const;
 
 /**
@@ -40,7 +44,7 @@ export class Progress {
   ) {
     // wer früher lange genug überlebt hat – gleich in welchem Schwierigkeitsgrad –, hat die Arena, auch wenn der Merker dazu fehlt
     const old = (i: number): number => Math.max(...DIFFICULTIES.map((_d, d) => store.get(keyOf('time', i, d), 0)));
-    // (Hölle und Nebelklamm folgten früher auf andere Arenen, die es nicht mehr gibt: Wer sich bis dorthin gespielt hat, behält sie)
+    // (siehe FOLLOWS: Wer sich früher schon bis dorthin gespielt hat, behält seinen Stand)
     for (const [gone, id] of FOLLOWS) if (store.get('open.' + gone, 0)) this.open[ARENAS.findIndex((a) => a.id === id)] = true;
     for (let i = 1; i < ARENAS.length; i++) if (this.open[i - 1] && old(i - 1) >= OLD_GOAL) this.open[i] = true;
   }

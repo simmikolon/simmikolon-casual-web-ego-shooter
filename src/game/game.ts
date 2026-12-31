@@ -25,6 +25,7 @@ import { ALTAR_Y, BLOOD, BURN_TIME, CANDLE, EMBER_COLS, EYE, FLAME, FROST, GRAVI
 import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
 import { Gates } from './mechanics/gates';
 import { Doors } from './mechanics/doors';
+import { Gewitter } from './mechanics/gewitter';
 import { Mist } from './mechanics/mist';
 import { Torch } from './mechanics/torch';
 import { Scene } from './mechanics/scene';
@@ -341,6 +342,10 @@ export class Game {
   /** Nebel und Nebelflut (mechanics/mist.ts) */
   readonly mist = new Mist(this);
 
+  // Der Rabenstein
+  /** Regen, Wetterleuchten und der Blitz, der in die Räder schlägt (mechanics/gewitter.ts) */
+  readonly gewitter = new Gewitter(this);
+
   // Gezeichnete und Vorzeichen
   eliteKills = 0;
   /** das Vorzeichen der laufenden Welle */
@@ -447,6 +452,7 @@ export class Game {
     this.glut.init();
     if (this.arena.gates.length > 0) this.gates.init();
     this.mist.init();
+    this.gewitter.init();
     this.torch.yaw = this.yaw;
     this.arena.computeFlow(this.x, this.z);
   }
@@ -605,6 +611,7 @@ export class Game {
     this.updateBlasts(dt);
     this.lord.update(dt);
     if (A.hasEmbers) this.hell.update(dt);
+    if (this.gewitter.on) this.gewitter.update(dt);
     if (A.hasScene) this.scene.update(dt);
     if (A.hasLava) this.updateEmbers(dt);
     this.parts.update(dt);
@@ -1196,6 +1203,7 @@ export class Game {
   settleArena(): void {
     this.hell.end();
     this.mist.end();
+    this.gewitter.end();
   }
 
   /** Zum Testen: lädt diesen Kern sofort – und lässt fortan nur noch ihn vorkommen. */
@@ -1636,6 +1644,7 @@ export class Game {
     flashLights(this, L);
     this.lord.lights(L, time);
     if (A.hasEmbers) this.hell.lights(r, cam, time);
+    if (this.gewitter.on) this.gewitter.lights(r, time);
     this.toad.lights(L, time);
     broodLights(this, L, time);
     // wartet ein Kern am Altar, nimmt der Kristall dessen Farbe an – sonst die eines wartenden Segens
@@ -1684,6 +1693,7 @@ export class Game {
     this.fumes.draw(r, rx, rz, cam);
     drawTracers(this, r, cam);
     if (A.hasEmbers) this.hell.draw(r, cam, time, rx, rz);
+    if (this.gewitter.on) this.gewitter.draw(r, cam, time, rx, rz);
     drawArcs(this, r, cam, rx, rz);
     drawRings(this, r);
     drawFlashes(this, r, rx, rz);

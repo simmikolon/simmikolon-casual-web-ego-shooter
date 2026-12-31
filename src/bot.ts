@@ -348,6 +348,8 @@ export class Bot {
     // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
     for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
     for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
+    // Räder: heraus aus der Lache, ehe der Blitz einschlägt
+    for (const q of g.gewitter.rods) if (q.t >= 0 && g.gewitter.within(q, g.x, g.z, 0.8) && away(q.x, q.z, 9) && this.skill.dash && g.dash.charges > 0 && q.t < q.at && q.at - q.t < 0.35 && g.gewitter.within(q, g.x, g.z)) dash = true;
     for (const s of g.toad.globs) if (away(s.tx, s.tz, 1.6) && this.skill.dash && g.dash.charges > 0 && s.T - s.t < 0.25) dash = true;
     // der Funkensturm der Hölle: unter das nächste Dach, kurz bevor er losbricht, solange er tobt und solange man noch brennt
     if ((g.hell.left > 0 || (g.hell.dueIn > 0 && g.hell.dueIn < 3.6) || g.hell.ablaze) && g.exposed) {
