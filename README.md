@@ -2310,7 +2310,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   (Schläge durch Pfützen der Unken), `eigentor` (Monster, die an Galle,
   unter einem Häscher oder unter einem Glutbrocken starben), `funken` (Funkenstürme / wie oft der Spieler
   Feuer fing), `brocken` (vom Glutbrocken erschlagene Monster / Treffer am
-  Spieler), `brand` (Schläge durch Brandherde), `nebel` (Nebelfluten), `blitz` (am Rabenstein: Einschläge, Treffer am Spieler, erschlagene Brut), `sog`, `sturz`, `wurf` (im Sonnengrab:
+  Spieler), `brand` (Schläge durch Brandherde), `nebel` (Nebelfluten), `blitz` (am Rabenstein: Einschläge, Treffer am Spieler, erschlagene Brut), `sog`, `leere`, `wurf` (im Sonnengrab:
   wie oft das Loch zog, Stürze des Spielers / der Brut, Würfe des Spielers / der Brut), `lampe` (wie oft die
   Taschenlampe anging), `türen` (wie oft eine Steintür auffuhr),
   `rotten` (eingezogene / zersprengte Rotten), `grauen` (aufgestandene
