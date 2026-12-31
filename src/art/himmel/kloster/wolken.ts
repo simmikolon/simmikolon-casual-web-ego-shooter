@@ -1,6 +1,6 @@
 // Wolken und Sternenband des Panoramas, als Dichte 0..1. Farbe und Licht bekommen sie erst im Shader (gfx/himmel.ts): Dort ziehen sie, und
 // der Mond fällt auf ihre Ränder.
-import { HOCH, lagen, rausch, RUND, stufe } from './feld';
+import { HOCH, lagen, rausch, RUND, stufe } from '../feld';
 
 /** Zerrissene Fetzen, die über den Hof ziehen: zum Horizont hin flacher und dichter */
 export function fetzen(x: number, y: number): number {

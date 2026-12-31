@@ -1,7 +1,8 @@
 // Die Schreienden im Polarlicht: verzerrte Gesichter, die der Schein für ein paar Sekunden annimmt. Gemalt ist nur, wo er dichter wird und wo er
 // fehlt (0.5 = wie sonst).
-import { clamp } from '../../core/util';
-import { GESICHT_H, GESICHT_W, rausch, stufe } from './feld';
+import { clamp } from '../../../core/util';
+import { rausch, stufe } from '../feld';
+import { GESICHT_H, GESICHT_W } from './masse';
 
 const oval = (x: number, y: number, cx: number, cy: number, rx: number, ry: number): number => Math.hypot((x - cx) / rx, (y - cy) / ry);
 

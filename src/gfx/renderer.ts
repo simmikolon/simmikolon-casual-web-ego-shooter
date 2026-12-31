@@ -5,7 +5,7 @@ import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
 import { Glut } from './glut';
 import { Himmel, HIMMEL_FS } from './himmel';
-import type { Himmelsbild } from '../art/himmel';
+import type { Himmelsbild, Himmelsname } from '../art/himmel';
 import { Stains } from './stains';
 import type { Pix } from './pix';
 import { HELM_SHELL, VISOR_BEND, type VisorArt } from '../art/visor';
@@ -746,8 +746,8 @@ export class Renderer {
   contrast = 1;
 
   private pSky: Program;
-  /** der gemalte Himmel: übersetzt wird sein Shader erst, wenn eine Karte ihn braucht */
-  private pHimmel: Program | null = null;
+  /** die gemalten Himmel: übersetzt wird ein Shader erst, wenn eine Karte ihn braucht */
+  private readonly pHimmel: Partial<Record<Himmelsname, Program>> = {};
   private pLevel: Program;
   private pLevelZ: Program;
   private pLevelZG: Program;
@@ -1159,7 +1159,7 @@ export class Renderer {
 
   /** Lädt den gemalten Himmel der Karte (art/himmel) – null: ihrer wird gerechnet (SKY_FS). */
   setHimmel(b: Himmelsbild | null): void {
-    if (b) this.pHimmel ??= new Program(this.gl, S.FULLSCREEN_VS, HIMMEL_FS);
+    if (b) this.pHimmel[b.name] ??= new Program(this.gl, S.FULLSCREEN_VS, HIMMEL_FS[b.name]);
     this.himmel.load(b);
   }
 
@@ -1562,7 +1562,7 @@ export class Renderer {
     const mir = post.mirror && post.mirror.k > 0.01 && this.levelVao ? post.mirror : null;
     const pre = this.depthPrepass && this.levelVao !== null;
     const drawSky = (): void => {
-      const gemalt = this.himmel.da && this.pHimmel;
+      const gemalt = this.himmel.name && this.pHimmel[this.himmel.name];
       const sky = (gemalt || this.pSky).use();
       // der gerechnete Himmel bleibt im Raster der Spielpixel, der gemalte ist feiner
       gl.uniform2f(sky.u('uRes'), VW / ks, VH / ks);

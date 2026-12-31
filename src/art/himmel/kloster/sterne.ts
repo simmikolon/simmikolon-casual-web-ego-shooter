@@ -1,6 +1,6 @@
 // Sterne: ausgewürfelt statt ausgerechnet, viele matte, wenige helle, und dichter im Sternenband.
-import { mulberry32 } from '../../core/util';
-import { HOCH, RUND } from './feld';
+import { mulberry32 } from '../../../core/util';
+import { HOCH, RUND } from '../feld';
 import { band } from './wolken';
 
 const ANZAHL = 1500;

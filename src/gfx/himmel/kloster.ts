@@ -1,40 +1,10 @@
-// Der gemalte Himmel: Was am Himmel steht, ist gezeichnet (art/himmel/), hier bekommt es Farbe und Bewegung. Wie beim gerechneten Himmel
-// (SKY_FS) ist es ein Panorama, das nur mit dem Blickwinkel mitwandert – aber feiner, und von hinten nach vorn geschichtet: Verlauf,
-// Sternenband, Sterne, Polarlicht, Mond, Wolken, Stadt, Hügel.
-import { GESICHT_H, GESICHT_W, GESICHTER, HOCH, MOND, MOND_X, MOND_Y, RUND } from '../art/himmel/feld';
-import type { Himmelsbild } from '../art/himmel';
-import { BAYER, HEAD } from './shaders';
+// Der Himmel über dem Klosterhof, von hinten nach vorn: Verlauf, Sternenband, Sterne, Polarlicht, Mond, Wolken, Stadt, Hügel.
+// Was wo im Bild liegt, steht in art/himmel/kloster/index.ts.
+import { GESICHT_H, GESICHT_W, GESICHTER, MOND, MOND_Y } from '../../art/himmel/kloster/masse';
+import { f, KOPF, ORT } from './kopf';
 
-const f = (n: number): string => n.toFixed(1);
-
-export const HIMMEL_FS = `${HEAD}
-uniform vec2 uRes;    // in Spielpixeln ...
-uniform float uScale; // ... so viele Bildpixel hat jeder
-uniform float uYaw;
-uniform float uLift; // so weit (Spielpixel) hebt sich der Blick
-uniform float uTanX;
-uniform float uTime;
-uniform float uRage;
-// Farben der Arena: 0 Zenit, 1 Horizont, 2/3 Polarlicht, 4/5 Mond, 6 Hof, 7 Silhouette
-uniform vec3 uSky[8];
-uniform float uBlut; // Blutmond: 0 = der Mond ist heil, 1 = er klafft
-// > 0: unter dem Horizont steht der Himmel noch einmal, auf dem Kopf – so sieht ihn, wer in eine Pfütze blickt
-uniform float uMirror;
-uniform sampler2D uBild; // siehe art/himmel/index.ts
-out vec4 o;
-${BAYER}
-const int W = ${RUND};
-const int H = ${HOCH};
+export const KLOSTER_FS = `${KOPF}
 const int M = ${MOND};
-vec4 bild(int x, int y){ return texelFetch(uBild, ivec2(x, y), 0); }
-int rund(int x){ return ((x % W) + W) % W; }
-float hash(float n, float s){ vec2 p = fract(vec2(n, s) * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-// weiches Rauschen auf einem Ring aus n Feldern
-float ring(float x, float n, float s){
-  float i = floor(x), q = x - i;
-  q = q * q * (3.0 - 2.0 * q);
-  return mix(hash(mod(i, n), s), hash(mod(i + 1.0, n), s), q);
-}
 
 // Polarlicht: Vorhänge, deren Stoff Falten wirft. u = Ort rundum (0..1), y = Höhe. x = Stärke, y = Höhe über dem Saum
 vec2 vorhang(float u, float y, float nr){
@@ -61,19 +31,7 @@ vec2 vorhang(float u, float y, float nr){
 }
 
 void main(){
-  vec2 fc = gl_FragCoord.xy / uScale;
-  fc.y += uLift;
-  float ang = uYaw + atan(((fc.x / uRes.x) * 2.0 - 1.0) * uTanX);
-  int x = int(floor(mod(ang / 6.2831853, 1.0) * float(W))) % W;
-  int y = int(floor((fc.y - uRes.y * 0.5) * 1.1));
-  bool unten = uMirror > 0.5 && y < 0;
-  if (unten) y = -1 - y;
-  float dimm = unten ? 0.85 : 1.0;
-  int yy = clamp(y, 0, H - 1);
-  float fy = float(y);
-  vec4 P = bild(x, yy);
-  int bau = y < 0 ? 200 : int(P.b * 255.0 + 0.5);
-
+${ORT}
   // ---- die Hügel mit den Galgen: davor liegt nichts mehr
   if (bau > 127) {
     float ton = float(bau - 128) / 127.0;
@@ -82,10 +40,6 @@ void main(){
     return;
   }
 
-  // (nur eine schmale Naht zwischen den Farbstufen ist gerastert, sonst sähe man überall ein Schachbrett)
-  float naht = 0.5 + (bayer(ivec2(x, yy)) - 0.5) * 0.34;
-  float du = float(x) - ${f(MOND_X)};
-  du -= float(W) * floor(du / float(W) + 0.5);
   float dv = fy - ${f(MOND_Y)};
   float fern = length(vec2(du, dv));
 
@@ -214,39 +168,3 @@ void main(){
   }
   o = vec4(c * dimm, unten ? glow * 0.7 : glow);
 }`;
-
-/** Hält das gemalte Bild auf der Grafikkarte. Karten mit gerechnetem Himmel laden nichts davon. */
-export class Himmel {
-  private tex: WebGLTexture | null = null;
-  private bild: Himmelsbild | null = null;
-
-  constructor(private readonly gl: WebGL2RenderingContext) {}
-
-  /** Hat die geladene Karte einen gemalten Himmel? */
-  get da(): boolean {
-    return this.bild !== null;
-  }
-
-  load(b: Himmelsbild | null): void {
-    const { gl } = this;
-    if (b === this.bild) return;
-    this.bild = b;
-    if (this.tex) gl.deleteTexture(this.tex);
-    this.tex = null;
-    if (!b) return;
-    this.tex = gl.createTexture()!;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, b.w, b.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, b.d);
-    for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
-    for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE);
-  }
-
-  bind(p: { u(name: string): WebGLUniformLocation | null }): void {
-    const { gl } = this;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex);
-    gl.uniform1i(p.u('uBild'), 0);
-  }
-}

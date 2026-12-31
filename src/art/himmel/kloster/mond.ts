@@ -1,7 +1,8 @@
 // Der Mond über dem Klosterhof: Krater, Meere, Risse, und wer länger hinsieht, dem schaut ein Schädel entgegen. Es gibt ihn zweimal: heil und,
 // wenn der Fürst kommt, aufgerissen. Dazwischen liegt eine Karte, die sagt, wann welcher Punkt umspringt (der Riss frisst sich von innen nach außen).
-import { clamp } from '../../core/util';
-import { MOND, rausch, stufe } from './feld';
+import { clamp } from '../../../core/util';
+import { rausch, stufe } from '../feld';
+import { MOND } from './masse';
 
 /** Halbmesser in Himmelspunkten */
 const R = 21.5;
