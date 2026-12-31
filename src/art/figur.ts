@@ -4,7 +4,7 @@
 // Eine Figur ist eine Gliederpuppe (puppe.ts). `Pose` sagt, wie sie steht; `bones` rechnet daraus aus, wo jedes Gelenk
 // sitzt; ihre eigene Datei hängt Kleidung und Waffe daran und nennt ihre Bewegungen. `Figur` macht daraus Bilder, aber
 // jedes erst, wenn man es braucht. Jedes gibt es zweimal: in voller Größe für die Nähe und halb so groß für die Ferne,
-// wo es sonst flimmern würde. Wer es kann (`fine`: der Ghul), hat noch eine dritte Fassung, doppelt so fein, für den, der
+// wo es sonst flimmern würde. Wer es kann (`fine`: Ghul und Wicht), hat noch eine dritte Fassung, doppelt so fein, für den, der
 // direkt vor einem steht. Welche wann zu sehen ist, steht in game/draw/bande.ts.
 import { Pix, ramp, type Col } from '../gfx/pix';
 import { add, cross, joint, mix, mul, noise, norm, project, rot, TILT, times, turn, type M3, type Puppet, type Spot, type V3 } from './puppe';

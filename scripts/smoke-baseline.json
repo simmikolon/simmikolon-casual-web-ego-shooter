@@ -45,7 +45,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "6647e947ea8fcb20"
+      "bild": "8a4afa7aaa8722d0"
     },
     "bild-gruft": {
       "stand": {
@@ -137,7 +137,7 @@
         "pickups": 2,
         "boss": true
       },
-      "bild": "4dfeafcdc6cd4143"
+      "bild": "28dc0bb92397554a"
     },
     "bild-tor": {
       "stand": {
@@ -298,7 +298,7 @@
         "pickups": 1,
         "boss": false
       },
-      "bild": "8f9676f7d9f031ad"
+      "bild": "9deb91dcadb39db2"
     },
     "relikt-allerlei": {
       "stand": {

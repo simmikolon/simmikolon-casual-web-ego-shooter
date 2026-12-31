@@ -10,20 +10,19 @@
 //
 // Skelett und Posen: figur.ts; hier stehen Leib und Bewegungen. Er trägt keine Waffe: seine Hände sind immer frei.
 import { emi, ramp, type Col } from '../gfx/pix';
+import { blot, je, shades } from './fein';
 import {
   at, between, bones, eight, Figur, film, kneeAxes, LIMP, loop, pose, RUN, SPIN, spray, TAU, WALK,
   type Build, type Key, type Move, type MoveName, type Part, type Pose,
 } from './figur';
-import { add, blend, cross, dot, mix, mul, noise, norm, Puppet, turn, type M3, type Spot, type Tex, type V3 } from './puppe';
+import { add, cross, dot, mix, mul, noise, norm, Puppet, turn, type M3, type Spot, type Tex, type V3 } from './puppe';
 
 const MEAT = ramp('#12050a', '#2a0912', '#480e18', '#6c161d', '#902722', '#ad4430', '#c56b49');
 const BONE = ramp('#17110d', '#32261a', '#56462f', '#80704e', '#a6966e', '#c9bb92');
 const LINEN = ramp('#0f0d0b', '#201b16', '#372f26', '#514737', '#6d614a', '#8a7c5e', '#a89a77');
 const GUT = ramp('#160610', '#320d22', '#592036', '#833145', '#ab5a5c');
 const GORE = ramp('#100205', '#250308', '#40060b', '#620a0d', '#8a1212', '#b3241a');
-/** Für die feine Fassung zwischen je zwei Stufen noch eine: sonst läuft auf der hellen Seite alles in einer Farbe zusammen */
-const stufen = (r: Col[]): Col[] => r.flatMap((c, i) => (i ? [blend(r[i - 1], c, 0.5), c] : [c]));
-const SHADES = new Map([MEAT, BONE, LINEN, GUT, GORE].map((r) => [r, stufen(r)]));
+const SHADES = shades(MEAT, BONE, LINEN, GUT, GORE);
 const EYE = emi('#ffb52e');
 /** ... und fein gezeichnet: der Schein in der Höhle, die Glut, ihr Kern */
 const EMBER: Col[] = [emi('#7a300a'), EYE, emi('#ffe08c')];
@@ -126,23 +125,7 @@ const wound = (s: Spot): Col | void => {
 // kommen von dort, wo sie immer standen. Neu ist, was auf den Flächen liegt – Fasern, Sehnen, Nähte, Risse, Gewebe. Auf Entfernung wäre das
 // nur Gries, darum bleibt dort die einfache Zeichnung (je).
 
-/** Erst die Zeichnung für die Entfernung, dann die für die Nähe */
-const je =
-  (grob: Tex | null, nah: Tex): Tex =>
-  (s) =>
-    s.k > 1 ? nah(s) : grob?.(s);
 const wrap = (i: number, n: number): number => ((i % n) + n) % n;
-/** Flecken mit weichem Rand, 0..1 */
-function blot(x: number, y: number): number {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    u = x - i,
-    w = y - j;
-  const a = u * u * (3 - 2 * u),
-    b = w * w * (3 - 2 * w);
-  return (noise(i, j) * (1 - a) + noise(i + 1, j) * a) * (1 - b) + (noise(i, j + 1) * (1 - a) + noise(i + 1, j + 1) * a) * b;
-}
-
 /** Blanker Knochen: vergilbt, wo er alt ist, ein paar Haarrisse, Poren */
 const bony =
   (seed: number) =>
