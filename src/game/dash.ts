@@ -299,7 +299,8 @@ export class Dash {
       g.damage(e, mercy ? e.maxHp * 2 : full ? DMG[g.perks.ram] : g.perks.ember ? 2 : GRAZE, 0, 0, e.x, y, e.z, true, full);
     });
     if (e.state !== S_DYING) {
-      if (!heavy) this.topple(e, DAZE, wx, wz);
+      // (einen Söldner wirft es nicht lange um: Im Deathmatch wäre er sonst so gut wie tot)
+      if (!heavy) this.topple(e, e.rival ? DAZE_HEAVY : DAZE, wx, wz);
       else if (g.perks.ram && !lord) g.brood.stun(e, DAZE_HEAVY);
     }
     // wer erschlagen ist, fliegt davon – schneller, als man hinterherkommt, sonst führe man durch ihn hindurch

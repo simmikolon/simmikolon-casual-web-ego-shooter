@@ -121,7 +121,8 @@ export const skipAhead = (g: Game, pilot: Bot): void => {
   const ff = Number(params.get('t') ?? 0);
   // (was vorgespult wird, läuft noch ohne das Vorzeichen: testWave stellt es danach)
   testOmen(g, null);
-  for (let i = 0; i < ff * 60 && !g.dead; i++) {
+  // (im Deathmatch ist ein Tod nicht das Ende)
+  for (let i = 0; i < ff * 60 && (!g.dead || g.match); i++) {
     g.update(1 / 60, pilot.controls(g, 1 / 60));
     pilot.pick(g);
   }

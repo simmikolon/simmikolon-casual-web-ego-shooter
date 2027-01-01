@@ -82,6 +82,7 @@ import { drawArcs, drawDecals, drawFlashes, drawRings, drawTracers, flashLights,
 import { Lamps } from './draw/lamps';
 import { altarLoot, drawAltarBeam, drawLoot, lootLights } from './draw/loot';
 import { Gore } from './gore/gore';
+import type { Match } from './match/match';
 import { themeOf } from './draw/theme';
 
 // ---------------------------------------------------------------- Glut
@@ -318,6 +319,8 @@ export class Game {
    * wer fällt, steht wieder auf.
    */
   staged = false;
+  /** Ein Deathmatch: jeder gegen jeden, ohne Wellen und Segen (match/match.ts) – sonst null */
+  match: Match | null = null;
   /** Was der Spieler in dieser Partie erlegt hat: je Art, die Fürsten je Herrscher ('lord.ash'). Wer es gutschreibt, leert es (app/strecke.ts) */
   bag: Record<string, number> = {};
 
@@ -626,6 +629,7 @@ export class Game {
     }
 
     this.brood.update(dt);
+    this.match?.update(dt);
     this.shots.update(dt);
     this.flayer.update(dt);
     this.cores.update(dt);
@@ -920,6 +924,7 @@ export class Game {
   /** breaker = Druckwelle oder Explosion: zerschlägt einen Schild und trifft trotzdem. */
   damage(e: Enemy, dmg: number, dx: number, dz: number, hx: number, hy: number, hz: number, byPlayer: boolean, breaker = false): void {
     if (e.state === S_DYING || this.mercy.deflects(e, hx, hy, hz)) return;
+    if (byPlayer) this.match?.schlaegt(e, dmg);
     if (e.ward > 0) {
       // Schild der Gezeichneten: fängt den Treffer ab, bis er bricht
       e.ward = breaker ? 0 : e.ward - dmg;
@@ -981,6 +986,8 @@ export class Game {
 
   kill(e: Enemy, byPlayer: boolean): void {
     if (e.state === S_DYING) return;
+    // (im Deathmatch zählt, wer ihn zuletzt traf – auch wenn ihn dann die Glut holt)
+    if (this.match) byPlayer = this.match.faellt(e);
     const d = e.def;
     // fällt der Glöckner mitten im Ausholen, bleibt der Schlag aus
     const tolling = e.type === 'ringer' && e.state === S_WINDUP;
@@ -1056,7 +1063,7 @@ export class Game {
     const elite = e.mark !== null;
     if (e.mark) this.markFalls(e, e.mark, big);
 
-    if (byPlayer && !this.staged) {
+    if (byPlayer && !this.staged && !this.match) {
       const kin = lord ? 'lord.' + (this.lord.own.bossKind ?? 'gruft') : e.type;
       this.bag[kin] = (this.bag[kin] ?? 0) + 1;
     }
@@ -1088,7 +1095,7 @@ export class Game {
       }
       // Kills durch die Entladung heizen nur halb so stark auf – sie soll etwas kosten
       this.addHeat((this.discharge.killMul ? d.heat * 0.5 : d.heat) * (elite ? 2 : 1) * (this.mutator === 'hunt' ? 2 : 1));
-      if (!this.staged) this.rules.reward(e);
+      if (!this.staged && !this.match) this.rules.reward(e);
     }
     // zuletzt, damit ihre Einblendungen stehen bleiben
     if (e.type === 'ringer') this.ringer.falls(e, tolling);
@@ -1324,12 +1331,14 @@ export class Game {
     dmg *= this.wrathDmg * this.toll;
     this.hp -= dmg;
     this.hurtLog[by] = (this.hurtLog[by] ?? 0) + dmg;
-    this.iframes = 0.35;
-    this.hurtFlash = Math.min(1, 0.55 + dmg / 40);
-    this.shake = Math.min(2.5, this.shake + 0.8 + dmg / 20);
+    // (im Deathmatch trifft jede Kugel, auch die zwanzigste in der Sekunde – dafür rüttelt sie einen nicht jedes Mal durch)
+    const k = this.match ? this.match.ruettelt : 1;
+    if (!this.match) this.iframes = 0.35;
+    this.hurtFlash = Math.min(1, Math.max(this.hurtFlash, 0.55 * k + dmg / 40));
+    this.shake = Math.min(2.5, this.shake + 0.8 * k + (dmg / 20) * (this.match ? 0.5 : 1));
     this.feel.hit(dmg, from);
     this.spurt(fromX, this.y + EYE, fromZ, dmg / 16, BLOOD, true);
-    this.sfx.hurt();
+    if (k > 0.3) this.sfx.hurt();
     if (this.hp <= 0) this.die();
     this.gore.own(dmg, from);
     if (!this.dead && this.perks.thorn && this.thornCool <= 0) {
@@ -1368,7 +1377,34 @@ export class Game {
     if (this.hp <= 0) this.die();
   }
 
+  /** Er steht an einer anderen Stelle wieder auf, als wäre nichts gewesen: mit vollem Leben und dem, womit er anfing (match/match.ts) */
+  wiederkehr(x: number, z: number, yaw: number): void {
+    this.dead = false;
+    this.deadT = 0;
+    this.hp = this.maxHp;
+    this.place(x, z, yaw);
+    this.torch.yaw = yaw;
+    this.pvx = this.pvz = this.vy = this.dip = this.roll = this.sway = this.wade = this.bobAmp = 0;
+    this.overdrive = this.heat = this.hurtFlash = this.shake = this.lavaT = 0;
+    this.level = 1;
+    this.hell.blazeT = -1;
+    this.hell.sear = 0;
+    this.hell.ablaze = false;
+    this.dash.t = 0;
+    this.dash.refill();
+    this.dmgDirs = [];
+    this.rules.ruestet();
+  }
+
   die(): void {
+    if (this.match) {
+      this.hp = 0;
+      this.dead = true;
+      this.deadT = 0;
+      this.sfx.death();
+      this.match.gefallen();
+      return;
+    }
     if (this.staged) {
       this.rise(CANDLE, 'STEH AUF!');
       this.sfx.rekindle();
@@ -1485,6 +1521,8 @@ export class Game {
       // in der Pause zwischen zwei Wellen verfällt nichts: Zeit, alles einzusammeln
       if (!this.director.resting) p.ttl -= dt;
       if (this.dead) continue;
+      // (im Deathmatch lässt er liegen, was er nicht braucht: ein anderer könnte es brauchen)
+      if (this.match && p.kind === 'heart' && this.hp >= this.maxHp) continue;
       if (p.wait && p.t < p.wait) {
         // es springt erst noch heraus
         p.y += dt * 1.6;
@@ -1717,6 +1755,7 @@ export class Game {
     lootLights(this, L);
     this.blades.lights(L);
     this.bolts.lights(L);
+    this.match?.lights(L);
 
     // ---- Kulisse und Mechaniken der Arena
     this.lamps.draw(r, cam, time, rx, rz, dk);
@@ -1740,6 +1779,7 @@ export class Game {
     this.shots.draw(r, cam, time, rx, rz);
     this.toad.drawGlobs(r, cam, time, rx, rz);
     this.lord.draw(r, cam, time);
+    this.match?.draw(r, cam, time, rx, rz);
     drawLoot(this, r, cam, time, rx, rz);
 
     // ---- was die Kerne in die Welt setzen

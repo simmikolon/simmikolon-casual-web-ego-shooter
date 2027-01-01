@@ -16,11 +16,12 @@ import { Show, Trial } from '../game/schau';
 import { DEAD_GO, PAUSE_RESUME, type Mode } from '../hud';
 import type { GateUi } from '../hud/pforte';
 import { BROOD_KILL } from '../hud/brut';
-import { type Page, START_BROOD, START_PLAY } from '../hud/titel';
+import { type Page, START_BROOD, START_DUELL, START_PLAY } from '../hud/titel';
 import type { Input } from '../input';
 import { testArms, testOmen, testWin, testWon } from '../dev/switches';
 import { params } from '../params';
 import { arrive } from './arrival';
+import { Duell } from './duell';
 import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
 import { gateFor } from './pforte';
@@ -50,6 +51,10 @@ export class App {
   readonly settings: Settings;
   readonly settingsMenu = new SettingsMenu(this);
   readonly choiceMenu = new ChoiceMenu(this);
+  /** Deathmatch: wogegen, wo und wie lange */
+  readonly duell = new Duell(this);
+  /** So lange (s) steht dessen Ergebnis schon */
+  overT = 0;
   /** der Helm (sein Visier ist eine Einstellung) */
   readonly helm: Helm;
 
@@ -77,7 +82,7 @@ export class App {
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT = 0;
   /** Mit einem Schalter geöffnet, der nur beim Entwickeln gebraucht wird */
-  private readonly testing = this.staged || ['nohud', 'arena', 'debug', 'brut'].some((k) => params.has(k));
+  private readonly testing = this.staged || ['nohud', 'arena', 'debug', 'brut', 'deathmatch'].some((k) => params.has(k));
   /** Die Pforte vor allem anderen: Wer 18 ist, darf hinein (null: sie steht offen) */
   gate: GateUi | null = gateFor(this.testing);
   /** So lange läuft der Vorspann schon (s; -1: er ist vorbei). Ohne ihn: wo niemand spielt, beim Entwickeln und mit ?vorspann=0 (?vorspann erzwingt ihn) */
@@ -161,8 +166,8 @@ export class App {
   }
 
   /** Baut eine frische Partie in diesem Level und lädt dessen Geometrie, falls gerade ein anderes zu sehen ist. */
-  private enter(def: ArenaDef): void {
-    this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel], this.settings.klassisch);
+  private enter(def: ArenaDef, klassisch = this.settings.klassisch): void {
+    this.game = new Game(def, this.audio, DIFFICULTIES[this.dsel], klassisch);
     if (this.level !== def.id) {
       this.r.floating = this.game.arena.hasAbyss;
       this.r.setLevel(this.game.arena.mesh, this.game.arena.lightMap, this.game.arena.w, this.game.arena.h, def.fein);
@@ -301,6 +306,47 @@ export class App {
     this.input.requestLock();
   }
 
+  /** Auf die Seite, auf der man ein Deathmatch aufstellt: dahinter die Arena, in der es stattfindet. */
+  toDuell(): void {
+    if (this.mode !== 'title') {
+      this.r.melt();
+      this.audio.playing = false;
+      this.audio.intensity = 0;
+      this.audio.resume();
+      this.mode = 'title';
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+    this.audio.click();
+    this.zeig(this.duell.def);
+    this.open('duell');
+  }
+
+  /** Zeigt diese Arena hinter dem Titel. */
+  zeig(def: ArenaDef): void {
+    this.enter(def);
+  }
+
+  /** Von dort zurück auf die Startseite. */
+  raus(): void {
+    this.fresh();
+    this.open('start');
+    this.menuSel = START_DUELL;
+  }
+
+  /** Hinein in diese Arena, immer mit den klassischen Waffen (die Regeln stellt Duell auf). */
+  betritt(def: ArenaDef): void {
+    if (!this.staged) this.r.melt();
+    this.enter(def, true);
+    this.won = false;
+    this.overT = 0;
+    this.helm.reset();
+    this.mode = 'playing';
+    this.hadLock = this.input.locked;
+    this.audio.playing = true;
+    this.audio.intensity = 0;
+    this.input.requestLock();
+  }
+
   /** Aus dem Raum der Brut zurück auf die Startseite. */
   leaveBrood(): void {
     this.show = null;
@@ -321,7 +367,8 @@ export class App {
   /** Bricht die Partie ab (aus der Pause) bzw. verlässt das Ergebnis (nach dem Tod) und kehrt ins Hauptmenü zurück. */
   toTitle(): void {
     // wer aus der Pause aufgibt, behält, was er bis dahin geschafft hat
-    if (this.mode === 'paused') this.record();
+    const duell = this.game.match !== null;
+    if (this.mode === 'paused' && !duell) this.record();
     this.r.melt();
     this.audio.click();
     this.audio.playing = false;
@@ -330,7 +377,7 @@ export class App {
     this.audio.resume();
     this.mode = 'title';
     this.open('start');
-    this.menuSel = START_PLAY;
+    this.menuSel = duell ? START_DUELL : START_PLAY;
     this.denyT = 0;
     this.progress.earned = -1;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie

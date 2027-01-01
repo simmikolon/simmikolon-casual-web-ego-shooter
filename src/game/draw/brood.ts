@@ -19,6 +19,7 @@ import { SHINE } from '../../art/fuerst';
 import { arc, calm, figureOf, look, muzzleOf, put } from './bande';
 import { standOut } from './kontrast';
 import { eyes } from './gerippe';
+import * as soeldner from './soeldner';
 import { MERCY } from '../mercy';
 import { ACT_BLINK, BLINK_TIME } from '../ai/lord';
 import { FADE_TIME } from '../ai/wraith';
@@ -76,6 +77,11 @@ export function broodLights(g: Game, L: LightSet, time: number): void {
     } else if (e.type === 'rattler' && e.fuse > 0 && e.state === S_RECOVER) {
       // das Maschinengewehr hämmert: mit jedem Schuss ist er kurz zu sehen
       L.add(e.x + Math.cos(e.aim) * 0.5, e.y + 0.75, e.z + Math.sin(e.aim) * 0.5, 3.6, MUZZLE[0] * 0.85, MUZZLE[1] * 0.85, MUZZLE[2] * 0.85);
+    } else if (e.type === 'duelist' && e.rival && e.rival.schussT < soeldner.FLAMME && e.rival.waffe !== 'machete') {
+      // ein Söldner schießt: Der Schein verrät, wo er steht
+      const c = soeldner.blitz(figureOf(e).turns),
+        a = e.rival.look;
+      L.add(e.x + Math.cos(a) * 0.5, e.y + 0.75, e.z + Math.sin(a) * 0.5, 3.8, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9);
     } else if (e.type === 'pyro' && e.state !== S_DYING) {
       // sein Pfahl brennt wie eine Fackel; holt er aus, wächst der Feuerball über seinem Kopf
       const k = e.state === S_WINDUP ? Math.min(1, e.t / e.def.windup) : 0;
@@ -238,6 +244,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     }
     // erstarrt: von Raureif überzogen
     if (e.state !== S_DYING && g.brood.slowOf(e) < 1) tint = FROST_TINT;
+    // (ein Söldner trägt seine eigene Farbe: kein Anstrich, der Shader setzt sie ein)
+    if (e.type === 'duelist') tint = soeldner.keyed(soeldner.colorOf(e));
     // nie ganz weiß: mit Splitter, Blitz und Entladung blitzen oft viele Monster zugleich,
     // und nah an der Kamera würde es sonst blenden
     const camDist = Math.hypot(e.x - cam.x, e.z - cam.z);
@@ -287,6 +295,11 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       for (let i = 0; i < 3; i++) tmpL[i] = tmpL[i] * dim + (0.13 + (0.06 + 0.12 * k) * c[i]) * w;
     } else if (e.type === 'thief' && e.state !== S_DYING) {
       r.add.disc(rx, rz, e.x, y + d.h * 0.55, e.z, 0.42, GOLD[0], GOLD[1], GOLD[2], 0.16 + 0.07 * Math.sin(time * 12 + e.seed));
+    } else if (e.type === 'duelist') {
+      // schwarzer Mantel in dunklen Gängen: von weitem hebt ihn sein eigenes Licht ab, mit einem Hauch seiner Farbe (nah dran leuchtet die Lampe schon genug)
+      const c = soeldner.colorOf(e),
+        k = 0.3 + 0.7 * clamp((camDist - 1.4) / 5, 0, 1);
+      for (let i = 0; i < 3; i++) tmpL[i] += (0.14 + 0.1 * c[i]) * k;
     } else if (e.type === 'leaper' && e.state !== S_DYING) {
       // aschfahl wie er ist, sieht man ihn auch im Dunkeln schleichen
       tmpL[0] += 0.07;
@@ -575,6 +588,10 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
     r.world.lamp = r.world.rim = 0;
     if (down) r.world.tip(quad, down.a, rx, rz, e.x + rx * down.side, y + down.mid, e.z + rz * down.side);
     if (man && !down && e.type === 'rattler') eyes(r, cam, man, e, y + lift, time, rx, rz);
+    if (man && !down && e.type === 'duelist') {
+      soeldner.flare(r, cam, man, e, figureOf(e), y + lift, time, rx, rz);
+      soeldner.eyes(r, cam, man, e, y + lift, time, rx, rz);
+    }
     if (man && !down && e.veil > 0.01 && e.state !== S_DYING) {
       // im Dunkel glimmen nur seine Augen – und heller, sooft er blinzelt
       const p = Math.max(0, Math.sin(time * 2.3 + e.seed * 3));

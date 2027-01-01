@@ -16,8 +16,8 @@ Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab
 
 Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
 Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
-geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur drei
-Einträgen: `SPIEL STARTEN`, `DIE BRUT` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur vier
+Einträgen: `SPIEL STARTEN`, `DEATHMATCH`, `DIE BRUT` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
 Gamepad oder ein Klick führen aus).
 
 `SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
@@ -25,6 +25,8 @@ Gamepad oder ein Klick führen aus).
 welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
 bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `KAMPF` beginnt die Partie, `Esc`, `Q`, `B` oder `ZURÜCK` führt
 zurück zur Startseite.
+
+`DEATHMATCH` führt zur Aufstellung für einen Kampf gegen Bots (mehr unter [Deathmatch](#deathmatch)).
 
 `DIE BRUT` führt in einen schwarzen Raum ohne Ende. Dort steht auf blankem Obsidian einer der Gegner, daneben eine Tafel mit seinem
 Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der-brut)).
@@ -92,6 +94,32 @@ daran, das Gerät quer zu halten. Wird eine Tastatur, Maus oder ein Gamepad
 benutzt, verschwindet die Steuerung bis zur nächsten Berührung. Zum Testen am
 Desktop: `?touch` zeigt sie von Anfang an (bis zum ersten Klick oder Tastendruck),
 `?touch=0` lässt sie auch auf dem Handy weg, bis man den Bildschirm berührt.
+
+### Deathmatch
+
+Jeder gegen jeden, gegen einen bis sieben Bots, nur mit den [klassischen Waffen](#die-klassischen-waffen) – gleich, was in den Einstellungen steht. Auf der
+Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `←` `→` ändert die Zeile. Was man wählt, merkt sich der Browser.
+
+| Zeile | Auswahl |
+| --- | --- |
+| `ARENA` | die sieben einzelnen Arenen, alle von Anfang an offen (die Level Abstieg und Zwingburg nicht: Sie führen von Station zu Station) |
+| `GEGNER` | 1 bis 7 |
+| `KÖNNEN` | `KANONENFUTTER`, `SÖLDNER`, `VETERAN`, `HENKER` |
+| `ENDE` | `NACH KILLS` oder `NACH ZEIT` |
+| `BIS` | 5, 10, 15, 20, 30, 50 oder 100 Kills, oder 3, 5, 10, 15, 20 oder 30 Minuten |
+
+- **Beute:** Jeder beginnt mit Pistole und Machete. Waffen, Munition und Herzen liegen an festen Plätzen und kommen dort wieder, die schweren seltener. Wer fällt, lässt seine
+  Waffe liegen und steht nach rund drei Sekunden anderswo wieder auf, kurz geschützt.
+- **Gleiche Regeln für alle:** Ein Söldner hält so viel aus wie man selbst, läuft gleich schnell (auf der Flucht ein wenig schneller) und trägt dieselben Waffen. Auch die Stufe ändert
+  daran nichts, sie ändert nur, wie gut er zielt, ausweicht, Beute holt und sich versteckt.
+- **Sie schummeln nicht:** Ein Bot verfolgt nur, wen er sieht – im Blickfeld und ohne Wand dazwischen – oder hört. Verliert er einen aus den Augen, läuft er
+  dorthin, wo er ihn zuletzt gesehen hat, sucht dann die Winkel ab, in die man gelaufen sein könnte, und gibt nach einer Weile auf.
+- **Sie haben Angst:** Jeder Treffer jagt ihnen welche ein, und je weniger Leben sie noch haben, desto weniger legt sie sich. Wird sie zu groß, rennt er außer Sicht, sucht sich einen
+  Winkel, den keiner einsieht, lädt dort nach, holt sich ein Herz und wagt sich erst dann wieder heraus. Schwer verwundet zieht er eine Blutspur hinter sich her: Man kann
+  ihm folgen. Die sieben sind verschieden schreckhaft.
+- **Das Radar** zeigt nur, wen man gerade sieht oder wer eben geschossen hat.
+- **Zählung:** Ein Kill ist ein Punkt. Wer jemanden in die Glut oder in den Abgrund treibt, bekommt ihn gutgeschrieben; wer von selbst hineinfällt, verliert einen. Wellen, Fürsten,
+  Segen, Rausch und die Stürme der Arenen gibt es hier nicht, und Bestwerte bleiben, wie sie sind.
 
 ### Der Raum der Brut
 
@@ -1813,6 +1841,7 @@ src/
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
     ambience.ts    der Klang der Arena: Wasser, Wind, Glut, Nebel
     settings.ts    Einstellungen: Regler und Schalter; vollbild.ts: Vollbild, sobald der Browser es erlaubt
+    duell.ts       die Aufstellung fürs Deathmatch (menus/duell.ts: die Seite davor und die Tafel danach)
     strecke.ts     wie viele man von jeder Art erlegt hat (steht im Raum der Brut)
     progress.ts    Bestwerte und freigeschaltete Arenen; lore.ts: welche Ersthinweise schon kamen; arrival.ts: die Ankunft
     store.ts       was der Browser sich merkt (localStorage)
@@ -1824,6 +1853,7 @@ src/
   hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), brut.ts (die Tafel im Raum der Brut), einstellungen.ts (ihre vier Seiten),
                    knoepfe.ts (Knöpfe auf den Schaltflächen, der gezeichnete Controller), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
                    Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
+                   duell.ts (Deathmatch: Aufstellung, Anzeige im Kampf, Tafeln);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), arsenal.ts (die klassischen Waffen und ihre Anzeige), hand.ts (Wiegen, Licht und Feuer der Waffe),
@@ -1862,7 +1892,7 @@ src/
                    marodeur.ts (zwei Röcke; Muskete, Gabel, Ladestock, Flasche), flaschenteufel.ts (drei Kopfbedeckungen),
                    gerippe.ts (offener Brustkorb aus einzelnen Rippen, Schädel mit Gebiss, Maschinengewehr mit Gurt; zerfällt in Stücke),
                    fuerst.ts (die sieben Fürsten: ein Leib, sieben Gestalten, jede Bewegung siebenmal; samt Flüchen), tuch.ts (Tücher, die der Leib ausbeult: Klageweib, Alb und Schemen),
-                   rippenmaul.ts;
+                   rippenmaul.ts, soeldner.ts (der Kämpfer im Deathmatch; seine elf Waffen in soeldner-waffen.ts);
                    vorlage.ts: die Vorlage für neue Figuren (nicht im Spiel)
     deko/          die Kulisse in der Feinheit der Gegner: was einen Körper hat, wächst oder verwest – für alle Karten
                    (kloster.ts, krypta.ts, beinhaus.ts, hoelle.ts, klamm.ts); index.ts sucht der
@@ -1889,6 +1919,8 @@ src/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter, Türen, freier Himmel,
                    Finsternis und Nebel, Kulisse (Requisiten, Lichterketten)
+    match/         Deathmatch: match.ts (Ablauf, Zählung, Wiederkehr), rivale.ts (wie ein Bot sieht, hört, kämpft, sucht, flieht und lauert), waffen.ts und geschosse.ts (womit),
+                   plaetze.ts (wo Beute liegt und wer wo aufsteht), data.ts (alle Zahlen, auch die der vier Stufen), kaempfer.ts (was Spieler und Bot gemeinsam haben)
     bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
@@ -2367,6 +2399,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   geladen. `&wuchs=4` hält [das Relikt](#das-relikt) auf dieser Stufe (1 bis 4), auch ohne Bot
 - `?waffen=klassisch` – für diesen Besuch die [klassischen Waffen](#die-klassischen-waffen), `?waffen=relikt` das Relikt; `?arsenal=alle` hängt
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
+- `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
+  oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
@@ -2375,6 +2409,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   eine im Schrei, eine im Sturz, eine benommen; `?zoo=ghul`, `?zoo=koloss`, `?zoo=speier`, `?zoo=blaehling`, `?zoo=irrlicht`, `?zoo=haescher`, `?zoo=wicht`, `?zoo=feuerteufel`, `?zoo=blutschwinge`, `?zoo=wiedergaenger`, `?zoo=schinder`, `?zoo=gloeckner`, `?zoo=klageweib`, `?zoo=basilisk`, `?zoo=alb`, `?zoo=schemen`, `?zoo=unke`, `?zoo=marodeur`, `?zoo=flaschenteufel`, `?zoo=gerippe`, `?zoo=rippenmaul`: einer davon in allen
   Bewegungen; `?zoo=fuerst`: ebenso der Fürst, alle paar Sekunden ein anderer der sieben; `?zoo=lord`: zum Zoo dazu der Fürst,
   `?zoo=male`: jedes mit einem Mal, `?zoo=glut`: Glutsäulen in vier Stadien,
+  `?zoo=soeldner`: der Kämpfer aus dem Deathmatch in allen Bewegungen und mit jeder Waffe,
   `?zoo=brocken`: Glutbrocken der Hölle in vier Stadien samt zwei Brandherden (ohne Monster),
   `?zoo=leer`: nur die Arena)
 - `&at=16,27,-90` – stellt den Spieler an diese Stelle (x, z, Blickrichtung in

@@ -320,19 +320,23 @@ export function drawArsenalPanel(f: Frame): void {
   const col = a.color;
   const od = g.overdrive > 0;
 
-  // ---- Rausch: So viel zählen gerade die Punkte
+  // ---- Rausch: So viel zählen gerade die Punkte (im Deathmatch zählen nur Kills: Da steht hier, wie lange der Overdrive noch hält)
   const y = H - 12;
   const pulse = od ? 0.6 + 0.4 * Math.sin(ui.clock * 14) : 1;
   const c: RGB = [now.col[0] * pulse, now.col[1] * pulse, now.col[2] * pulse];
   const x0 = x1 - BALKEN;
-  hud.fill(x0 - 1, y - 1, BALKEN + 2, 5, INK);
-  hud.fill(x0, y, BALKEN, 3, TROUGH);
-  const full = Math.round(BALKEN * g.heat);
-  if (full > 0) hud.fill(x0, y, full, 3, c, 0.12 + g.heat * 0.14);
-  for (const s of STAGES) if (s.at > 0) hud.fill(x0 + Math.round(BALKEN * s.at), y, 1, 3, g.heat >= s.at ? INK : OFF);
-  const up = g.notes.levelT > 0 ? LEVEL_TIME - g.notes.levelT : -1;
-  const fades = g.fading > 0 && Math.floor(ui.clock * 10) & 1;
-  hud.text('X' + g.level, x0 - 4, y - 2, 1, fades ? OFF : up >= 0 && up < 0.25 ? WHITE : now.col, 1, 0.4);
+  if (!g.match || od) {
+    hud.fill(x0 - 1, y - 1, BALKEN + 2, 5, INK);
+    hud.fill(x0, y, BALKEN, 3, TROUGH);
+    const full = Math.round(BALKEN * (g.match ? Math.min(1, g.overdrive / 8) : g.heat));
+    if (full > 0) hud.fill(x0, y, full, 3, c, 0.12 + g.heat * 0.14);
+  }
+  if (!g.match) {
+    for (const s of STAGES) if (s.at > 0) hud.fill(x0 + Math.round(BALKEN * s.at), y, 1, 3, g.heat >= s.at ? INK : OFF);
+    const up = g.notes.levelT > 0 ? LEVEL_TIME - g.notes.levelT : -1;
+    const fades = g.fading > 0 && Math.floor(ui.clock * 10) & 1;
+    hud.text('X' + g.level, x0 - 4, y - 2, 1, fades ? OFF : up >= 0 && up < 0.25 ? WHITE : now.col, 1, 0.4);
+  }
 
   // ---- Magazin und Vorrat: groß, was drinsteckt, daneben, was noch in den Taschen ist
   const { ammo, size, loading } = a;

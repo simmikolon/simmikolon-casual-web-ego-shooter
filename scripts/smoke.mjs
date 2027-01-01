@@ -103,6 +103,10 @@ CASES.push({ name: 'arsenal-rabenstein', kind: 'render', frames: 90, url: '?aren
 CASES.push({ name: 'arsenal-sonnengrab', kind: 'render', frames: 90, url: '?arena=sonnengrab&waffen=klassisch&bot&t=14&welle=6&arsenal=gravitation&sog' });
 // ... und im Level: Was der Altar einer Station hergibt, muss an der nächsten noch da sein
 CASES.push({ name: 'arsenal-sim-abstieg', kind: 'sim', url: '?arena=abstieg&waffen=klassisch&sim=1&simmax=360' });
+// Deathmatch: vorgespult in den Kampf mit den Bots, in zwei Arenen und auf zwei Stufen; dazu die Kämpfer von nahem
+CASES.push({ name: 'deathmatch-krypta', kind: 'render', frames: 90, url: '?deathmatch&arena=krypta&gegner=7&koennen=veteran&kills=100&bot&t=40' });
+CASES.push({ name: 'deathmatch-rabenstein', kind: 'render', frames: 90, url: '?deathmatch&arena=rabenstein&gegner=3&koennen=futter&minuten=10&bot&t=40' });
+CASES.push({ name: 'zoo-soeldner', kind: 'render', frames: 30, url: '?arena=gruft&zoo=soeldner' });
 
 const SEED = 0x5eed;
 

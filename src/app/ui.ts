@@ -36,7 +36,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
     padNow: input.padNow,
     won: app.won,
     onward: app.won && app.sel === app.shown + 1,
-    overT: app.won ? app.wonT : app.game.deadT,
+    overT: app.game.match ? app.overT : app.won ? app.wonT : app.game.deadT,
     arenas: ARENAS.length,
     sel: app.sel,
     selName: app.def.name,
@@ -74,6 +74,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
         }
       : null,
     trial: app.trial ? { name: app.trial.kin.name, kills: app.trial.kills } : null,
+    duell: { arena: app.duell.def.name, wahl: app.duell.wahl, sel: app.duell.sel, nachSel: app.duell.nachSel },
     pauseSel: app.pauseSel,
     deadSel: app.deadSel,
   };

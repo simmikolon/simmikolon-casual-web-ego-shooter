@@ -637,6 +637,10 @@ Jeder davon hat schon einmal Zeit gekostet:
   auffiel. Mittlere Helligkeit beider Fassungen ausrechnen (ohne Kontur und Leuchtendes) und die Grundhelligkeit der Fläche so weit anheben, bis sie gleich sind.
 - **Kugeln haben auch eine Seite.** Die Ringe am Rand des Auges lagen von vorn richtig und füllten von schräg die ganze dunkle Höhle. Was nach dem Abstand in x und y gezeichnet
   ist, auch in Richtung 0 und 2 einer Bewegung mit acht Richtungen ansehen.
+- **Ein Strahl, der den Spieler trifft, endet vor seinem Auge.** Der Laser des Söldners ging bis in die Kamera: Auf dem letzten Schritt füllte er für ein Bild den halben Schirm mit Weiß. Auf Standbildern fällt
+  das kaum je auf, im Film sofort. Darum hört das sichtbare Ende einen Schritt früher auf (`VORM_AUGE` in `match/waffen.ts`). Dasselbe gilt für Blitze am Ort des Spielers.
+- **Viele von derselben Art, jeder in seiner Farbe:** nicht je Farbe eine Gestalt zeichnen. Was die Farbe trägt, steht in der Schlüsselfarbe im Bild, und der Shader setzt sie ein (negativer Farbton, `colorOf` in
+  `draw/soeldner.ts`). Der siebte Söldner kostet so kein Bild mehr als der erste.
 
 ## 9 Fertig?
 

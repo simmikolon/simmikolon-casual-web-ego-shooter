@@ -724,6 +724,13 @@ void main(){
   if (alpha < 0.999 && hash(floor(vUV)) > alpha) discard;
   float glow = max(t.a < 0.75 ? 1.0 : 0.0, vFx.z);
   vec3 light = vLight;
+  // negativer Ton: kein Anstrich, sondern die Farbe, die der Figur gehört. Sie ersetzt den Schlüssel in der Zeichnung (reines Magenta:
+  // art/soeldner.ts), und nur ihn; was dort am hellsten ist, läuft ins Weiße
+  vec3 tint = vTint;
+  if (vTint.r < 0.0) {
+    tint = vec3(1.0);
+    if (t.r > 0.04 && abs(t.r - t.b) < 0.02 && t.g < t.r * 0.12) t.rgb = mix(t.r * -vTint, vec3(t.r), 0.45 * smoothstep(0.72, 1.0, t.r));
+  }
   if (lamp > 0.5 && uNumSpots > 0) {
     float det = px.x * py.y - px.y * py.x;
     vec3 p = vWorld;
@@ -734,7 +741,7 @@ void main(){
     // wo sie voll hintrifft, bleichen die Farben aus: ein weißer Schein
     t.rgb = mix(t.rgb, vec3(max(t.r, max(t.g, t.b))), 0.32 * smoothstep(0.35, 1.5, max(s.r, max(s.g, s.b))));
   }
-  vec3 c = t.rgb * vTint * mix(light, vec3(1.0), glow);
+  vec3 c = t.rgb * tint * mix(light, vec3(1.0), glow);
   if (vFx.w != 0.0) {
     float k = edge() * vFx.w * (1.0 - glow);
     c = k > 0.0 ? mix(c, uRim * (0.55 + 0.45 * max(c.r, max(c.g, c.b))), k) : c * (1.0 + 0.8 * k);

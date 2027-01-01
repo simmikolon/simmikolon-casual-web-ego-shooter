@@ -9,7 +9,7 @@ import { params } from '../params';
 import { testBrood, testCore, testStation, testWave } from './switches';
 
 /** Wer im Zoo was vorführt */
-const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler'; back: MoveName[]; front: MoveName[] }> = {
+const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'bloater' | 'skull' | 'leaper' | 'imp' | 'pyro' | 'bat' | 'revenant' | 'flayer' | 'ringer' | 'banshee' | 'basilisk' | 'alb' | 'wraith' | 'toad' | 'lord' | 'marauder' | 'familiar' | 'rattler' | 'duelist'; back: MoveName[]; front: MoveName[] }> = {
   ghul: { type: 'grunt', back: ['wache', 'gehen', 'rennen'], front: ['hoch', 'quer', 'treffer', 'todR', 'todK', 'todS', 'todM', 'todX'] },
   koloss: { type: 'brute', back: ['wache', 'gehen', 'rennen', 'treffer'], front: ['hoch', 'quer', 'todR', 'todK', 'todM', 'todX'] },
   rippenmaul: { type: 'maw', back: ['wache', 'gehen', 'rennen', 'seit'], front: ['feuer', 'wuergen', 'hoch', 'quer', 'todK', 'todM', 'todX'] },
@@ -31,6 +31,7 @@ const STAGE: Record<string, { type: 'grunt' | 'brute' | 'maw' | 'spitter' | 'blo
   marodeur: { type: 'marauder', back: ['wache', 'gehen', 'rennen', 'seit', 'flucht', 'ruf', 'treffer'], front: ['feuer', 'hoch', 'quer', 'todR', 'todK', 'todD', 'todM', 'todX', 'hut'] },
   flaschenteufel: { type: 'familiar', back: ['wache', 'bereit', 'gehen', 'rennen', 'treffer'], front: ['sturz', 'hoch', 'todR', 'todK', 'todD', 'todX'] },
   gerippe: { type: 'rattler', back: ['wache', 'gehen', 'rennen', 'seit', 'wirbel', 'rolle', 'treffer', 'taumel'], front: ['feuer', 'todR', 'todK', 'todD', 'todS', 'todM', 'todX', 'hut'] },
+  soeldner: { type: 'duelist', back: ['wache', 'ruf', 'gehen', 'rennen', 'seit', 'vor', 'laden', 'rolle', 'treffer', 'taumel'], front: ['feuer', 'todR', 'todK', 'todD', 'todS', 'todM', 'todX', 'hut'] },
   unke: { type: 'toad', back: ['wache', 'bereit', 'gehen', 'rennen', 'seit', 'taumel', 'treffer'], front: ['hoch', 'quer', 'maehen', 'toben', 'todM', 'todK', 'todR', 'todS', 'todD', 'todX'] },
 };
 
@@ -51,7 +52,7 @@ export function fillZoo(g: Game): void {
     // ?zoo=schwarm: sechs Blutschwingen – drei im Kreisen, eine im Schrei, eine im Sturz, eine benommen
     for (let i = 0; i < 6; i++) g.brood.spawn('bat', s.x - 3.5 + i * 1.4, s.z - 4.4);
   } else if (params.get('zoo')! in STAGE) {
-    // ?zoo=ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen, unke, fuerst, marodeur, flaschenteufel, gerippe: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
+    // ?zoo=ghul, koloss, rippenmaul, speier, blaehling, irrlicht, haescher, wicht, feuerteufel, blutschwinge, wiedergaenger, schinder, gloeckner, klageweib, basilisk, alb, schemen, unke, fuerst, marodeur, flaschenteufel, gerippe, soeldner: einer von ihnen führt alles vor, was er kann – hinten Wache und Gang, vorn Schlag oder Feuer, Treffer und seine Tode
     const { type, back, front } = STAGE[params.get('zoo')!];
     // (Rippenmaul, Koloss, Speier, Blähling und Häscher brauchen mehr Platz: Hörner und lange Arme, der Stein, die Flügel, der Bauch, vier Beine, und am meisten der Schinder mit seinem Haken und der Glöckner, wenn sein Dach zerbricht, und das Klageweib mit seinem Haar, und der Basilisk, wenn er lang ausgestreckt gleitet, und der Alb mit seinem Mantel, und der Schemen, wenn seine Handschuhe davonfliegen, und die Unke, breit wie sie ist; Irrlicht und Wicht sind klein und stehen näher)
     const wide = (type === 'skull' || type === 'imp' ? 5.4 : type === 'maw' ? 6.9 : type === 'brute' || type === 'spitter' || type === 'bloater' || type === 'leaper' ? 7.4 : type === 'flayer' || type === 'ringer' || type === 'banshee' ? 7.8 : type === 'lord' ? 15 : type === 'basilisk' || type === 'alb' || type === 'wraith' || type === 'toad' ? 8.6 : 6.5) / (front.length - 1);

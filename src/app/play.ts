@@ -33,6 +33,7 @@ export function play(app: App, dt: number, want: Intent): void {
     step = Math.max(dt - dash.stop, dt * STALL);
     dash.stop = Math.max(0, dash.stop - dt);
   }
+  if (app.game.match) step *= app.game.match.lauf;
   app.game.update(step, app.bot ? app.pilot.controls(app.game, dt) : humanControls(app, dt));
   // das Gamepad meldet Treffer, Rammstöße und Entladungen in der Hand
   if (app.game.discharge.count > disWas || dash.booms > boomsWas) input.rumble(1, 0.6, 260);
@@ -43,6 +44,21 @@ export function play(app: App, dt: number, want: Intent): void {
     // (im Raum der Brut zählt nichts: keine Wellen, keine Bestwerte, kein Ende)
     app.trial.update(step);
     audio.intensity = app.game.rules.drive;
+    return;
+  }
+  const { match } = app.game;
+  if (match) {
+    // (im Deathmatch ebenso: keine Wellen, keine Segen – und wer fällt, steht wieder auf, mit sauberem Visier)
+    audio.intensity = match.hitze;
+    if (match.frisch) app.helm.reset();
+    match.frisch = false;
+    if (match.fertig) {
+      app.game.notes.hush();
+      app.mode = 'dead';
+      app.overT = 0;
+      audio.playing = false;
+      audio.intensity = 0;
+    }
     return;
   }
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe

@@ -6,6 +6,7 @@ import { DIFFICULTIES } from '../game/difficulty';
 import type { Controls } from '../game/entities';
 import { DEAD_GO, deadHit, PAUSE_QUIT, pauseHit, settingsButtonHit } from '../hud';
 import { BROOD_FIGHT, broodHit } from '../hud/brut';
+import { DUELL_GO, duellHit, NACH_AGAIN, nachHit } from '../hud/duell';
 import { arenaHit } from '../hud/titel';
 import type { App } from './app';
 import { retryFullscreen, toggleFullscreen } from './vollbild';
@@ -26,6 +27,8 @@ export function listen(app: App): void {
   input.keepCursor = (x, y) => {
     if (app.gate) return true;
     if (app.mode === 'settings' || settingsButtonHit(r.W, r.H, x, y, app.mode) || (app.mode === 'paused' && pauseHit(r.W, r.H, x, y) === PAUSE_QUIT)) return true;
+    if (app.mode === 'title' && app.page === 'duell') return duellHit(r.W, r.H, x, y).row !== DUELL_GO;
+    if (app.mode === 'dead' && app.game.match) return nachHit(r.W, r.H, x, y) > NACH_AGAIN;
     if (app.mode === 'title') return !(app.page === 'arenen' && app.canStart && arenaHit(r.W, r.H, x, y, ARENAS.length).go);
     if (app.mode === 'brut') return broodHit(r.W, r.H, x, y).row !== BROOD_FIGHT;
     if (app.mode === 'dead') return !app.canStart || deadHit(r.W, r.H, x, y).row > DEAD_GO;

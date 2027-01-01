@@ -124,7 +124,7 @@ export class Mercy {
   /** Kann er überhaupt (noch) taumeln? */
   private able(e: Enemy): boolean {
     const g = this.g;
-    if (e.def.minor || e.type === 'lord' || e.type === 'thief' || e.reeled || e.powder > 0) return false;
+    if (e.def.minor || e.type === 'lord' || e.type === 'thief' || e.type === 'duelist' || e.reeled || e.powder > 0) return false;
     if (e.state === S_DYING || e.state === S_SPAWN || e.state === S_DOWN || e.state === S_FADE) return false;
     // (unter Morsch zerfällt ohnehin alles beim ersten Treffer)
     if (g.dead || g.mutator === 'brittle' || Math.hypot(e.x - g.x, e.z - g.z) > FAR) return false;

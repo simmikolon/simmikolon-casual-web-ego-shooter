@@ -40,7 +40,7 @@ export class Rules {
   /** Was der Spieler trägt */
   readonly relic: Relic;
   /** ... oder die klassischen Waffen, mit Magazin und Munition (null: Er trägt das Relikt) */
-  readonly arsenal: Arsenal | null;
+  arsenal: Arsenal | null;
   /** Seelenschale: Kills füllen sie, voll bringt sie einen Segen */
   readonly souls: Souls;
   /** Das Tor hinaus: es öffnet sich, wenn die Arena bezwungen ist */
@@ -360,6 +360,11 @@ export class Rules {
   }
 
   /** Jedes Bild, gleich ob gerade eine Welle läuft */
+  /** Er fängt noch einmal von vorn an: mit Pistole und Machete (Deathmatch) */
+  ruestet(): void {
+    if (this.arsenal) this.arsenal = new Arsenal(this.g, this.arsenal);
+  }
+
   update(dt: number): void {
     this.relic.settle(dt);
     this.arsenal?.settle(dt);
