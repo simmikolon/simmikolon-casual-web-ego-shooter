@@ -92,7 +92,8 @@ export class Stations {
 
   /** Die letzte Welle vor dieser Station */
   private before(n: number): number {
-    let sum = 0;
+    // (im Turm zählen die Wellen der Etagen darunter mit)
+    let sum = this.g.arena.def.turm?.vor ?? 0;
     for (let i = 0; i < n; i++) sum += this.list[i].waves;
     return sum;
   }
@@ -115,9 +116,9 @@ export class Stations {
   /** Wohin es weitergeht: auf dem Radar und für den Autopiloten (null: hier ist noch zu tun) */
   get way(): { x: number; z: number } | null {
     if (!this.open) return null;
-    const gt = this.forth[this.at]!;
+    const gt = this.forth[this.at];
     // (wer durch das Gitter ist, geht auf den nächsten Ort zu)
-    return this.room(this.g.x, this.g.z) === this.at ? gt : this.list[this.at + 1].start;
+    return !gt ? null : this.room(this.g.x, this.g.z) === this.at ? gt : this.list[this.at + 1].start;
   }
 
   /** ... und der Autopilot geht gleich bis dorthin, wo hinter ihm das Gitter fällt */
@@ -160,6 +161,11 @@ export class Stations {
     g.gewitter.init();
     g.sog.init();
     g.rifts.list.length = 0;
+    // (im Aufzug kommt keine Welle: gleich geht die Tür auf – oder es geht nach oben)
+    if (!this.now.waves) {
+      this.done = true;
+      this.openIn = OPEN_AFTER;
+    }
   }
 
   /** Eine Welle beginnt. Gehört sie zu einer anderen Station (nur zum Testen: ?welle=5), steht man gleich dort. */
@@ -199,7 +205,7 @@ export class Stations {
   update(dt: number): void {
     const { g } = this;
     if (this.k < 1) this.k = Math.min(1, this.k + dt / MOOD_TIME);
-    if (!this.done || g.dead) return;
+    if (!this.done || g.dead || !this.forth[this.at]) return;
     if (!this.open) {
       // (wer noch einen Segen wählt, soll sehen, wie es aufgeht)
       if (g.choiceT > 0 || g.choice || (this.openIn -= dt) > 0) return;
@@ -235,6 +241,7 @@ export class Stations {
     this.settle();
     g.rules.carry();
     g.director.restT = CALM;
+    if (g.turm?.ankunft(n)) return;
     const { name, tip } = this.now;
     g.notes.stage(name, 3.6, { over: 'STATION ' + (n + 1) + ' OF ' + this.list.length, sub: tip ?? (this.now.waves === 1 ? 'ONE WAVE' : this.now.waves + ' WAVES'), subCol: WHITE });
   }

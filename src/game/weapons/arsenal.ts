@@ -110,6 +110,12 @@ export interface Besitz {
   id: WaffenId;
   haende: Hand[];
 }
+/** ... und alles zusammen, mit Magazinen und Vorrat */
+export interface Tasche {
+  waffen: { id: WaffenId; ammo: number[] }[];
+  vorrat: Record<Kaliber, number>;
+  id: WaffenId;
+}
 /** Woran er gerade ist: −1 = nichts, sonst 0..1 */
 export interface Laden {
   t: number;
@@ -847,6 +853,21 @@ export class Arsenal {
   }
 
   /** Aufgehoben */
+  /** Was er trägt, zum Mitnehmen in die nächste Etage des Turms ... */
+  get tasche(): Tasche {
+    return { waffen: [...this.besitz.values()].map((b) => ({ id: b.id, ammo: b.haende.map((h) => h.ammo) })), vorrat: { ...this.vorrat }, id: this.id };
+  }
+  /** ... und dort wieder angelegt */
+  pack({ waffen, vorrat, id }: Tasche): void {
+    for (const w of waffen) {
+      if (!this.besitz.has(w.id)) this.nimm(w.id);
+      if (this.besitz.get(w.id)!.haende.length < w.ammo.length) this.nimm(w.id);
+    }
+    for (const w of waffen) this.besitz.get(w.id)!.haende.forEach((h, i) => (h.ammo = w.ammo[i] ?? h.ammo));
+    Object.assign(this.vorrat, vorrat);
+    this.id = id;
+  }
+
   take(p: Pickup): void {
     if (p.waffe) this.nimm(p.waffe, false);
     else if (p.cal) this.munition(p.cal, p.zahl ?? KALIBER[p.cal].box);
@@ -892,7 +913,7 @@ export class Arsenal {
     const al = this.g.altar;
     this.kaliber.forEach((k, i) => this.lege({ cal: k, zahl: KALIBER[k].altar }, al.x + 0.3 + i * 0.4, al.z, true));
     const id = this.gift(this.g.wave);
-    if (!id) return { text: this.kaliber.length ? 'THE ALTAR FILLS YOUR POCKETS' : 'CATCH YOUR BREATH', col: [0.95, 0.85, 0.6] };
+    if (!id) return { text: this.kaliber.length ? (this.g.turm ? 'THE ARMORY CASE REFILLS YOU' : 'THE ALTAR FILLS YOUR POCKETS') : 'CATCH YOUR BREATH', col: [0.95, 0.85, 0.6] };
     return { text: this.ansage(id), col: WAFFEN[id].col };
   }
 
@@ -903,6 +924,8 @@ export class Arsenal {
 
   /** Nach so vielen Wellen (GABEN): Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */
   gift(welle: number): WaffenId | null {
+    // (im Turm liegen sie herum)
+    if (this.g.turm) return null;
     const gabe = GABEN[this.given];
     if (!gabe || gabe.welle > welle) return null;
     this.given++;

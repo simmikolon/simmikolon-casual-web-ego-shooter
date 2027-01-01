@@ -8,6 +8,7 @@ import type { Renderer, RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import * as arena from './arena';
 import { drawDuell } from './duell';
+import { drawTurm } from './turm';
 import { badge } from './knoepfe';
 import { drawLegal } from './pforte';
 import { ASH, barb, BONE, DULL_INK, ease, ember, GLOW, grave, HOT, HOT_INK, plate, pointers, row, STEEL_INK, tally, ticks, word } from './eisen';
@@ -16,7 +17,7 @@ import { drawWord } from './lettering';
 import { drawIntro, drawLogo, drawSpill } from './logo';
 
 /** Die Seiten des Titels */
-export type Page = 'start' | 'arenen' | 'duell';
+export type Page = 'start' | 'arenen' | 'duell' | 'turm';
 
 // ---------------------------------------------------------------- Startseite
 
@@ -24,15 +25,16 @@ export type Page = 'start' | 'arenen' | 'duell';
 const LOGO_Y = 14;
 /** Einträge der Startseite */
 export const START_PLAY = 0,
-  START_DUELL = 1,
-  START_BROOD = 2,
-  START_SETTINGS = 3,
-  START_ITEMS = 4;
-const START_NAMES = ['START GAME', 'DEATHMATCH', 'THE HORDE', 'SETTINGS'] as const;
-/** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu vier passen dorthin */
+  START_TURM = 1,
+  START_DUELL = 2,
+  START_BROOD = 3,
+  START_SETTINGS = 4,
+  START_ITEMS = 5;
+const START_NAMES = ['START GAME', 'THE TOWER', 'DEATHMATCH', 'THE HORDE', 'SETTINGS'] as const;
+/** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu fünf passen dorthin */
 const BAR_W = 184,
-  BAR_H = 19,
-  BAR_GAP = 5,
+  BAR_H = 17,
+  BAR_GAP = 2,
   BAR_MID = 156;
 const BAR_Y = Math.round(BAR_MID - (START_ITEMS * (BAR_H + BAR_GAP) - BAR_GAP) / 2);
 /** Kniffe: Oberkante der ersten Zeile, so viele Zeichen gehen in eine, so lange steht einer da (s) */
@@ -68,7 +70,7 @@ function drawStart(r: Renderer, ui: Ui): void {
     // sie schießen von beiden Seiten herein
     const x = x0 + Math.round((i & 1 ? 1 : -1) * (1 - ease((t - 0.08 * i) / 0.26)) * (cx + BAR_W / 2));
     row(r, x, y, BAR_W, BAR_H, on, ui.clock);
-    word(hud, START_NAMES[i], x + BAR_W / 2, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0, true);
+    word(hud, START_NAMES[i], x + BAR_W / 2, y + 2, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0, true);
   }
   if (t < 0.3) return;
   drawSpill(r);
@@ -209,6 +211,7 @@ export function drawTitle(r: Renderer, ui: Ui): void {
   dim(r);
   if (ui.page === 'start') drawStart(r, ui);
   else if (ui.page === 'duell') drawDuell(r, ui);
+  else if (ui.page === 'turm') drawTurm(r, ui);
   else {
     if (!ui.selOpen) dim(r);
     drawArenas(r, ui);

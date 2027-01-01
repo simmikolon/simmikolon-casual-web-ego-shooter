@@ -3,6 +3,7 @@ import type { Himmelsname } from '../art/himmel';
 import type { RGB, Theme } from '../gfx/renderer';
 import type { Arena, CellType, Tex } from './arena';
 import type { Emit } from './formen';
+import type { Lichtart, TurmDef } from './turm/plan';
 
 export interface LightDef {
   x: number;
@@ -20,9 +21,9 @@ export interface LightDef {
   wall?: [number, number];
   phase: number;
   /**
-   * Statt des gewöhnlichen Flackerns: 'steady' = brennt ruhig.
+   * Statt des gewöhnlichen Flackerns: 'steady' = brennt ruhig; die übrigen: Leuchten im Turm (turm/plan.ts).
    */
-  mode?: 'steady';
+  mode?: 'steady' | Lichtart;
   /** brennt, so weit weg man auch steht (sonst nur bis ArenaDef.lightReach) – nur für Wahrzeichen: jedes solche Licht kostet immer */
   far?: boolean;
 }
@@ -201,6 +202,8 @@ export interface ArenaDef {
   waves?: number;
   /** Die Arena ist ein Level: diese Orte liegen hintereinander, zwischen ihnen Fallgitter (mechanics/stationen.ts). `waves`, `start` und `altar` sind dann die Summe und der erste davon */
   stations?: StationDef[];
+  /** Die Arena ist eine Etage des Turms (turm/turm.ts): ihre erste und letzte Station sind die Aufzüge */
+  turm?: TurmDef;
   /** Zeilen von Nord nach Süd. Legende siehe CELLS (und `cells`). */
   map: string[];
   /**

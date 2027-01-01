@@ -98,7 +98,7 @@ export const boonFrom = (g: Game): [string, RGB][] =>
   g.choiceWhy === 'altar'
     ? [['THE SOUL CHALICE IS FULL', SOUL]]
     : g.choiceWhy === 'pact'
-      ? [['THE PACT IS FULFILLED', YELLOW]]
+      ? [g.turm ? ['ON THE WAY UP', [0.5, 0.85, 1]] : ['THE PACT IS FULFILLED', YELLOW]]
       : [
           [g.lord.name, g.lord.col],
           ['HAS FALLEN', LAV],
@@ -118,7 +118,7 @@ export function gauge({ r, g, ui }: Frame): number {
   hud.fill(19, 38, 42, 2, [0.14, 0.09, 0.22]);
   const sw = Math.round(42 * k);
   if (sw > 0) hud.fill(19, 38, sw, 2, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.8 : 0.3);
-  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text('BOON AT THE ALTAR', 66, 35, 1, SOUL, 0, 0.6);
+  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text(g.turm ? 'BOON AT THE ARMORY CASE' : 'BOON AT THE ALTAR', 66, 35, 1, SOUL, 0, 0.6);
   return 47;
 }
 
@@ -126,6 +126,7 @@ export function gauge({ r, g, ui }: Frame): number {
 export const where = (g: Game): string => {
   if (!g.wave && g.director.lead) return 'BRACE YOURSELF';
   const S = g.stations;
+  if (g.turm) return g.turm.ort;
   // (hat der Ort nur eine, braucht es keine Zahl)
   if (S) return 'STATION ' + (S.at + 1) + '/' + S.list.length + (S.now.waves > 1 ? ' - WAVE ' + Math.max(1, S.wave) + '/' + S.now.waves : '');
   return 'WAVE ' + g.wave + '/' + g.rules.waves;
@@ -151,8 +152,8 @@ export function status(f: Frame, y: number): boolean {
     inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (g.stations?.done) {
     // die Station ist überstanden: weiter geht es, wenn der Spieler es will
-    const next = g.stations.list[g.stations.at + 1].name;
-    if (g.stations.open) inked(hud, ['THE GATE IS OPEN', 'NEXT: ' + next][Math.floor(ui.clock / 2) % 2], cx, y, 1, GOLD, 0.5, 0.4);
+    const next = g.stations.list[g.stations.at + 1]?.name ?? '';
+    if (g.stations.open) inked(hud, [g.turm ? g.turm.auf : 'THE GATE IS OPEN', 'NEXT: ' + next][Math.floor(ui.clock / 2) % 2], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (D.resting && g.wave > 0) {
     if (R.callT > 0 && D.restT > CALL_LEAD) {
       const w = 60,
@@ -165,7 +166,7 @@ export function status(f: Frame, y: number): boolean {
     // Pause: wann es weitergeht – und wie man nicht so lange wartet
     const soon = D.restT <= 5;
     // (beides im Wechsel)
-    if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'STREAK X' + R.streak + ' - CALL AT THE ALTAR' : 'CALL IT NOW AT THE ALTAR', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
+    if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'STREAK X' + R.streak + (g.turm ? ' - CALL AT THE CASE' : ' - CALL AT THE ALTAR') : g.turm ? 'CALL IT NOW AT THE ARMORY CASE' : 'CALL IT NOW AT THE ALTAR', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
     else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text((g.wave + 1 === R.waves ? 'FINAL' : 'NEXT') + ' WAVE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
   } else if (D.lastFew > 0) {
     hud.text(D.lastFew === 1 ? 'ONE ENEMY LEFT' : D.lastFew + ' ENEMIES LEFT', cx, y, 1, YELLOW, 0.5, 0.4);

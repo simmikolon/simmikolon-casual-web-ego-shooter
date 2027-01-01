@@ -63,8 +63,9 @@ export function play(app: App, dt: number, want: Intent): void {
   }
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
   audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
-  progress.checkUnlock(app.game, app.shown);
-  if (app.game.rules.won) progress.record(app.game, app.shown, app.played);
+  const { turm } = app.game;
+  if (!turm) progress.checkUnlock(app.game, app.shown);
+  if (app.game.rules.won && !turm) progress.record(app.game, app.shown, app.played);
   if (app.game.choice) {
     // der Fürst ist gefallen: das Spiel hält an, bis ein Segen gewählt ist
     app.choiceMenu.open(app.game.choice.length, 1);
@@ -82,12 +83,16 @@ export function play(app: App, dt: number, want: Intent): void {
     return;
   }
   if (app.game.rules.done) {
-    app.leave();
+    // (im Turm geht es mit dem Aufzug weiter, bis aufs Dach)
+    if (turm && !turm.def.dach) app.turm.hinauf();
+    else app.leave();
     return;
   }
   if (app.game.dead) {
     app.mode = 'dead';
     audio.playing = false;
+    app.turm.nachSel = 0;
+    if (turm) return;
     // der Bestwert zählt je Arena und Schwierigkeitsgrad; die frisch freigeschaltete Arena ist gleich vorgewählt
     app.record();
   }

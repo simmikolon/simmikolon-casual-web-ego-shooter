@@ -572,6 +572,8 @@ void main(){
     float bloom = (fall || lava || strom) ? 0.08 + 0.26 * hot : ((water || wfall) ? 0.12 : 0.85);
     // was selbst leuchtet, schimmert auch durch dichten Nebel
     float thru = max(mi.a, 0.3);
+    // (Leuchtfelder in der Decke gehen mit dem festen Licht aus: Stromausfall)
+    if (uBakeK.x > 0.0 && n.y < -0.5) pulse = 0.06 + 0.94 * min(uBakeK.x, 1.0);
     o = vec4((mix(uFogColor, tex.rgb * pulse, max(fog, 0.4)) * thru + mi.rgb) * back, bloom * thru * back * back);
     return;
   }

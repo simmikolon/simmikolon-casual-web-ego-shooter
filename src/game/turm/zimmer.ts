@@ -1,0 +1,158 @@
+// Wie Zimmer und Kampfplätze eingerichtet werden – Bausteine, die mehrere Etagen teilen.
+import type { RGB } from '../../gfx/renderer';
+import type { EType } from '../data/enemies';
+import type { Fund } from './plan';
+import { type Bau, type Leuchtart, type Seite, type Zimmer } from './bau';
+import { am, KARTON, KARTON2, KOFFER, KOJE, KUEBEL, RACK, REGAL, SOFA, TISCH } from './stile';
+
+const SCHIRM: RGB = [0.16, 0.34, 0.75],
+  GRUEN: RGB = [0.12, 0.6, 0.38];
+
+/** Monitor auf einem Tisch: dreht sich nicht weg, leuchtet ein wenig in den Raum */
+export function monitor(b: Bau, x: number, z: number, art = 'a', licht = true): void {
+  b.deko('tu_monitor_' + art, x, z, 0.56, { y: 0.5 });
+  if (licht && art !== 'c') b.schein(x, 0.9, z, 2.1, art === 'a' ? SCHIRM : GRUEN);
+}
+
+/** Ein Arbeitsplatz: Tisch (2 × 1, oder mit `hoch` 1 × 2), Schirm, Stuhl */
+export function arbeitsplatz(b: Bau, x: number, z: number, hoch = false): boolean {
+  if (!b.stell(TISCH, x, z, hoch ? x : x + 1, hoch ? z + 1 : z)) return false;
+  const r = am(x, z, 9);
+  const mx = x + (hoch ? 0.5 : 1),
+    mz = z + (hoch ? 1 : 0.5);
+  monitor(b, mx, mz, r < 0.4 ? 'a' : r < 0.72 ? 'b' : 'c', r < 0.5);
+  const sx = hoch ? x + (b.frei(x + 1, z) ? 1.45 : -0.45) : mx + (r - 0.5),
+    sz = hoch ? mz : z + (b.frei(x, z + 1) ? 1.5 : -0.5);
+  if (b.frei(Math.floor(sx), Math.floor(sz))) b.deko(r < 0.3 ? 'tu_stuhl_um' : 'tu_stuhl', sx, sz, r < 0.3 ? 1.05 : 0.66);
+  return true;
+}
+
+/** Waffenkoffer in der Mitte eines Kampfplatzes: (x,z) ist die Ecke zwischen seinen vier Zellen */
+export function koffer(b: Bau, x: number, z: number): { x: number; z: number } {
+  b.block(KOFFER, x - 1, z - 1, x, z);
+  b.glimmt(x, 1.3, z, 6, [0.12, 0.62, 0.8], 'atmet');
+  return { x, z };
+}
+
+/** Kojen: je zwei Arbeitsplätze Rücken an Rücken an einer Trennwand */
+export function kojen(b: Bau, x: number, z: number): void {
+  for (let k = 0; k < 5; k++) b.stell(KOJE, x + k, z);
+  arbeitsplatz(b, x, z - 1);
+  arbeitsplatz(b, x + 3, z - 1);
+  arbeitsplatz(b, x, z + 1);
+  arbeitsplatz(b, x + 3, z + 1);
+}
+
+const ecken = ({ x0, z0, x1, z1 }: Zimmer): [number, number][] => [[x0, z0], [x1, z0], [x0, z1], [x1, z1]];
+
+/** Kleine Büros: Tisch, Pflanze, Papier, hier und da ein Toter */
+export function buero(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  const hoch = rng() < 0.5;
+  arbeitsplatz(b, hoch ? (rng() < 0.5 ? x0 : x1) : x0 + Math.floor(rng() * (x1 - x0)), hoch ? z0 + Math.floor(rng() * (z1 - z0)) : rng() < 0.5 ? z0 : z1, hoch);
+  const [ex, ez] = ecken(r)[Math.floor(rng() * 4)];
+  if (rng() < 0.55 && b.stell(KUEBEL, ex, ez)) b.deko(rng() < 0.5 ? 'tu_ficus' : 'tu_palme', ex + 0.5, ez + 0.5, 1.15, { y: 0.45 });
+  if (rng() < 0.6) b.flach('tu_papier', x0 + 1 + rng() * (x1 - x0), z0 + 1 + rng() * (z1 - z0), 1.5, rng() * 6);
+  toter(b, r, 0.3);
+}
+
+/** Lager: Regale und Kartons */
+export function lager(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.6) b.stell(rng() < 0.6 ? REGAL : rng() < 0.5 ? KARTON2 : KARTON, x, z);
+  toter(b, r, 0.25);
+}
+
+/** Pausenraum: Automat, Wasserspender, Sofa */
+export function pause(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  const x = x0 + 0.5 + Math.floor(rng() * (x1 - x0 + 1));
+  if (!b.frei(Math.floor(x), z0 - 1)) {
+    b.bild('tu_automat', 'N', x, z0, 0, 1.06, { frames: 2, rate: 1.4, z: z0 + 0.2 });
+    b.schein(x, 1.1, z0 + 0.7, 3.6, [0.12, 0.5, 0.95]);
+  }
+  b.deko('tu_spender', x1 + 0.6, z0 + 0.45, 0.52);
+  b.stell(SOFA, x0, z1, x0 + 1, z1);
+  if (rng() < 0.5) b.deko('tu_warnschild', x0 + 1 + rng() * (x1 - x0), z0 + 1.6, 0.5);
+  toter(b, r, 0.45);
+}
+
+/** Kopierraum: das Gerät zieht noch Papier */
+export function kopierraum(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  b.deko('tu_kopierer', x0 + 0.6, z0 + 0.5, 1.1);
+  b.glimmt(x0 + 0.7, 1.3, z0 + 0.8, 3.2, [0.25, 0.9, 0.6], 'zuckt', rng());
+  for (let k = 0; k < 2; k++) b.flach('tu_papier', x0 + 0.8 + rng() * (x1 - x0), z0 + 0.8 + rng() * (z1 - z0), 1.5, rng() * 6);
+  b.stell(KARTON, x1, z1);
+  toter(b, r, 0.25);
+}
+
+/** Serverkammer: ein, zwei Reihen Schränke */
+export function serverkammer(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (let z = z0; z <= z1; z += 2) for (let x = x0; x <= x1; x++) if (rng() < 0.75) b.stell(RACK, x, z);
+  if (rng() < 0.5) b.haengt('tu_kabel', x0 + 1 + rng() * (x1 - x0), z0 + 1 + rng() * (z1 - z0), 0.62);
+}
+
+/** Einer, der es nicht geschafft hat: an eine Wand gelehnt oder auf dem Boden */
+export function toter(b: Bau, r: Zimmer, p: number): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  if (rng() > p) return;
+  const x = x0 + 0.7 + rng() * (x1 - x0 - 0.4),
+    z = z0 + 0.5 + rng() * (z1 - z0);
+  const art = rng();
+  if (!b.frei(Math.floor(x), Math.floor(z))) return;
+  if (art < 0.3) {
+    b.deko('tu_toter_liegt', x, z, 1.7);
+    b.flach('tu_spur', x, z + 0.6, 2, rng() * 6);
+  } else b.deko(art < 0.55 ? 'tu_toter_hut' : art < 0.8 ? 'tu_toter' : 'tu_toter_wache', x, z, 0.95);
+}
+
+/** Sitzt an dieser Wand */
+export function lehnt(b: Bau, seite: Seite, x: number, z: number, art = 'tu_toter'): void {
+  const X = seite === 'W' ? Math.floor(x) + 0.3 : seite === 'O' ? Math.floor(x) + 0.7 : x,
+    Z = seite === 'N' ? Math.floor(z) + 0.3 : seite === 'S' ? Math.floor(z) + 0.7 : z;
+  b.deko(art, X, Z, 0.95);
+}
+
+/** Je Zimmer eine Leuchte oder zwei; `mode` würfelt, ob sie flackert */
+export function licht(b: Bau, r: Zimmer, l: Leuchtart, defekt = 0.2, aus = 0.1): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  const setz = (x: number, z: number): void => {
+    const w = rng();
+    if (w < aus) return;
+    b.leuchte(l, x, z, w < aus + defekt ? 'defekt' : undefined);
+  };
+  const mz = (z0 + z1) >> 1,
+    mx = (x0 + x1) >> 1;
+  if (x1 - x0 >= 4) setz(x0 + 1, mz), setz(x1 - 1, mz);
+  else if (z1 - z0 >= 4) setz(mx, z0 + 1), setz(mx, z1 - 1);
+  else setz(mx, mz);
+}
+
+/** Die freie Zelle, die der Mitte des Zimmers am nächsten liegt */
+export function mitte(b: Bau, { x0, z0, x1, z1 }: Zimmer): { x: number; z: number } {
+  const mx = (x0 + x1 + 1) / 2,
+    mz = (z0 + z1 + 1) / 2;
+  let best = { x: mx, z: mz },
+    d = 1e9;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const e = Math.hypot(x + 0.5 - mx, z + 0.5 - mz);
+    if (e < d && b.frei(x, z)) (d = e), (best = { x: x + 0.5, z: z + 0.5 });
+  }
+  return best;
+}
+
+/** Wer in welchem Zimmer wartet: Nummer des Zimmers, Art, Zahl */
+export const lauert = (b: Bau, zimmer: Zimmer[], ...wer: [number, EType, number][]): void => {
+  for (const [i, type, n] of wer) b.lauer.push({ type, n, ...mitte(b, zimmer[i]) });
+};
+/** Was in welchem Zimmer liegt */
+export const liegt = (b: Bau, zimmer: Zimmer[], ...was: [number, Omit<Fund, 'x' | 'z'>][]): void => {
+  for (const [i, f] of was) {
+    const p = mitte(b, zimmer[i]);
+    b.funde.push({ ...f, ...p });
+    // (ein Fund ist zu sehen, auch wo es dunkel ist)
+    b.schein(p.x, 0.9, p.z, 2.4, f.kind === 'waffe' ? [0.1, 0.5, 0.65] : [0.3, 0.26, 0.14]);
+  }
+};

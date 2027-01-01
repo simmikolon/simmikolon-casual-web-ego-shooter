@@ -4,11 +4,12 @@
 // Neue Karte: ein Ordner wie kloster/, hier ihr Maler, in gfx/himmel ihr Shader, und ihr Name in `ArenaDef.himmel`.
 import type { Flaeche } from './feld';
 import { kloster } from './kloster';
+import { stadt } from './hochhaus';
 import { krypta } from './krypta';
 import { rabenstein } from './rabenstein';
 import { sonnengrab } from './sonnengrab';
 
-const MALER = { kloster, krypta, rabenstein, sonnengrab };
+const MALER = { kloster: () => kloster(), krypta, rabenstein, sonnengrab, stadt };
 export type Himmelsname = keyof typeof MALER;
 
 export interface Himmelsbild extends Flaeche {

@@ -1,0 +1,463 @@
+// Das Baubüro des Turms: eine Etage entsteht nicht aus einer gezeichneten Karte, sondern aus Räumen, die man aus dem vollen Block
+// schneidet. Jeder Raum gehört zu einem Stil (stile.ts): der sagt, wie hoch er ist, was auf dem Boden liegt und wie seine Wände aussehen –
+// dieselbe Mauer zeigt also nach jeder Seite, was zu dem Raum gehört, von dem aus man sie sieht.
+//
+//   raum, flure      schneiden Platz heraus (flure: ein Irrgarten aus Zimmern)
+//   stell, block     Möbel, die im Weg stehen; stell lässt sie weg, wo sie einen Weg versperrten
+//   tuer, tor        Glastür (fährt auf) und Rolltor (das bewegen die Stationen)
+//   aufzug           Kabine mit Tür
+//   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
+//   deko, bild, flach, haengt   Requisiten
+//
+// Gewürfelt wird nur mit eigener Saat: eine Etage sieht immer gleich aus.
+import { T } from '../../art/tiles/ids';
+import { mulberry32 } from '../../core/util';
+import type { RGB, Theme } from '../../gfx/renderer';
+import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
+import type { CellType, Seg, Tex } from '../arena';
+import type { Fund, Lauer, Lichtart, Tafel, TurmDef } from './plan';
+
+/** So sieht ein Raum aus */
+export interface Stil {
+  h: number;
+  boden: Tex;
+  decke: Tex;
+  /** Kachel der Wand im k-ten Schritt über dem Boden; (x,z) ist die Mauerzelle, (dx,dz) die Blickrichtung */
+  wand: (k: number, x: number, z: number, dx: number, dz: number) => number;
+  dark?: boolean;
+  mist?: number;
+  mistTint?: number;
+  /** unter freiem Himmel */
+  offen?: boolean;
+}
+
+/** Ein Möbel, das im Weg steht */
+export interface Moebel {
+  h: number;
+  seite: Tex;
+  oben?: Tex;
+  /** hohe Schränke: je Schritt eine andere Kachel */
+  hoch?: (k: number, x: number, z: number) => number;
+}
+
+/** Eine Leuchte in der Decke */
+export interface Leuchtart {
+  tile: number;
+  col: RGB;
+  r: number;
+}
+
+export type Seite = 'N' | 'S' | 'W' | 'O';
+/** Richtung, in der ein Bild an der Wand verläuft, wenn man es von dort aus ansieht, wohin die Wand zeigt (Seite = an welcher Wand des Raums es hängt) */
+const LAUF: Record<Seite, [number, number]> = { N: [1, 0], S: [-1, 0], W: [0, -1], O: [0, 1] };
+const YAW: Record<Seite, number> = { N: -Math.PI / 2, S: Math.PI / 2, W: Math.PI, O: 0 };
+
+const MAUER = 0,
+  FREI = 1,
+  BLOCK = 2,
+  TUER = 3,
+  TOR = 4;
+/** Höhe der Durchgänge */
+const TUER_H = 2.25,
+  TOR_H = 2.5;
+const WAND_H = 8;
+
+export interface Kabine {
+  tor: [number, number];
+  start: { x: number; z: number; yaw: number };
+  altar: { x: number; z: number };
+}
+
+/** Ein Zimmer des Irrgartens, samt Würfel für seine Einrichtung */
+export interface Zimmer {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  i: number;
+  rng: () => number;
+}
+
+export class Bau {
+  private readonly art: Uint8Array;
+  private readonly stil: Int16Array;
+  private readonly moebel: Int16Array;
+  private readonly stile: Stil[] = [];
+  private readonly arten: Moebel[] = [];
+  /** Kacheln, die statt der des Stils an einer Mauerzelle bzw. in der Decke sitzen */
+  private readonly wandStatt = new Map<number, (k: number, dx: number, dz: number) => number | undefined>();
+  private readonly decken = new Map<number, number>();
+  private readonly boeden = new Map<number, number>();
+  readonly lights: LightDef[] = [];
+  readonly fixed: FixedLight[] = [];
+  readonly props: PropDef[] = [];
+  readonly strings: StringDef[] = [];
+  readonly mirrors: MirrorDef[] = [];
+  readonly tafeln: Tafel[] = [];
+  readonly lauer: Lauer[] = [];
+  readonly funde: Fund[] = [];
+
+  constructor(
+    readonly w: number,
+    readonly h: number,
+  ) {
+    this.art = new Uint8Array(w * h);
+    this.stil = new Int16Array(w * h).fill(-1);
+    this.moebel = new Int16Array(w * h);
+  }
+
+  private nr(s: Stil): number {
+    const i = this.stile.indexOf(s);
+    return i >= 0 ? i : this.stile.push(s) - 1;
+  }
+  private i(x: number, z: number): number {
+    return Math.floor(z) * this.w + Math.floor(x);
+  }
+  private je(x0: number, z0: number, x1: number, z1: number, f: (x: number, z: number, i: number) => void): void {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) f(x, z, z * this.w + x);
+  }
+  private stilAn(x: number, z: number): Stil | undefined {
+    return x < 0 || z < 0 || x >= this.w || z >= this.h ? undefined : this.stile[this.stil[z * this.w + x]];
+  }
+  frei(x: number, z: number): boolean {
+    return x >= 0 && z >= 0 && x < this.w && z < this.h && this.art[this.i(x, z)] === FREI;
+  }
+
+  // ---------------------------------------------------------------- Räume
+
+  /** Schneidet einen Raum heraus (beide Ecken eingeschlossen) – oder streicht einen vorhandenen neu */
+  raum(s: Stil, x0: number, z0: number, x1: number, z1: number): void {
+    if (x0 < 1 || z0 < 1 || x1 >= this.w - 1 || z1 >= this.h - 1) throw new Error(`Etage: Raum ${x0},${z0}-${x1},${z1} ragt über den Rand`);
+    const n = this.nr(s);
+    this.je(x0, z0, x1, z1, (_, __, i) => ((this.stil[i] = n), this.art[i] === MAUER && (this.art[i] = FREI)));
+  }
+  /** ... auch dort, wo schon etwas steht */
+  raumAuf(s: Stil, x0: number, z0: number, x1: number, z1: number): void {
+    this.mauer(x0, z0, x1, z1);
+    this.raum(s, x0, z0, x1, z1);
+  }
+  /** Stellt Mauer hin */
+  mauer(x0: number, z0: number, x1: number, z1: number): void {
+    this.je(x0, z0, x1, z1, (_, __, i) => ((this.art[i] = MAUER), (this.stil[i] = -1)));
+  }
+  tuer(x0: number, z0: number, x1: number, z1: number): void {
+    this.durchgang(TUER, x0, z0, x1, z1);
+  }
+  tor(x0: number, z0: number, x1: number, z1: number): [number, number] {
+    this.durchgang(TOR, x0, z0, x1, z1);
+    return [x0, z0];
+  }
+  private durchgang(art: number, x0: number, z0: number, x1: number, z1: number): void {
+    this.je(x0, z0, x1, z1, (x, z, i) => {
+      this.art[i] = art;
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => this.stil[this.i(x + a, z + b)]).find((s) => s >= 0);
+      this.stil[i] = n ?? 0;
+    });
+  }
+
+  /** Möbel, ohne Rückfrage */
+  block(m: Moebel, x0: number, z0: number, x1 = x0, z1 = z0): void {
+    let n = this.arten.indexOf(m);
+    if (n < 0) n = this.arten.push(m) - 1;
+    this.je(x0, z0, x1, z1, (_, __, i) => ((this.art[i] = BLOCK), (this.moebel[i] = n)));
+  }
+  /** Was draußen liegt, aber zu sehen ist (auf dem Dach): aus vollem Block wird dieser */
+  aussen(s: Stil, m: Moebel, x0: number, z0: number, x1: number, z1: number): void {
+    const n = this.nr(s);
+    this.block(m, x0, z0, x1, z1);
+    this.je(x0, z0, x1, z1, (_, __, i) => (this.stil[i] = n));
+  }
+  /** Möbel, wo es keinen Weg versperrt: false = hier passt es nicht */
+  stell(m: Moebel, x0: number, z0: number, x1 = x0, z1 = z0): boolean {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (!this.frei(x, z)) return false;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = this.art[this.i(x + a, z + b)];
+        if (k === TUER || k === TOR) return false;
+      }
+    }
+    const teile = (ohne: boolean): number => {
+      const X0 = x0 - 1,
+        Z0 = z0 - 1,
+        W = x1 - x0 + 3,
+        H = z1 - z0 + 3;
+      const offen = (x: number, z: number): boolean => {
+        const k = this.art[this.i(x, z)];
+        return k !== MAUER && k !== BLOCK && !(ohne && x >= x0 && x <= x1 && z >= z0 && z <= z1);
+      };
+      const seen = new Uint8Array(W * H);
+      let n = 0;
+      for (let s = 0; s < W * H; s++) {
+        if (seen[s] || !offen(X0 + (s % W), Z0 + Math.floor(s / W))) continue;
+        n++;
+        const todo = [s];
+        seen[s] = 1;
+        while (todo.length) {
+          const i = todo.pop()!,
+            x = i % W,
+            z = Math.floor(i / W);
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const u = x + a,
+              v = z + b;
+            if (u < 0 || v < 0 || u >= W || v >= H || seen[v * W + u] || !offen(X0 + u, Z0 + v)) continue;
+            seen[v * W + u] = 1;
+            todo.push(v * W + u);
+          }
+        }
+      }
+      return n;
+    };
+    if (teile(true) > teile(false)) return false;
+    this.block(m, x0, z0, x1, z1);
+    return true;
+  }
+
+  /** Aufzug: Kabine 4 × 3, die Tür zeigt nach `seite`; (x,z) ist ihre nordwestliche Ecke */
+  aufzug(s: Stil, x: number, z: number, seite: 'N' | 'S' | 'W' | 'O'): Kabine {
+    const quer = seite === 'W' || seite === 'O';
+    const x1 = x + (quer ? 2 : 3),
+      z1 = z + (quer ? 3 : 2);
+    this.raum(s, x, z, x1, z1);
+    const tor: [number, number] = seite === 'N' ? [x + 1, z - 1] : seite === 'S' ? [x + 1, z1 + 1] : seite === 'W' ? [x - 1, z + 1] : [x1 + 1, z + 1];
+    this.tor(tor[0], tor[1], tor[0] + (quer ? 0 : 1), tor[1] + (quer ? 1 : 0));
+    const cx = (x + x1 + 1) / 2,
+      cz = (z + z1 + 1) / 2;
+    this.fixed.push({ x: cx, y: 2.1, z: cz, radius: 4.2, col: [0.95, 0.78, 0.5] });
+    this.je(x, z, x1, z1, (a, b) => (a + b) % 2 === 0 && this.decken.set(this.i(a, b), T.BU_SPOT));
+    this.mirrors.push({ y: 0, x0: x, z0: z, x1: x1 + 1, z1: z1 + 1, k: 0.7 });
+    // (der Spieler steht hinten in der Kabine und sieht zur Tür)
+    const b = { N: [0, 0.6], S: [0, -0.6], W: [0.6, 0], O: [-0.6, 0] }[seite];
+    return { tor, start: { x: cx + b[0], z: cz + b[1], yaw: YAW[seite] }, altar: { x: cx, z: cz } };
+  }
+
+  /**
+   * Irrgarten aus Zimmern: cols × rows Stück, jedes rw × rd groß, dazwischen eine Mauer. Ein Spannbaum verbindet alle, `mehr` (0..1) der übrigen
+   * Wände bekommen auch einen Durchgang, `auf` (0..1) fehlen ganz; `tueren` (0..1) der Durchgänge haben eine Glastür.
+   */
+  flure(o: { x: number; z: number; cols: number; rows: number; rw: number; rd: number; stil: (i: number, rng: () => number) => Stil; seed: number; mehr?: number; auf?: number; tueren?: number }): Zimmer[] {
+    const { x, z, cols, rows, rw, rd } = o;
+    const rng = mulberry32(o.seed);
+    const out: Zimmer[] = [];
+    for (let n = 0; n < cols * rows; n++) {
+      const x0 = x + (n % cols) * (rw + 1),
+        z0 = z + Math.floor(n / cols) * (rd + 1);
+      this.raum(o.stil(n, rng), x0, z0, x0 + rw - 1, z0 + rd - 1);
+      out.push({ x0, z0, x1: x0 + rw - 1, z1: z0 + rd - 1, i: n, rng: mulberry32(o.seed * 131 + n * 17) });
+    }
+    const kanten: [number, number][] = [];
+    for (let n = 0; n < cols * rows; n++) {
+      if (n % cols < cols - 1) kanten.push([n, n + 1]);
+      if (n + cols < cols * rows) kanten.push([n, n + cols]);
+    }
+    for (let k = kanten.length - 1; k > 0; k--) {
+      const j = Math.floor(rng() * (k + 1));
+      [kanten[k], kanten[j]] = [kanten[j], kanten[k]];
+    }
+    const p = out.map((_, n) => n);
+    const wurzel = (n: number): number => (p[n] === n ? n : (p[n] = wurzel(p[n])));
+    for (const [a, b] of kanten) {
+      const neu = wurzel(a) !== wurzel(b);
+      if (!neu && rng() > (o.mehr ?? 0.25)) continue;
+      p[wurzel(a)] = wurzel(b);
+      const A = out[a];
+      const neben = b === a + 1;
+      const lang = neben ? rd : rw;
+      if (rng() < (o.auf ?? 0.2)) {
+        // die ganze Wand fehlt
+        if (neben) this.raum(this.stile[this.stil[this.i(A.x0, A.z0)]], A.x1 + 1, A.z0, A.x1 + 1, A.z1);
+        else this.raum(this.stile[this.stil[this.i(A.x0, A.z0)]], A.x0, A.z1 + 1, A.x1, A.z1 + 1);
+        continue;
+      }
+      const at = Math.floor(rng() * (lang - 1));
+      const [X0, Z0, X1, Z1] = neben ? [A.x1 + 1, A.z0 + at, A.x1 + 1, A.z0 + at + 1] : [A.x0 + at, A.z1 + 1, A.x0 + at + 1, A.z1 + 1];
+      if (rng() < (o.tueren ?? 0)) this.tuer(X0, Z0, X1, Z1);
+      else this.raum(this.stile[this.stil[this.i(A.x0, A.z0)]], X0, Z0, X1, Z1);
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Oberflächen
+
+  /** Andere Kacheln an diesen Mauerzellen (k: Schritt über dem Boden) */
+  tafel(x0: number, z0: number, x1: number, z1: number, f: (k: number, x: number, z: number, dx: number, dz: number) => number | undefined): void {
+    this.je(x0, z0, x1, z1, (x, z, i) => this.wandStatt.set(i, (k, dx, dz) => f(k, x, z, dx, dz)));
+  }
+  /** Die Stadt hinter Glas: an diesen Mauerzellen, vom Boden bis zur Höhe drei */
+  fenster(x0: number, z0: number, x1: number, z1: number): void {
+    this.tafel(x0, z0, x1, z1, (k, x, z, dx) => (k < 3 ? T.BU_FENSTER + (2 - k) * 4 + ((dx !== 0 ? z : x) & 3) : undefined));
+  }
+  boden(tile: number, x0: number, z0: number, x1 = x0, z1 = z0): void {
+    this.je(x0, z0, x1, z1, (_, __, i) => this.boeden.set(i, tile));
+  }
+  decke(tile: number, x0: number, z0: number, x1 = x0, z1 = z0): void {
+    this.je(x0, z0, x1, z1, (_, __, i) => this.decken.set(i, tile));
+  }
+
+  // ---------------------------------------------------------------- Licht
+
+  /** Ein Leuchtfeld in der Decke; mit `mode` flackert es, und sein Licht mit ihm */
+  leuchte(l: Leuchtart, x: number, z: number, mode?: Lichtart, k = 1): void {
+    const s = this.stilAn(x, z);
+    if (!s || s.offen) return;
+    const i = this.i(x, z),
+      X = x + 0.5,
+      Z = z + 0.5;
+    const col: RGB = [l.col[0] * k, l.col[1] * k, l.col[2] * k];
+    if (!mode) {
+      this.decken.set(i, l.tile);
+      this.fixed.push({ x: X, y: s.h - 0.45, z: Z, radius: l.r, col });
+      return;
+    }
+    const phase = ((x * 13 + z * 29) % 17) / 17;
+    this.decken.set(i, T.BU_LICHT_AUS);
+    this.tafeln.push({ x, y: s.h - 0.012, z, col: l.col, mode, phase });
+    this.lights.push({ x: X, y: s.h - 0.5, z: Z, radius: l.r, col: [col[0] * 1.1, col[1] * 1.1, col[2] * 1.1], sprite: '', sx: X, sy: 0, sz: Z, phase, mode });
+  }
+  /** Leuchten in regelmäßigem Abstand; `defekt` und `aus`: so viele davon flackern bzw. sind tot (0..1) */
+  raster(l: Leuchtart, x0: number, z0: number, x1: number, z1: number, o: { dx?: number; dz?: number; defekt?: number; aus?: number; seed?: number; k?: number } = {}): void {
+    const rng = mulberry32((o.seed ?? 1) * 977 + x0 * 31 + z0);
+    const dx = o.dx ?? 3,
+      dz = o.dz ?? 3;
+    const ax = x0 + Math.floor(((x1 - x0) % dx) / 2),
+      az = z0 + Math.floor(((z1 - z0) % dz) / 2);
+    for (let z = az; z <= z1; z += dz) for (let x = ax; x <= x1; x += dx) {
+      const r = rng();
+      const k = this.art[this.i(x, z)];
+      if (k === MAUER || k === TUER || k === TOR) continue;
+      if (r < (o.aus ?? 0)) this.decken.set(this.i(x, z), T.BU_LICHT_AUS);
+      else this.leuchte(l, x, z, r < (o.aus ?? 0) + (o.defekt ?? 0) ? 'defekt' : undefined, o.k);
+    }
+  }
+  /** Ein Licht ohne Leuchte: was Schirme, Automaten und Schilder abgeben */
+  schein(x: number, y: number, z: number, radius: number, col: RGB): void {
+    this.fixed.push({ x, y, z, radius, col });
+  }
+  /** ... eines, das lebt */
+  glimmt(x: number, y: number, z: number, radius: number, col: RGB, mode: Lichtart, phase = 0): void {
+    this.lights.push({ x, y, z, radius, col, sprite: '', sx: x, sy: 0, sz: z, phase, mode });
+  }
+  spiegel(x0: number, z0: number, x1: number, z1: number, k = 0.8): void {
+    this.mirrors.push({ y: 0, x0, z0, x1: x1 + 1, z1: z1 + 1, k });
+  }
+
+  // ---------------------------------------------------------------- Requisiten
+
+  deko(sprite: string, x: number, z: number, w: number, o: Partial<PropDef> = {}): void {
+    this.props.push({ sprite, x, y: 0, z, w, ...o });
+  }
+  /** Hängt an einer Wand: `seite` ist die Wand des Raums, (x,z) der Ort in der offenen Zelle davor */
+  bild(sprite: string, seite: Seite, x: number, z: number, y: number, w: number, o: Partial<PropDef> = {}): void {
+    const X = seite === 'W' ? Math.floor(x) + 0.03 : seite === 'O' ? Math.floor(x) + 0.97 : x,
+      Z = seite === 'N' ? Math.floor(z) + 0.03 : seite === 'S' ? Math.floor(z) + 0.97 : z;
+    this.props.push({ sprite, x: X, y, z: Z, w, face: LAUF[seite], ...o });
+  }
+  flach(sprite: string, x: number, z: number, w: number, rot = 0): void {
+    this.props.push({ sprite, x, y: 0.015, z, w, flat: true, rot });
+  }
+  haengt(sprite: string, x: number, z: number, w: number, o: Partial<PropDef> = {}): void {
+    this.props.push({ sprite, x, y: this.stilAn(Math.floor(x), Math.floor(z))?.h ?? 2.5, z, w, hang: true, ...o });
+  }
+
+  // ---------------------------------------------------------------- Fertig
+
+  /** Kommt man von hier (durch Türen und Tore) überall hin? */
+  private pruefe(name: string, x: number, z: number, ziele: { x: number; z: number }[]): void {
+    const seen = new Uint8Array(this.w * this.h);
+    const todo = [this.i(x, z)];
+    seen[todo[0]] = 1;
+    while (todo.length) {
+      const i = todo.pop()!;
+      for (const d of [1, -1, this.w, -this.w]) {
+        const k = this.art[i + d];
+        if (seen[i + d] || k === MAUER || k === BLOCK) continue;
+        seen[i + d] = 1;
+        todo.push(i + d);
+      }
+    }
+    for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
+  }
+
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+    const { stations } = o;
+    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
+    const cells: Record<string, CellType> = {};
+    const zeichen = new Map<string, string>();
+    const map: string[] = [];
+    for (let z = 0; z < this.h; z++) {
+      let row = '';
+      for (let x = 0; x < this.w; x++) {
+        const i = z * this.w + x,
+          a = this.art[i];
+        const key = a === MAUER ? 'm' : a + '.' + this.stil[i] + (a === BLOCK ? '.' + this.moebel[i] : '');
+        let c = zeichen.get(key);
+        if (!c) {
+          zeichen.set(key, (c = String.fromCharCode(0xe000 + zeichen.size)));
+          cells[c] = this.zelle(a, this.stile[this.stil[i]], this.arten[this.moebel[i]]);
+        }
+        row += c;
+      }
+      map.push(row);
+    }
+    return {
+      unlockWave: 0,
+      map,
+      cells,
+      start: stations[0].start,
+      altar: stations[0].altar,
+      fein: true,
+      stacked: true,
+      lightBudget: 36,
+      lightReach: 24,
+      lintelTex: T.BU_STURZ,
+      capTex: T.BU_STURZ,
+      rimTex: T.BU_BRUESTUNG,
+      spawnPath: 30,
+      lights: () => this.lights,
+      fixed: () => this.fixed,
+      props: () => this.props,
+      strings: () => this.strings,
+      mirrors: this.mirrors,
+      ...o,
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln },
+    };
+  }
+
+  private zelle(art: number, s: Stil, m: Moebel): CellType {
+    const von = (x: number, z: number, dx: number, dz: number, k: number): number => {
+      // (über einem Möbel an der Wand gilt der Raum, in dem es steht)
+      const statt = this.wandStatt.get(z * this.w + x)?.(k, dx, dz);
+      return statt ?? (this.stilAn(x - dx, z - dz) ?? this.stile[0]).wand(k, x, z, dx, dz);
+    };
+    const schritte = (y0: number, y1: number): Seg[] => {
+      const out: Seg[] = [];
+      for (let k = Math.floor(y0); k < y1; k++) out.push({ y0: Math.max(y0, k), y1: Math.min(y1, k + 1), tex: (x, z, dx, dz) => von(x, z, dx, dz, k) });
+      return out;
+    };
+    if (art === MAUER) return { solid: true, height: WAND_H, ceil: 0, segs: schritte(0, WAND_H) };
+    const decke = (x: number, z: number): number => this.decken.get(z * this.w + x) ?? (typeof s.decke === 'function' ? s.decke(x, z, 0, 0) : s.decke);
+    const boden = (x: number, z: number): number => this.boeden.get(z * this.w + x) ?? (typeof s.boden === 'function' ? s.boden(x, z, 0, 0) : s.boden);
+    const ceil = s.offen ? 0 : art === TUER ? TUER_H : art === TOR ? TOR_H : s.h;
+    const nebel = { mist: s.mist, mistTint: s.mistTint, dark: s.dark };
+    if (art === BLOCK) {
+      return {
+        solid: true,
+        height: m.h,
+        ceil: 0,
+        segs: m.hoch ? Array.from({ length: Math.ceil(m.h) }, (_, k) => ({ y0: k, y1: Math.min(m.h, k + 1), tex: (x: number, z: number) => m.hoch!(k, x, z) })) : [{ y0: 0, y1: m.h, tex: m.seite }],
+        topTex: m.h < s.h ? (m.oben ?? T.BU_KOJEO) : undefined,
+        ...(s.offen ? {} : { roofTex: decke, roofY: s.h, lintel: schritte(s.h, WAND_H), shade: s.dark ? -1 : 0 }),
+      };
+    }
+    return {
+      solid: false,
+      height: 0,
+      ceil,
+      floorTex: art === TOR ? T.BU_SCHWELLE : boden,
+      ceilTex: art === TUER || art === TOR ? T.BU_DECKE_D : decke,
+      lintel: ceil ? schritte(ceil, WAND_H) : undefined,
+      gate: art === TOR || undefined,
+      door: art === TUER || undefined,
+      ...nebel,
+    };
+  }
+}

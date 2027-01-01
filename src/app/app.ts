@@ -16,12 +16,13 @@ import { Show, Trial } from '../game/schau';
 import { DEAD_GO, PAUSE_RESUME, type Mode } from '../hud';
 import type { GateUi } from '../hud/pforte';
 import { BROOD_KILL } from '../hud/brut';
-import { type Page, START_BROOD, START_DUELL, START_PLAY } from '../hud/titel';
+import { type Page, START_BROOD, START_DUELL, START_PLAY, START_TURM } from '../hud/titel';
 import type { Input } from '../input';
 import { testArms, testOmen, testWin, testWon } from '../dev/switches';
 import { params } from '../params';
 import { arrive } from './arrival';
 import { Duell } from './duell';
+import { Turmfahrt } from './turm';
 import { ChoiceMenu } from './menus/choice';
 import { SettingsMenu } from './menus/settings';
 import { gateFor } from './pforte';
@@ -53,6 +54,8 @@ export class App {
   readonly choiceMenu = new ChoiceMenu(this);
   /** Deathmatch: wogegen, wo und wie lange */
   readonly duell = new Duell(this);
+  /** Der Turm: wo man einsteigt und wie weit man ist */
+  readonly turm = new Turmfahrt(this);
   /** So lange (s) steht dessen Ergebnis schon */
   overT = 0;
   /** der Helm (sein Visier ist eine Einstellung) */
@@ -82,7 +85,7 @@ export class App {
   /** > 0 nach dem Versuch, eine gesperrte Arena zu starten */
   denyT = 0;
   /** Mit einem Schalter geöffnet, der nur beim Entwickeln gebraucht wird */
-  private readonly testing = this.staged || ['nohud', 'arena', 'debug', 'brut', 'deathmatch'].some((k) => params.has(k));
+  private readonly testing = this.staged || ['nohud', 'arena', 'debug', 'brut', 'deathmatch', 'turm'].some((k) => params.has(k));
   /** Die Pforte vor allem anderen: Wer 18 ist, darf hinein (null: sie steht offen) */
   gate: GateUi | null = gateFor(this.testing);
   /** So lange läuft der Vorspann schon (s; -1: er ist vorbei). Ohne ihn: wo niemand spielt, beim Entwickeln und mit ?vorspann=0 (?vorspann erzwingt ihn) */
@@ -212,6 +215,8 @@ export class App {
     this.audio.playing = false;
     this.audio.intensity = 0;
     this.audio.unlock();
+    // (der Turm führt keine Bestwerte)
+    if (this.game.turm) return;
     this.record();
     const next = this.shown + 1;
     if (next >= ARENAS.length || !this.progress.open[next]) return;
@@ -308,17 +313,29 @@ export class App {
 
   /** Auf die Seite, auf der man ein Deathmatch aufstellt: dahinter die Arena, in der es stattfindet. */
   toDuell(): void {
-    if (this.mode !== 'title') {
-      this.r.melt();
-      this.audio.playing = false;
-      this.audio.intensity = 0;
-      this.audio.resume();
-      this.mode = 'title';
-      if (document.pointerLockElement) document.exitPointerLock();
-    }
+    this.ruhe();
     this.audio.click();
     this.zeig(this.duell.def);
     this.open('duell');
+  }
+
+  /** Auf die Seite des Turms: dahinter die Etage, auf der man einsteigt. */
+  toTurm(): void {
+    this.ruhe();
+    this.audio.click();
+    this.zeig(this.turm.def);
+    this.open('turm');
+  }
+
+  /** Aus einer Partie (oder ihrem Ergebnis) in den Titel, falls man nicht schon dort ist. */
+  private ruhe(): void {
+    if (this.mode === 'title') return;
+    this.r.melt();
+    this.audio.playing = false;
+    this.audio.intensity = 0;
+    this.audio.resume();
+    this.mode = 'title';
+    if (document.pointerLockElement) document.exitPointerLock();
   }
 
   /** Zeigt diese Arena hinter dem Titel. */
@@ -328,9 +345,9 @@ export class App {
 
   /** Von dort zurück auf die Startseite. */
   raus(): void {
+    this.menuSel = this.page === 'turm' ? START_TURM : START_DUELL;
     this.fresh();
     this.open('start');
-    this.menuSel = START_DUELL;
   }
 
   /** Hinein in diese Arena, immer mit den klassischen Waffen (die Regeln stellt Duell auf). */
@@ -367,8 +384,9 @@ export class App {
   /** Bricht die Partie ab (aus der Pause) bzw. verlässt das Ergebnis (nach dem Tod) und kehrt ins Hauptmenü zurück. */
   toTitle(): void {
     // wer aus der Pause aufgibt, behält, was er bis dahin geschafft hat
-    const duell = this.game.match !== null;
-    if (this.mode === 'paused' && !duell) this.record();
+    const duell = this.game.match !== null,
+      turm = this.game.turm !== null;
+    if (this.mode === 'paused' && !duell && !turm) this.record();
     this.r.melt();
     this.audio.click();
     this.audio.playing = false;
@@ -377,7 +395,7 @@ export class App {
     this.audio.resume();
     this.mode = 'title';
     this.open('start');
-    this.menuSel = duell ? START_DUELL : START_PLAY;
+    this.menuSel = duell ? START_DUELL : turm ? START_TURM : START_PLAY;
     this.denyT = 0;
     this.progress.earned = -1;
     // frische Arena als Hintergrund der Kamerafahrt – ohne die Reste der letzten Partie
@@ -391,7 +409,7 @@ export class App {
     this.mode = 'paused';
     this.pauseSel = PAUSE_RESUME;
     // (wer die Seite jetzt schließt, behält wenigstens, was er erlegt hat)
-    this.bag.credit(this.game);
+    if (!this.game.turm) this.bag.credit(this.game);
     this.audio.suspend();
     if (document.pointerLockElement) document.exitPointerLock();
   }

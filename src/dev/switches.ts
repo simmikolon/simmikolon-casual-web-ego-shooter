@@ -83,7 +83,7 @@ export const testStation = (g: Game): void => {
 /** Was kommen darf (?kern, ?nur, ?ohne), gilt von der ersten Sekunde an – in die Hand gibt das noch nichts. */
 export const testLimits = (g: Game): void => {
   // ?welle=8: die Partie beginnt mit der achten Welle
-  g.wave = Math.max(0, Math.floor(Number(params.get('welle') ?? 1) || 1) - 1);
+  if (!g.turm) g.wave = Math.max(0, Math.floor(Number(params.get('welle') ?? 1) || 1) - 1);
   // ?pakt=glass: so oft der Altar ihn anbieten dürfte, steht die Welle unter diesem Pakt, samt Lohn
   const pakt = params.get('pakt') ?? '';
   if (pakt in PACTS) g.pact.always = pakt as PactId;
@@ -105,7 +105,7 @@ export const testWin = (g: Game): void => {
   const { rules } = g;
   g.stations?.jump(g.stations.list.length - 1);
   g.enemies.length = 0;
-  g.wave = g.cleared = rules.waves;
+  if (!g.turm) g.wave = g.cleared = rules.waves;
   g.director.phase = 'rest';
   g.notes.hush();
   rules.win();

@@ -27,6 +27,7 @@ import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
 import { Gates } from './mechanics/gates';
 import { Stations } from './mechanics/stationen';
 import { Doors } from './mechanics/doors';
+import { Turm } from './turm/turm';
 import { Gewitter } from './mechanics/gewitter';
 import { Leere } from './mechanics/leere';
 import { Irrsterne } from './mechanics/irrsterne';
@@ -331,6 +332,8 @@ export class Game {
   readonly gates = new Gates(this);
   /** Die Arena ist ein Level mit mehreren Stationen (mechanics/stationen.ts) – sonst null */
   readonly stations: Stations | null;
+  /** ... und eine Etage des Turms (turm/turm.ts) – sonst null */
+  readonly turm: Turm | null;
 
   /** Kulisse: was in der Arena lebt und sich regt, ohne mitzukämpfen (mechanics/scene.ts) */
   readonly scene = new Scene(this);
@@ -464,6 +467,7 @@ export class Game {
     this.arena = new Arena(def);
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;
+    this.turm = def.turm ? new Turm(this, def.turm) : null;
     this.rules = new Rules(this, klassisch);
     this.lord = new Lord(this);
     this.x = def.start.x;
@@ -474,6 +478,7 @@ export class Game {
     this.scene.init();
     this.glut.init();
     this.stations = def.stations ? new Stations(this, def.stations) : null;
+    this.turm?.init();
     if (this.arena.gates.length > 0 && !this.stations) this.gates.init();
     this.mist.init();
     this.gewitter.init();
@@ -615,6 +620,7 @@ export class Game {
 
     if (A.gates.length > 0) this.gates.update(dt);
     this.stations?.update(dt);
+    this.turm?.update(dt);
     if (A.doors.length > 0) this.doors.update(dt);
     this.rules.update(dt);
     this.torch.update(dt);
@@ -1765,6 +1771,7 @@ export class Game {
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.gates.length > 0) this.gates.draw(r, cam, time);
     this.stations?.draw(r, cam, time);
+    this.turm?.draw(r, cam, time);
 
     // ---- was am Boden liegt, darauf die Monster
     drawDecals(this, r);

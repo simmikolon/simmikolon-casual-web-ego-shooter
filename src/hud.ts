@@ -33,6 +33,7 @@ import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
 import { type BroodUi, drawBrood, drawTrial } from './hud/brut';
 import { drawKampf, drawLiegt, drawNach, type DuellUi } from './hud/duell';
+import { drawTurmEnde, type TurmUi } from './hud/turm';
 import { drawWord, inkOf } from './hud/lettering';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
@@ -138,6 +139,8 @@ export interface Ui {
   trial: { name: string; kills: number } | null;
   /** Deathmatch: was eingestellt ist (der Kampf selbst: game.match) */
   duell: DuellUi;
+  /** Der Turm: auf welcher Etage es losgeht */
+  turm: TurmUi;
 }
 
 /** Warnmarke für den Blick des Basilisken */
@@ -899,6 +902,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   // ---------------------------------------------------------------- Overlays
   if (g.match && ui.mode === 'dead') drawNach(r, g, ui);
   else if (g.match) drawLiegt(r, g, ui);
+  else if (g.turm && ui.mode === 'dead') drawTurmEnde(r, g, ui);
   else if (ui.mode === 'dead') {
     drawDead(r, g, ui);
   }

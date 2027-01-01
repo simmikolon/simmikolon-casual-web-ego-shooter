@@ -67,7 +67,7 @@ export class Doors {
             this.opens++;
             const dist = Math.hypot(d.x - g.x, d.z - g.z);
             if (dist < 20) g.sfx.doorOpen(gateVol(dist));
-            if (dist < 6) g.learn('tuer');
+            if (dist < 6 && !g.turm) g.learn('tuer');
           }
           d.moving = 1;
         }
@@ -103,6 +103,10 @@ export class Doors {
 
   /** Zeichnet die Türen: eine Steinplatte quer im Durchgang, die nach oben in den Sturz fährt; ihre Rune glüht. */
   draw(r: Renderer, cam: Camera, time: number): void {
+    if (this.g.turm) {
+      this.g.turm.tueren(r, cam);
+      return;
+    }
     const A = this.g.arena;
     const L = r.lights;
     const tintOf = A.def.doorCol;

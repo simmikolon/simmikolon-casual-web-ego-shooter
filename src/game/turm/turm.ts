@@ -1,0 +1,296 @@
+// Der Turm: eine Partie aus Etagen. Jede ist eine Arena mit Stationen (mechanics/stationen.ts), deren erste und letzte Aufzugskabinen sind:
+// oben aussteigen, sich durch die Flure zu den Kampfplätzen vorarbeiten, dort die Wellen überstehen – dann steht der nächste Aufzug offen.
+// Was eine Etage mitbringt, steht in plan.ts (TurmDef), gebaut sind sie in etagen/. Hier liegt, was im Spiel dazukommt:
+//
+//   Lauer     in den Fluren wartet die Brut, bis man nahe genug ist
+//   Funde     Waffen und Munition liegen herum (statt über dem Altar zu schweben)
+//   Licht     flackernde Leuchtfelder: Bild und Licht gehen zusammen an und aus (das Licht selbst: draw/lamps.ts)
+//   Türen     Aufzug und Glastüren fahren zur Seite, Rolltore nach oben
+//   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
+import { rand } from '../../core/util';
+import type { Camera, Renderer, RGB } from '../../gfx/renderer';
+import { SPARK, WHITE } from '../common';
+import type { Gate } from '../arena';
+import { KALIBER } from '../data/arsenal';
+import type { MutId, PerkId } from '../data/perks';
+import type { WavePlan } from '../data/waves';
+import type { Game } from '../game';
+import type { Tasche } from '../weapons/arsenal';
+import { helligkeit, type TurmDef } from './plan';
+
+/** So nah (Schritte) muss man kommen, damit sich regt, was in den Fluren wartet – und so nah, wenn man es schon sehen kann */
+const WACH = 6,
+  WACH_SICHT = 11;
+/** So lange (s) fährt der Aufzug, ehe die nächste Etage kommt */
+const FAHRT = 2.4;
+/** Pause zwischen zwei Wellen – und nach einem Fürsten */
+const PAUSE = 14,
+  PAUSE_FUERST = 24;
+/** So viel vom fehlenden Leben bringt die Fahrt zurück */
+const ERHOLT = 0.5;
+
+const ZU: RGB = [1, 0.62, 0.16],
+  AUF: RGB = [0.3, 1, 0.72];
+const tmpL: [number, number, number] = [1, 1, 1];
+
+/** Was man in die nächste Etage mitnimmt */
+export interface Gepaeck {
+  hp: number;
+  maxHp: number;
+  lives: number;
+  wards: number;
+  perks: Record<PerkId, number>;
+  perkList: PerkId[];
+  phoenixUsed: boolean;
+  score: number;
+  kills: number;
+  time: number;
+  eliteKills: number;
+  bestMulti: number;
+  bestLevel: number;
+  fuersten: number;
+  tasche: Tasche | null;
+}
+
+export class Turm {
+  /** Der Aufzug ist oben: weiter mit der nächsten Etage */
+  oben = false;
+  /** So lange (s) fährt er schon (-1: noch nicht) */
+  fahrt = -1;
+  private geweckt = 0;
+  private readonly wartet: boolean[];
+  private aufzuege: Set<Gate> | null = null;
+  private funkT = 1;
+
+  constructor(
+    private readonly g: Game,
+    readonly def: TurmDef,
+  ) {
+    this.wartet = def.lauer.map(() => true);
+  }
+
+  /** Sobald alles steht: die Zählung der Wellen, und was herumliegt */
+  init(): void {
+    const { g, def } = this;
+    g.wave = g.cleared = def.vor;
+    for (const f of def.funde) g.pickups.push({ ...f, y: g.arena.groundAt(f.x, f.z) + 0.3, t: Math.random() * 3, ttl: 1e9, orbit: false, homing: false });
+  }
+
+  // ---------------------------------------------------------------- Wellen
+
+  /** die wievielte Welle dieser Etage (ab 0) */
+  private get n(): number {
+    return this.g.wave - this.def.vor - 1;
+  }
+  get plan(): WavePlan {
+    const { plaene } = this.def;
+    return plaene[Math.max(0, Math.min(plaene.length - 1, this.n))];
+  }
+  get fuerst(): boolean {
+    return this.def.fuersten.includes(this.n);
+  }
+  get vorzeichen(): MutId | null {
+    return this.def.vorzeichen?.[this.n] ?? null;
+  }
+  get pause(): number {
+    return this.fuerst ? PAUSE_FUERST : PAUSE;
+  }
+
+  // ---------------------------------------------------------------- Der Weg
+
+  /** Oben im Bild: wo man ist */
+  get ort(): string {
+    const S = this.g.stations!;
+    const { waves } = S.now;
+    if (!waves) return this.def.label;
+    return this.def.label + ' - WAVE ' + Math.max(1, S.wave) + '/' + waves;
+  }
+  /** ... und was sich eben geöffnet hat */
+  get auf(): string {
+    const S = this.g.stations!;
+    return S.at === S.list.length - 2 ? 'THE ELEVATOR IS HERE' : S.now.waves ? 'THE SHUTTER IS OPEN' : S.at ? 'FIND THE OPEN SHUTTER' : 'FIGHT YOUR WAY UP';
+  }
+
+  /** Der Spieler betritt die n-te Station. Ist es die Kabine nach oben, geht es los; sonst steht da, wo er ist */
+  ankunft(n: number): true {
+    const { g } = this;
+    const S = g.stations!;
+    if (n === S.list.length - 1 && !this.def.dach) {
+      this.fahrt = 0;
+      g.hp = Math.min(g.maxHp, g.hp + Math.round((g.maxHp - g.hp) * ERHOLT));
+      g.notes.stage('GOING UP', FAHRT + 0.6, { over: this.def.label + ' CLEARED', sub: 'CATCH YOUR BREATH', subCol: AUF });
+      return true;
+    }
+    const { name, tip, waves } = S.now;
+    if (!waves) {
+      // (Flure: hier kommt keine Welle, nur, was darin wartet)
+      g.notes.stage(name, 3, { over: this.def.label, sub: tip ?? 'SOMETHING IS IN HERE', subCol: WHITE });
+      return true;
+    }
+    const kampf = S.list.filter((s) => s.waves);
+    const orte = kampf.length,
+      nr = kampf.indexOf(S.now) + 1;
+    g.notes.stage(name, 3.4, { over: orte > 1 ? 'SECTION ' + nr + ' OF ' + orte : this.def.label, sub: tip ?? (waves === 1 ? 'ONE WAVE' : waves + ' WAVES'), subCol: WHITE });
+    return true;
+  }
+
+  update(dt: number): void {
+    const { g, def } = this;
+    if (this.fahrt >= 0 && !g.dead) {
+      this.fahrt += dt;
+      g.shake = Math.max(g.shake, 0.16);
+      if (this.fahrt >= FAHRT && !g.choice && g.choiceT <= 0) this.oben = true;
+      return;
+    }
+    if (g.dead) return;
+    for (let i = 0; i < def.lauer.length; i++) {
+      if (!this.wartet[i]) continue;
+      const l = def.lauer[i];
+      const d = Math.hypot(l.x - g.x, l.z - g.z);
+      if (d > WACH_SICHT || (d > WACH && !g.arena.los(g.x, g.z, l.x, l.z, g.arena.shot))) continue;
+      this.wartet[i] = false;
+      this.geweckt += l.n;
+      g.director.spawnPack(l.type, l.n, { x: l.x, z: l.z });
+    }
+    // aus kaputten Leuchten in der Nähe sprühen hin und wieder Funken
+    this.funkT -= dt;
+    if (this.funkT > 0) return;
+    this.funkT = rand(0.5, 1.6);
+    const nah = def.tafeln.filter((t) => t.mode !== 'alarm' && Math.hypot(t.x - g.x, t.z - g.z) < 9);
+    if (!nah.length) return;
+    const t = nah[Math.floor(Math.random() * nah.length)];
+    const x = t.x + rand(0.2, 0.8),
+      z = t.z + rand(0.2, 0.8);
+    for (let i = 0; i < 9; i++) g.parts.spawn(x, t.y - 0.05, z, rand(-0.9, 0.9), rand(-0.6, 0.3), rand(-0.9, 0.9), rand(0.35, 0.8), 0.028, SPARK, 6, 1);
+  }
+
+  // ---------------------------------------------------------------- Gepäck
+
+  /** Was mit nach oben kommt */
+  packt(): Gepaeck {
+    const { g } = this;
+    return {
+      hp: g.hp,
+      maxHp: g.maxHp,
+      lives: g.lives,
+      wards: g.wards,
+      perks: { ...g.perks },
+      perkList: [...g.perkList],
+      phoenixUsed: g.phoenixUsed,
+      score: g.score,
+      kills: g.kills,
+      time: g.time,
+      eliteKills: g.eliteKills,
+      bestMulti: g.bestMulti,
+      bestLevel: g.bestLevel,
+      fuersten: g.lord.kills,
+      tasche: g.rules.arsenal?.tasche ?? null,
+    };
+  }
+  /** ... und hier wieder aus */
+  packtAus(p: Gepaeck): void {
+    const { g } = this;
+    const { tasche, fuersten, perks, perkList, ...rest } = p;
+    Object.assign(g, rest, { perks: { ...perks }, perkList: [...perkList] });
+    g.lord.kills = g.lord.count = fuersten;
+    if (tasche) g.rules.arsenal?.pack(tasche);
+  }
+  /** Man steigt hier erst ein (Testen): mit dem, was man bis hierher gefunden hätte */
+  ruestet(): void {
+    const { arsenal } = this.g.rules;
+    if (!arsenal) return;
+    for (const id of this.def.gepaeck) arsenal.nimm(id);
+    for (const k of arsenal.kaliber) arsenal.vorrat[k] = Math.min(KALIBER[k].most, arsenal.vorrat[k] + KALIBER[k].altar);
+    this.g.lord.kills = this.g.lord.count = Math.floor(this.def.etage / 3);
+  }
+
+  // ---------------------------------------------------------------- Bild
+
+  /** Die flackernden Leuchtfelder */
+  draw(r: Renderer, cam: Camera, time: number): void {
+    const rect = r.rects.tu_leuchte;
+    if (!rect) return;
+    const hell = 1 - 0.95 * this.g.dark;
+    for (const t of this.def.tafeln) {
+      if (Math.hypot(t.x - cam.x, t.z - cam.z) > 30) continue;
+      const k = helligkeit(t.mode, t.phase, time) * hell;
+      if (k < 0.06) continue;
+      const m = 1.25 / Math.max(...t.col);
+      const c: RGB = [Math.min(1, t.col[0] * m + 0.12) * k, Math.min(1, t.col[1] * m + 0.12) * k, Math.min(1, t.col[2] * m + 0.12) * k];
+      r.world.quad(rect, [t.x, t.y, t.z], [t.x + 1, t.y, t.z], [t.x + 1, t.y, t.z + 1], [t.x, t.y, t.z + 1], 0, 0, rect.w, rect.h, WHITE, c, 1);
+    }
+  }
+
+  private istAufzug(gt: Gate): boolean {
+    if (!this.aufzuege) {
+      const { list } = this.g.stations!;
+      const A = this.g.arena;
+      const enden = [list[0].forth, list[list.length - 1].waves ? undefined : list[list.length - 1].back];
+      this.aufzuege = new Set(A.gates.filter((t) => enden.some((e) => e && t.cells.includes(e[1] * A.w + e[0]))));
+    }
+    return this.aufzuege.has(gt);
+  }
+
+  /** Rolltore und Aufzugtüren (statt der Fallgitter) */
+  tore(r: Renderer, cam: Camera, time: number): void {
+    const A = this.g.arena;
+    for (const gt of A.gates) {
+      const d = Math.hypot(gt.x - cam.x, gt.z - cam.z);
+      if (d > 46) continue;
+      const quer = gt.axis === 0;
+      // von der Seite beleuchtet, auf der man steht
+      const s = (quer ? cam.x - gt.x : cam.z - gt.z) >= 0 ? 0.6 : -0.6;
+      r.lights.sample(gt.x + (quer ? s : 0), gt.y + 1.1, gt.z + (quer ? 0 : s), tmpL, 0.16);
+      const wand = (sprite: string, von: number, bis: number, y0: number, y1: number, u0: number, v0: number, u1: number, v1: number, off = 0): void => {
+        const rect = r.prop(sprite, d, 1);
+        if (!rect) return;
+        const fx = rect.w;
+        if (quer) r.world.wallQuad(rect, gt.x + off, gt.z + von, gt.x + off, gt.z + bis, y0, y1, u0 * fx, v0 * fx, u1 * fx, v1 * fx, tmpL);
+        else r.world.wallQuad(rect, gt.x + von, gt.z + off, gt.x + bis, gt.z + off, y0, y1, u0 * fx, v0 * fx, u1 * fx, v1 * fx, tmpL);
+      };
+      if (this.istAufzug(gt)) {
+        const weg = gt.pos * gt.half * 0.95;
+        wand('tu_aufzugtuer', -gt.half - weg, -weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
+        wand('tu_aufzugtuer', gt.half + weg, weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
+      } else {
+        const hoch = gt.pos * (gt.height - 0.25);
+        for (let c = 0; c < gt.cells.length; c++) wand('tu_rolltor', c - gt.half, c + 1 - gt.half, gt.y + hoch, gt.y + gt.height, 0, 4 - (gt.height - hoch), 1, 4);
+      }
+      // das Signal im Sturz: bernstein = zu, grün = frei
+      const frei = !this.g.gates.down(gt);
+      const k = frei ? 1 : 0.75 + 0.25 * Math.sin(time * 3);
+      const c: RGB = frei ? AUF : [ZU[0] * k, ZU[1] * k, ZU[2] * k];
+      const y = gt.y + gt.height + 0.06;
+      for (const off of [-0.512, 0.512]) {
+        const { white } = r.rects;
+        if (quer) r.world.wallQuad(white, gt.x + off, gt.z - 0.4, gt.x + off, gt.z + 0.4, y, y + 0.09, 1, 1, 3, 3, WHITE, c, 1);
+        else r.world.wallQuad(white, gt.x - 0.4, gt.z + off, gt.x + 0.4, gt.z + off, y, y + 0.09, 1, 1, 3, 3, WHITE, c, 1);
+      }
+    }
+  }
+
+  /** Glastüren: sie fahren zur Seite in die Wand */
+  tueren(r: Renderer, cam: Camera): void {
+    const A = this.g.arena;
+    for (const t of A.doors) {
+      const d = Math.hypot(t.x - cam.x, t.z - cam.z);
+      if (d > 34) continue;
+      const rect = r.prop('tu_glastuer', d, 1);
+      if (!rect) continue;
+      const y = A.groundAt(t.x, t.z);
+      const quer = t.axis === 0;
+      const s = (quer ? cam.x - t.x : cam.z - t.z) >= 0 ? 0.55 : -0.55;
+      r.lights.sample(t.x + (quer ? s : 0), y + 1, t.z + (quer ? 0 : s), tmpL, 0.12);
+      const n = t.cells.length;
+      for (let c = 0; c < n; c++) {
+        const links = n > 1 && c < n / 2;
+        const weg = t.pos * (n / 2) * 0.95 * (links ? -1 : 1) * (n > 1 ? 1 : 2);
+        const a = c - t.half + weg,
+          b = a + 1;
+        const [u0, u1] = links || n === 1 ? [0, rect.w] : [rect.w, 0];
+        if (quer) r.world.wallQuad(rect, t.x, t.z + a, t.x, t.z + b, y, y + t.height, u0, 0, u1, rect.w * 2.25, tmpL);
+        else r.world.wallQuad(rect, t.x + a, t.z, t.x + b, t.z, y, y + t.height, u0, 0, u1, rect.w * 2.25, tmpL);
+      }
+    }
+  }
+}

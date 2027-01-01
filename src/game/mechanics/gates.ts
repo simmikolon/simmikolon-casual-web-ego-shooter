@@ -188,6 +188,7 @@ export class Gates {
 
   /** Rotes Glimmen, wo der Weg versperrt ist; was gleich wechselt, flackert. */
   lights(L: LightSet, time: number, dk: number): void {
+    if (this.g.turm) return;
     for (const gt of this.g.arena.gates) {
       const due = this.due(gt);
       if (!due && !this.down(gt)) continue;
@@ -199,6 +200,10 @@ export class Gates {
   }
 
   draw(r: Renderer, cam: Camera, time: number): void {
+    if (this.g.turm) {
+      this.g.turm.tore(r, cam, time);
+      return;
+    }
     const A = this.g.arena;
     const L = r.lights;
     const white = r.rects.white;

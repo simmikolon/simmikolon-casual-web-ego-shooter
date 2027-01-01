@@ -31,7 +31,7 @@ import { play } from './app/play';
 import { showArt } from './dev/art';
 import { allScenery } from './art/deko';
 import { simulate } from './dev/sim';
-import { dropGates, skipAhead, standAt } from './dev/switches';
+import { dropGates, skipAhead, standAt, testStation } from './dev/switches';
 import { fillZoo } from './dev/zoo';
 import { Input } from './input';
 import { Perf } from './perf';
@@ -91,7 +91,7 @@ function boot(): void {
   if (params.has('sim')) simulate(app);
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
-  if (app.bot && !params.has('deathmatch')) {
+  if (app.bot && !params.has('deathmatch') && !params.has('turm')) {
     app.start();
     skipAhead(app.game, app.pilot);
   }
@@ -113,6 +113,13 @@ function boot(): void {
   if (params.has('deathmatch')) {
     app.duell.ausUrl();
     if (app.bot) skipAhead(app.game, app.pilot);
+  }
+
+  // Zum Testen: ?turm=3 beginnt gleich auf der dritten Etage des Turms
+  if (params.has('turm') && !app.zoo) {
+    app.turm.ausUrl();
+    if (app.bot) skipAhead(app.game, app.pilot);
+    else testStation(app.game);
   }
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen

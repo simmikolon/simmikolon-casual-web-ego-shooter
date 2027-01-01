@@ -8,6 +8,7 @@ import type { Game } from '../game';
 import type { Camera, LightSet, Renderer } from '../../gfx/renderer';
 import { clamp, lerp } from '../../core/util';
 import { away, SOUL, WHITE } from '../common';
+import { helligkeit } from '../turm/plan';
 import { lootColor } from './loot';
 import { FACKEL_BILDER } from '../../art/deko/fackel';
 import { FEUER_BILDER } from '../../art/deko/hoelle';
@@ -69,6 +70,7 @@ export class Lamps {
         }
         k *= 1 - 0.45 * dk;
       } else if (l.mode === 'steady') k = 1 - 0.92 * dk;
+      else if (l.mode) k = helligkeit(l.mode, l.phase, time) * (1 - 0.92 * dk);
       else {
         // Fackeln und Laternen flackern – in der Finsternis sind sie so gut wie aus
         k = (0.88 + 0.12 * Math.sin(time * 11 + l.phase) * Math.sin(time * 7.3 + l.phase * 2.1)) * (1 - 0.92 * dk);

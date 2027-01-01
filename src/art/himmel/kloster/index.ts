@@ -11,7 +11,7 @@ import { stadt } from './stadt';
 import { sterne } from './sterne';
 import { baenke, band, fetzen } from './wolken';
 
-export function kloster(): Flaeche {
+export function kloster(unten: typeof stadt = stadt): Flaeche {
   const w = RUND,
     h = HOCH * 2 + MOND;
   const d = new Uint8Array(w * h * 4);
@@ -23,7 +23,7 @@ export function kloster(): Flaeche {
     d[i] = hell * 255;
     d[i + 1] = eigen * 255;
   });
-  stadt((x, y, ebene, ton, fenster) => {
+  unten((x, y, ebene, ton, fenster) => {
     const i = an(x, y);
     d[i + 2] = ebene === 1 ? 1 + ton * 126 : 128 + ton * 127;
     d[i + 3] = fenster;

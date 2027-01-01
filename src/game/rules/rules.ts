@@ -100,8 +100,8 @@ export class Rules {
     this.called = false;
     this.callT = 0;
     g.pact.begin();
-    const plan = W.wavePlan(g.wave, g.diff.ramp);
-    const lord = W.lordWave(g.wave);
+    const plan = g.turm?.plan ?? W.wavePlan(g.wave, g.diff.ramp);
+    const lord = this.fuerst;
     D.begin(plan, lord);
     const def = g.arena.def;
     // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
@@ -109,7 +109,7 @@ export class Rules {
     else g.notes.stage(this.title, lord ? 2.8 : 2.2, { over: g.stations ? g.stations.now.name : this.last ? 'WAVE ' + g.wave : '', sub: lord ? 'AT ITS END AWAITS ' + g.lord.name : '', subCol: BLOOD });
     if (g.wave > 1 || D.lead) g.sfx.wave();
     // jede dritte Welle steht unter einem Vorzeichen
-    const mut = this.always ?? (g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
+    const mut = this.always ?? (g.turm ? g.turm.vorzeichen : g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
     this.setMutator(mut);
     const cost = plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1);
     D.fund(cost, cost, W.EAGER.grow, W.ESCORT.cost);
@@ -120,7 +120,7 @@ export class Rules {
     this.pactBrutes();
     // ab und zu schleicht ein Langfinger herein (zum Goldrausch immer)
     g.thief.due = 0;
-    if ((g.wave >= g.thief.wave || mut === 'gold') && g.wave >= THIEF_FROM) {
+    if ((g.wave >= g.thief.wave || mut === 'gold') && g.wave >= THIEF_FROM && !g.turm) {
       g.thief.due = rand(...W.THIEF_DUE);
       g.thief.wave = g.wave + Math.round(rand(...W.THIEF_EVERY));
     }
@@ -128,6 +128,11 @@ export class Rules {
     g.squads.due = g.squads.left = 0;
     if (mut !== 'swarm' && mut !== 'powder' && !D.only) g.squads.left = W.SQUADS_AT.filter((w) => g.wave >= w).length;
     if (g.squads.left > 0) g.squads.due = rand(...W.SQUAD_PAUSE.first);
+  }
+
+  /** Wartet am Ende der laufenden Welle ein Fürst? */
+  get fuerst(): boolean {
+    return this.g.turm?.fuerst ?? W.lordWave(this.g.wave);
   }
 
   /** So heißt die laufende Welle in den Bannern – an einer Station zählen nur deren eigene */
@@ -300,7 +305,7 @@ export class Rules {
       this.pay(deal.wage);
       g.notes.sub('PACT FULFILLED - YOUR REWARD: ' + Pact.wage(deal), GOLD);
     }
-    return W.lordWave(g.wave) ? W.REST_TIME_LORD : W.REST_TIME;
+    return g.turm ? g.turm.pause : this.fuerst ? W.REST_TIME_LORD : W.REST_TIME;
   }
 
   /**
@@ -331,7 +336,8 @@ export class Rules {
 
   /** Ist die letzte davon an der Reihe? Was erst danach nützt – ein Segen –, wäre jetzt umsonst. */
   get last(): boolean {
-    return this.g.wave >= this.waves;
+    // (im Turm ist erst auf dem Dach Schluss)
+    return this.g.wave >= this.waves && (!this.g.turm || this.g.turm.def.dach === true);
   }
 
   /** Bezwungen: es kommt nichts mehr, und nichts tut dem Spieler noch weh – er muss nur noch hinaus */
@@ -351,7 +357,7 @@ export class Rules {
 
   /** Er ist durch das Tor gegangen */
   get done(): boolean {
-    return this.portal.through;
+    return this.portal.through || this.g.turm?.oben === true;
   }
 
   /** Für den Autopiloten: Ist niemand in Sicht, geht er dorthin (null: der Kampf kommt zu ihm) */
@@ -497,7 +503,7 @@ export class Rules {
       if (this.restAge > W.CALL_AFTER && Math.hypot(g.x - al.x, g.z - al.z) < W.CALL_REACH) {
         this.callT += dt;
         // der Altar bietet erst einen Pakt an; mit der Wahl ist die Welle gerufen
-        if (this.callT >= W.CALL_HOLD && !g.pact.propose()) this.call();
+        if (this.callT >= W.CALL_HOLD && (g.turm || !g.pact.propose())) this.call();
       } else this.callT = Math.max(0, this.callT - dt * 2);
     } else this.callT = 0;
     return true;

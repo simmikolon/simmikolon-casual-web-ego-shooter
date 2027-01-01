@@ -1,0 +1,74 @@
+// Der Turm (ArenaDef.turm): was eine Etage über die Arena hinaus mitbringt – ihre Wellen, was in den Fluren lauert, was herumliegt und
+// welche Leuchten flackern. Die Etagen selbst stehen in etagen/, ihren Ablauf führt turm.ts.
+import type { RGB } from '../../gfx/renderer';
+import type { Kaliber, WaffenId } from '../data/arsenal';
+import type { EType } from '../data/enemies';
+import type { MutId } from '../data/perks';
+import type { WavePlan } from '../data/waves';
+
+/** So brennt eine Leuchte: ruhige Röhre, defekte, Alarmleuchte, langsames Atmen, fast aus (nur ab und zu ein Zucken) */
+export type Lichtart = 'roehre' | 'defekt' | 'alarm' | 'atmet' | 'zuckt';
+
+/** Wer in den Fluren wartet, bis man nahe genug ist */
+export interface Lauer {
+  type: EType;
+  n: number;
+  x: number;
+  z: number;
+}
+
+/** Was auf der Etage zu finden ist */
+export interface Fund {
+  x: number;
+  z: number;
+  kind: 'waffe' | 'mun' | 'heart' | 'ward' | 'life';
+  waffe?: WaffenId;
+  cal?: Kaliber;
+  zahl?: number;
+}
+
+/** Leuchtfeld in der Decke, das nicht ruhig brennt: Bild und Licht flackern zusammen (das Licht steht in ArenaDef.lights) */
+export interface Tafel {
+  x: number;
+  y: number;
+  z: number;
+  col: RGB;
+  mode: Lichtart;
+  phase: number;
+}
+
+export interface TurmDef {
+  /** die wievielte Etage (ab 0), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
+  etage: number;
+  label: string;
+  /** Ihre erste Welle zählt als die danach: so stark ist die Brut hier schon */
+  vor: number;
+  /** je Welle ihr Umfang; an welchen (ab 0) ein Fürst wartet; welche unter einem Vorzeichen stehen */
+  plaene: WavePlan[];
+  fuersten: number[];
+  vorzeichen?: Record<number, MutId>;
+  lauer: Lauer[];
+  funde: Fund[];
+  tafeln: Tafel[];
+  /** Womit man sie betritt, wenn man nicht von unten kommt (Waffen: zweimal genannt = ein Paar) */
+  gepaeck: WaffenId[];
+  /** Die letzte: kein Aufzug mehr, am Ende öffnet sich das Tor */
+  dach?: boolean;
+}
+
+/** So hell brennt eine Leuchte dieser Art gerade (0..1) */
+export function helligkeit(art: Lichtart, phase: number, t: number): number {
+  const w = t + phase * 7.3;
+  if (art === 'roehre') return 0.97 + 0.03 * Math.sin(w * 90);
+  if (art === 'atmet') return 0.72 + 0.28 * Math.sin(w * 1.3);
+  if (art === 'alarm') {
+    const k = (w * 0.8) % 1;
+    return k < 0.5 ? Math.sin(k * 2 * Math.PI) ** 0.7 : 0.04;
+  }
+  // Startversuche einer kaputten Röhre: Salven aus An und Aus, dazwischen brennt sie (oder bleibt dunkel)
+  const takt = Math.floor(w * 0.9),
+    wuerfel = Math.abs(Math.sin(takt * 127.1 + phase * 311.7)) % 1;
+  const zittert = Math.sin(w * 61) * Math.sin(w * 37 + phase) > 0.05 ? 1 : 0.12;
+  if (art === 'zuckt') return wuerfel > 0.72 ? zittert * 0.9 : 0.02;
+  return wuerfel > 0.45 ? 0.94 + 0.06 * Math.sin(w * 80) : zittert;
+}
