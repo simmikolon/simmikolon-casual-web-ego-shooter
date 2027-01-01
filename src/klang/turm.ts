@@ -40,8 +40,8 @@ export function funkt({ t, out, tone, burst }: Kit, zeichen: number): void {
     const d = 0.07 + Math.random() * 0.08,
       // (am Ende des Satzes sinkt die Stimme)
       f = (96 + Math.random() * 26) * (1 - 0.22 * (i / silben));
-    tone('sawtooth', f, f * 0.9, s, d, 0.05, out, 0.012);
-    burst('bandpass', 620 + Math.random() * 1300, 5, s, d * 1.1, 0.17, out, 500 + Math.random() * 1100);
+    tone('sawtooth', f, f * 0.9, s, d, 0.11, out, 0.012);
+    burst('bandpass', 620 + Math.random() * 1300, 5, s, d * 1.1, 0.42, out, 500 + Math.random() * 1100);
     if (Math.random() < 0.3) burst('highpass', 3200, 0.8, s + d, 0.04, 0.05, out);
     s += d + 0.018 + (Math.random() < 0.16 ? 0.2 : 0);
   }
