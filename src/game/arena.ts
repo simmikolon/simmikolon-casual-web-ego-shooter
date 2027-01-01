@@ -493,7 +493,8 @@ export class Arena {
     const tg = def.theme.glow;
     this.hasGlow = this.hasLava || (this.hasWater && tg[0] + tg[1] + tg[2] > 0);
     this.hasGlow2 = this.hasLava && this.hasWater && def.theme.glow2 !== undefined;
-    this.hasHeights = heights;
+    // (auch ein Loch in einem ebenen Boden ist ein Höhenunterschied)
+    this.hasHeights = heights || deep;
     this.hasShade = shaded;
     this.hasDark = dim;
     this.hasMist = misty;

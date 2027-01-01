@@ -69,8 +69,46 @@ export interface Schranke {
   bz: number;
 }
 
+/** Ein Förderband (band.ts): diese Zellen laufen nach (a,b), so schnell (Schritte je Sekunde) */
+export interface Foerderband {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  a: number;
+  b: number;
+  v: number;
+}
+
+/** Ein Selbstschussgeschütz unter der Decke `y` (geschuetz.ts) */
+export interface Selbstschuss {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Ein Gegengewicht (gewicht.ts): Es stürzt auf (x,z), so breit wie `w`, alle `takt` Sekunden */
+export interface Gewicht {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  takt: number;
+  phase: number;
+}
+
+/** Eine Anzeige an der Wand (schirm.ts), Mitte unten bei (x,y,z), sie läuft nach `lauf`: der Lageplan der Etage oder die Warteschleife */
+export interface Anzeige {
+  art: 'lage' | 'schleife';
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  lauf: [number, number];
+}
+
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
-export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk';
+export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk' | 'post' | 'telefone' | 'wache' | 'winden';
 
 export interface TurmDef {
   /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
@@ -93,6 +131,14 @@ export interface TurmDef {
   schranken: Schranke[];
   /** Wer kommt, wenn eine Schranke anschlägt, und von wo */
   alarm: Lauer[];
+  baender: Foerderband[];
+  geschuetze: Selbstschuss[];
+  /** Hier schaltet man sie um */
+  pult?: { x: number; z: number };
+  gewichte: Gewicht[];
+  anzeigen: Anzeige[];
+  /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */
+  schaechte: [number, number, number, number][];
   /** Dieses Rolltor (seine erste Zelle) ist die runde Tür des Haupttresors */
   rundtuer?: [number, number];
   /** So viele Gasflaschen stehen auf den Kampfplätzen (bau.ts sucht ihnen Ecken) */

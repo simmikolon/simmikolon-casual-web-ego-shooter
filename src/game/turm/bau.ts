@@ -9,6 +9,7 @@
 //   tuer, tor        Glastür (fährt auf) und Rolltor (das bewegen die Stationen)
 //   aufzug           Kabine mit Tür
 //   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
+//   band, schacht, geschuetz, gewicht, anzeige   was sich auf der Etage bewegt (band.ts, schacht.ts, geschuetz.ts, gewicht.ts, schirm.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
 // Gewürfelt wird nur mit eigener Saat: eine Etage sieht immer gleich aus.
@@ -17,7 +18,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Fund, Haengt, Lauer, Lichtart, Schranke, Sprengstoff, Tafel, TurmDef, Ventil } from './plan';
+import type { Anzeige, Foerderband, Fund, Gewicht, Haengt, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Tafel, TurmDef, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -65,7 +66,8 @@ const MAUER = 0,
   FENSTER = 6,
   LEER = 7,
   PANZER = 8,
-  KANTE = 9;
+  KANTE = 9,
+  SCHACHT = 10;
 /** So weit unter dem Boden geht die Fassade weiter, wenn man am Fenster hinabschaut */
 const TIEF = -14;
 /** Höhe der Durchgänge */
@@ -121,6 +123,11 @@ export class Bau {
   readonly ventile: Ventil[] = [];
   readonly schranken: Schranke[] = [];
   readonly alarm: Lauer[] = [];
+  readonly baender: Foerderband[] = [];
+  readonly geschuetze: Selbstschuss[] = [];
+  readonly gewichte: Gewicht[] = [];
+  readonly anzeigen: Anzeige[] = [];
+  private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
     readonly w: number,
@@ -216,7 +223,7 @@ export class Bau {
         H = z1 - z0 + 3;
       const offen = (x: number, z: number): boolean => {
         const k = this.art[this.i(x, z)];
-        return k !== MAUER && k !== BLOCK && k !== SCHEIBE && k !== FENSTER && k !== PANZER && k !== KANTE && !(ohne && x >= x0 && x <= x1 && z >= z0 && z <= z1);
+        return k !== MAUER && k !== BLOCK && k !== SCHEIBE && k !== FENSTER && k !== PANZER && k !== KANTE && k !== SCHACHT && !(ohne && x >= x0 && x <= x1 && z >= z0 && z <= z1);
       };
       const seen = new Uint8Array(W * H);
       let n = 0;
@@ -453,6 +460,29 @@ export class Bau {
     const [a, b] = { N: [0, 1], S: [0, -1], W: [1, 0], O: [-1, 0] }[seite];
     this.ventile.push({ x: seite === 'W' ? Math.floor(x) : seite === 'O' ? Math.floor(x) + 1 : x, z: seite === 'N' ? Math.floor(z) : seite === 'S' ? Math.floor(z) + 1 : z, a, b });
   }
+  /** Förderband: Diese Zellen tragen nach `seite`, was darauf steht (band.ts) */
+  band(tile: number, seite: Seite, x0: number, z0: number, x1: number, z1: number, v = 1.9): void {
+    const [a, b] = { N: [0, -1], S: [0, 1], W: [-1, 0], O: [1, 0] }[seite];
+    this.boden(tile, x0, z0, x1, z1);
+    this.baender.push({ x0, z0, x1, z1, a, b, v });
+  }
+  /** Offener Aufzugsschacht: Hier ist kein Boden. Wer hineinfällt, ist weg – der Spieler kommt wieder (mechanics/leere.ts) */
+  schacht(x0: number, z0: number, x1: number, z1: number): void {
+    this.je(x0, z0, x1, z1, (_, __, i) => (this.art[i] = SCHACHT));
+    this.schaechte.push([x0, z0, x1, z1]);
+  }
+  /** Selbstschussgeschütz an der Decke (geschuetz.ts) */
+  geschuetz(x: number, z: number): void {
+    this.geschuetze.push({ x, z, y: this.stilAn(Math.floor(x), Math.floor(z))?.h ?? 2.75 });
+  }
+  /** Gegengewicht über (x,z) (gewicht.ts) */
+  gewicht(x: number, z: number, w: number, takt: number, phase: number): void {
+    this.gewichte.push({ x, z, w, takt, phase, y: this.stilAn(Math.floor(x), Math.floor(z))?.h ?? 4 });
+  }
+  /** Anzeige an der Wand `seite`, in der offenen Zelle (x,z) davor; `y` ist ihre Unterkante (schirm.ts) */
+  anzeige(art: Anzeige['art'], seite: Seite, x: number, z: number, y: number, w: number): void {
+    this.anzeigen.push({ art, y, w, lauf: LAUF[seite], x: seite === 'W' ? Math.floor(x) + 0.05 : seite === 'O' ? Math.floor(x) + 0.95 : x, z: seite === 'N' ? Math.floor(z) + 0.05 : seite === 'S' ? Math.floor(z) + 0.95 : z });
+  }
   flach(sprite: string, x: number, z: number, w: number, rot = 0): void {
     this.props.push({ sprite, x, y: 0.015, z, w, flat: true, rot });
   }
@@ -471,7 +501,7 @@ export class Bau {
       const i = todo.pop()!;
       for (const d of [1, -1, this.w, -this.w]) {
         const k = this.art[i + d];
-        if (seen[i + d] || k === MAUER || k === BLOCK || k === SCHEIBE || k === FENSTER || k === PANZER || k === KANTE) continue;
+        if (seen[i + d] || k === MAUER || k === BLOCK || k === SCHEIBE || k === FENSTER || k === PANZER || k === KANTE || k === SCHACHT) continue;
         seen[i + d] = 1;
         todo.push(i + d);
       }
@@ -479,7 +509,7 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten' | 'ventile' | 'schranken' | 'alarm'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten' | 'ventile' | 'schranken' | 'alarm' | 'baender' | 'geschuetze' | 'gewichte' | 'anzeigen' | 'schaechte'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
@@ -526,7 +556,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, glasdach: this.daecher },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher },
     };
   }
 
@@ -620,6 +650,8 @@ export class Bau {
       topTex: art === KANTE ? T.TU_SCHAL : T.BU_STURZ_D,
       ...(s.offen ? {} : { roofTex: decke, roofY: s.h, lintel: schritte(s.h, this.wandH), shade: 0 }),
     };
+    // (den Schacht darunter zeichnet schacht.ts)
+    if (art === SCHACHT) return { solid: false, height: 0, ceil: s.h, abyss: true, ceilTex: decke, lintel: schritte(s.h, this.wandH) };
     const ceil = art === TUER ? TUER_H : art === TOR ? TOR_H : s.offen ? 0 : s.h;
     const nebel = { mist: s.mist, mistTint: s.mistTint, dark: s.dark };
     if (art === BLOCK) {

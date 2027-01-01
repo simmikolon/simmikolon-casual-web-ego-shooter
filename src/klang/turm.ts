@@ -104,3 +104,31 @@ export function heult({ t, out, tone }: Kit): void {
     tone('sine', 1244, 1244, t + i * 0.44, 0.2, 0.02, out, 0.01);
   }
 }
+
+/** Eine Kette läuft über ihr Rad und greift nicht mehr */
+export function rasselt({ t, out, tone, burst }: Kit, vol: number): void {
+  for (let i = 0; i < 17; i++) burst('bandpass', 1500 + (i % 4) * 340, 7, t + i * (0.085 - i * 0.0018), 0.035, 0.7 * vol, out);
+  tone('sawtooth', 88, 61, t, 1.2, 0.09 * vol, out, 0.05);
+}
+/** Zwei Tonnen Eisen auf einer Stahlplatte */
+export function wummert({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('lowpass', 210, 0.9, t, 0.5, 1 * vol, out, 60);
+  burst('bandpass', 760, 2.5, t, 0.16, 0.4 * vol, out);
+  tone('sine', 74, 32, t, 0.6, 0.4 * vol, out);
+  for (const f of [231, 347, 612]) tone('triangle', f, f * 0.99, t, 0.9, 0.035 * vol, out);
+}
+/** Das Geschütz hat einen gefunden */
+export function zielt({ t, out, tone }: Kit, vol: number): void {
+  for (let i = 0; i < 5; i++) tone('square', 1480 + i * 90, 1480 + i * 90, t + i * 0.19 - i * i * 0.012, 0.05, 0.075 * vol, out);
+}
+/** ... ein Schuss daraus */
+export function knattert({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 1250, 0.9, t, 0.07, 0.5 * vol, out, 500);
+  burst('highpass', 3200, 0.7, t, 0.03, 0.22 * vol, out);
+  tone('square', 240, 90, t, 0.05, 0.09 * vol, out);
+}
+/** Das Pult nimmt den Befehl an: Relais fallen, drei Töne hinauf */
+export function schaltet({ t, out, tone, burst }: Kit): void {
+  for (const d of [0, 0.07, 0.17]) burst('bandpass', 1900, 5, t + d, 0.03, 0.4, out);
+  for (const [i, f] of [392, 523, 784].entries()) tone('square', f, f, t + 0.24 + i * 0.11, 0.14, 0.045, out), tone('sine', f * 2, f * 2, t + 0.24 + i * 0.11, 0.2, 0.03, out);
+}

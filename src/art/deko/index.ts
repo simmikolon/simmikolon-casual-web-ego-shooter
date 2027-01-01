@@ -9,6 +9,7 @@ import { beuteDeko } from './beute';
 import { bueroDeko } from './buero';
 import { turmNeuDeko } from './turm-neu';
 import { turmDreiDeko } from './turm-drei';
+import { turmFuenfDeko } from './turm-fuenf';
 import { turmVierDeko } from './turm-vier';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
@@ -37,7 +38,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...turmFuenfDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -58,6 +59,11 @@ function sonderbar(t: TurmDef | undefined): string[] {
   if (t.sprengt.some((s) => s.art === 'kasten')) out.push('tu_kasten_aus');
   if (t.ventile.length) out.push('tu_ventil');
   if (t.schranken.length) out.push('tu_sender', 'tu_sender_aus');
+  if (t.baender.length) out.push('tu_paket_a', 'tu_paket_b', 'tu_paket_c', 'tu_paket_sack');
+  if (t.geschuetze.length) out.push('tu_geschuetz', 'tu_geschuetz_aus');
+  if (t.gewichte.length) out.push('tu_gewicht');
+  if (t.schaechte.length) out.push('tu_schacht');
+  if (t.anzeigen.some((a) => a.art === 'schleife')) out.push('tu_warteschleife', 'tu_ziffern');
   if (t.rundtuer) out.push('tu_grosstuer');
   return out;
 }

@@ -177,6 +177,49 @@ export const RECHENWERK_DUNST: Stil = { ...RECHENWERK, mist: 0.36, mistTint: 1 }
 export const BANDSAAL: Stil = { ...RECHENWERK, h: 3.5 };
 export const RECHENKERN: Stil = { ...RECHENWERK, h: 6 };
 
+// ---------------------------------------------------------------- Poststelle
+const postboden = (x: number, z: number): number => (am(x, z) < 0.025 ? T.TU_PO_BLUT : T.TU_PO_BODEN);
+export const POST: Stil = { h: 2.75, boden: postboden, decke: T.TU_PO_DECKE, wand: wand(T.TU_PO_WAND0, T.TU_PO_WAND1, [[T.TU_PO_WAND_BLUT, 0.07]]) };
+export const POST_DUNKEL: Stil = { ...POST, dark: true };
+export const SORTIERHALLE: Stil = { ...POST, h: 4 };
+/** Die Wände sind Fächer, und in einem davon steckt eine Hand */
+export const FAECHERSAAL: Stil = { ...POST, h: 3.5, wand: (k, x, z) => (k === 2 ? T.TU_PO_WAND1 : am(x, z, k) < 0.07 ? T.TU_PO_FACH2 : T.TU_PO_FACH) };
+
+// ---------------------------------------------------------------- Callcenter
+const flieder = (x: number, z: number): number => (am(x, z) < 0.022 ? T.TU_CC_TEPPICH_BLUT : T.TU_CC_TEPPICH);
+const callwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  return k === 0 ? (r < 0.06 ? T.TU_CC_WAND_BLUT : T.TU_CC_WAND0) : k === 1 && r > 0.86 ? T.TU_CC_PLAKAT : T.TU_CC_WAND1;
+};
+export const CALL: Stil = { h: 2.75, boden: flieder, decke: T.TU_CC_DECKE, wand: callwand };
+export const CALL_DUNKEL: Stil = { ...CALL, dark: true };
+export const CALLSAAL: Stil = { ...CALL, h: 4 };
+
+// ---------------------------------------------------------------- Sicherheitszentrale
+const wachboden = (x: number, z: number): number => (am(x, z) < 0.03 ? T.TU_SI_BLUT : T.TU_SI_BODEN);
+const wachwand = (k: number, x: number, z: number, dx: number, dz: number): number => (k === 1 ? T.TU_SI_WAND1 : k > 1 ? T.TU_SI_PLATTE : am(x + dx * 0.3, z + dz * 0.3) < 0.14 ? T.TU_SI_WAND2 : T.TU_SI_WAND0);
+export const WACHE: Stil = { h: 2.75, boden: wachboden, decke: T.TU_SI_DECKE, wand: wachwand };
+export const WACHE_DUNKEL: Stil = { ...WACHE, dark: true };
+/** Zelle an Zelle; manche steht offen */
+export const ZELLENTRAKT: Stil = { ...WACHE, h: 4, wand: (k, x, z, dx, dz) => {
+  const n = dx !== 0 ? z : x;
+  if (k > 1 || n % 4 === 3) return wachwand(k, x, z, dx, dz);
+  return am(x + dx * 0.3, z + dz * 0.3, 4) < 0.2 ? T.TU_SI_ZELLE_AUF0 + k : T.TU_SI_ZELLE0 + k;
+} };
+export const LEITSTAND: Stil = { ...WACHE, h: 5 };
+export const WAFFENKAMMER: Stil = { ...WACHE, h: 3.5 };
+
+// ---------------------------------------------------------------- Maschinenraum der Aufzüge
+const fettboden = (x: number, z: number): number => (am(x, z) < 0.18 ? T.TU_AM_OEL : T.TU_AM_BODEN);
+const ziegelwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  return k === 0 ? (r < 0.06 ? T.TU_AM_BLUT : T.TU_AM_WAND0) : am(dx !== 0 ? z : x, dx * 3 + dz, 2) < 0.2 ? T.TU_AM_WAND2 : T.TU_AM_WAND1;
+};
+export const WINDEN: Stil = { h: 2.75, boden: fettboden, decke: T.TU_AM_DECKE, wand: ziegelwand };
+export const WINDEN_DUNKEL: Stil = { ...WINDEN, dark: true };
+export const WINDEN_DUNST: Stil = { ...WINDEN, mist: 0.32 };
+export const WINDENHALLE: Stil = { ...WINDEN, h: 6 };
+
 // ---------------------------------------------------------------- Leuchten
 export const GIFTGRUEN: Leuchtart = { tile: T.BU_LICHT_K, col: [0.26, 0.9, 0.34], r: 5.4 };
 /** (weiße Wände: da genügt ein Drittel) */
@@ -260,6 +303,17 @@ export const KONSOLE: Moebel = { h: 0.85, seite: T.TU_MF_KONSOLE, oben: T.TU_MF_
 /** Der Kern von CORVAC, 3 × 3: in der Mitte jeder Seite sitzt das, womit er denkt */
 export const KERN: Moebel = { h: 8, seite: T.TU_MF_KERN0, hoch: (k) => (k % 3 === 0 ? T.TU_MF_KERN0 : T.TU_MF_KERN2) };
 export const KERN_HIRN: Moebel = { h: 8, seite: T.TU_MF_KERN0, hoch: (k) => (k === 1 || k === 4 ? T.TU_MF_KERN1 : k % 3 === 0 ? T.TU_MF_KERN0 : T.TU_MF_KERN2) };
+export const SORTIERREGAL: Moebel = { h: 2, seite: T.TU_PO_FACH, oben: T.BU_KARTONP, hoch: (k, x, z) => (am(x, z, k) < 0.1 ? T.TU_PO_FACH2 : T.TU_PO_FACH) };
+export const PAKETE: Moebel = { h: 1, seite: T.TU_PO_KISTE, oben: T.TU_PO_KISTEP };
+export const PAKETTURM: Moebel = { h: 2, seite: T.TU_PO_KISTE, oben: T.TU_PO_KISTEP, hoch: () => T.TU_PO_KISTE };
+export const FRANKIER: Moebel = { h: 2, seite: T.TU_PO_MASCHINE0, oben: T.BU_METALL1, hoch: (k) => T.TU_PO_MASCHINE0 + Math.min(1, k) };
+export const CALLKOJE: Moebel = { h: 1.25, seite: T.TU_CC_KOJE, oben: T.TU_CC_KOJEP };
+export const ZELLE: Moebel = { h: 2, seite: T.TU_SI_ZELLE0, oben: T.BU_METALL1, hoch: (k, x, z) => (am(x, z, 4) < 0.25 ? T.TU_SI_ZELLE_AUF0 : T.TU_SI_ZELLE0) + Math.min(1, k) };
+export const WAFFENSCHRANK: Moebel = { h: 2, seite: T.TU_SI_WAFFEN0, oben: T.BU_METALL1, hoch: (k, x, z) => (am(x, z, 4) < 0.45 ? T.TU_SI_LEER0 : T.TU_SI_WAFFEN0) + Math.min(1, k) };
+export const LEITPULT: Moebel = { h: 0.85, seite: T.TU_SI_PULT, oben: T.TU_SI_PULTP };
+export const WINDE: Moebel = { h: 1, seite: T.TU_AM_MOTOR, oben: T.TU_AM_MOTORP };
+export const RELAIS: Moebel = { h: 2, seite: T.TU_AM_RELAIS0, oben: T.BU_METALL1, hoch: (k) => T.TU_AM_RELAIS0 + Math.min(1, k) };
+export const PFOSTEN: Moebel = { h: 8, seite: T.TU_AM_PFOSTEN, hoch: () => T.TU_AM_PFOSTEN };
 
 // ---------------------------------------------------------------- Farbstimmung
 const HIMMEL: Theme['sky'] = { top: [0.012, 0.014, 0.04], horizon: [0.16, 0.07, 0.2], auroraA: [0.1, 0.2, 0.5], auroraB: [0.5, 0.15, 0.5], moon: [0.95, 0.9, 0.82], moonDark: [0.55, 0.5, 0.52], halo: [0.35, 0.3, 0.5], ridge: [0.01, 0.01, 0.02] };

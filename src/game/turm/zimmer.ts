@@ -3,7 +3,7 @@ import type { RGB } from '../../gfx/renderer';
 import type { EType } from '../data/enemies';
 import type { Fund } from './plan';
 import { type Bau, type Leuchtart, type Seite, type Zimmer } from './bau';
-import { AKTENBOCK, AKTENSCHRANK, am, AUTOMAT, BANDMASCHINE, KARTON, KARTON2, KESSEL, KESSELBLECH, KOFFER, KOJE, KONFERENZ, KONSOLE, KUEBEL, PUMPE, RACK, REGAL, SCHALTKASTEN, SCHAUBECKEN, SOFA, TISCH } from './stile';
+import { AKTENBOCK, AKTENSCHRANK, am, AUTOMAT, BANDMASCHINE, CALLKOJE, KARTON, KARTON2, KESSEL, KESSELBLECH, KOFFER, KOJE, KONFERENZ, KONSOLE, KUEBEL, LEITPULT, PAKETE, PAKETTURM, PUMPE, RACK, REGAL, RELAIS, SCHALTKASTEN, SCHAUBECKEN, SOFA, SORTIERREGAL, SPIND, TISCH, WAFFENSCHRANK, WINDE } from './stile';
 
 const SCHIRM: RGB = [0.16, 0.34, 0.75],
   GRUEN: RGB = [0.12, 0.6, 0.38];
@@ -222,4 +222,63 @@ export function rechenzimmer(b: Bau, r: Zimmer): void {
   if (rng() < 0.6) b.stell(KONSOLE, x0 + 1, z === z0 ? z1 : z0, x0 + 2, z === z0 ? z1 : z0);
   b.flach('tu_lochkarten', x0 + 1 + rng() * (x1 - x0), (z0 + z1 + 1) / 2, 1.6, rng() * 6);
   toter(b, r, 0.3);
+}
+
+/** Poststube: Fächer und Pakete an den Wänden, Briefe überall */
+export function poststube(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.5) b.stell(rng() < 0.5 ? SORTIERREGAL : rng() < 0.5 ? PAKETE : PAKETTURM, x, z);
+  b.flach('tu_briefe', x0 + 1 + rng() * (x1 - x0), (z0 + z1 + 1) / 2, 1.7, rng() * 6);
+  const art = rng(),
+    x = x0 + 1 + rng() * (x1 - x0 - 1);
+  if (art < 0.4) b.deko('tu_postsack', x, (z0 + z1 + 1) / 2, 0.95);
+  else if (art < 0.65) b.deko('tu_postwagen', x, (z0 + z1 + 1) / 2, 1.35);
+  else toter(b, r, 0.5);
+}
+/** Ein Platz im Callcenter: Tisch, Telefon, und wer noch in der Leitung ist */
+export function telefonplatz(b: Bau, x: number, z: number, s: 1 | -1): void {
+  if (!b.stell(TISCH, x, z, x + 1, z)) return;
+  const w = am(x, z, 7);
+  monitor(b, x + 0.6, z + 0.5, w < 0.5 ? 'a' : 'b', w < 0.45);
+  b.deko('tu_telefon', x + 1.45, z + 0.5, 0.5, { y: 0.5, frames: 2, rate: 1.2 + w * 2.4 });
+  const n = z + 0.5 + s * 1.05;
+  if (!b.frei(x, Math.floor(n))) return;
+  if (w < 0.34) b.deko('tu_anruf', x + 1, n, 1);
+  else if (w < 0.56) b.deko('tu_aufgelegt', x + 1, n, 1);
+  else b.deko(w < 0.7 ? 'tu_stuhl_um' : 'tu_stuhl', x + 1, n, w < 0.7 ? 0.95 : 0.66);
+}
+/** Callkojen: vier Plätze an einer Trennwand aus Stoff, 5 × 3 */
+export function callkojen(b: Bau, x: number, z: number): void {
+  for (let k = 0; k < 5; k++) b.stell(CALLKOJE, x + k, z);
+  for (const s of [-1, 1] as const) telefonplatz(b, x, z + s, s), telefonplatz(b, x + 3, z + s, s);
+}
+/** Kleines Callzimmer: eine Reihe Plätze an der Wand */
+export function callzimmer(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  const s = rng() < 0.5 ? 1 : -1;
+  for (let x = x0; x < x1; x += 3) if (rng() < 0.8) telefonplatz(b, x, s > 0 ? z0 : z1, s);
+  toter(b, r, 0.3);
+}
+/** Wachstube: Spinde, ein Waffenschrank, ein Pult */
+export function wachstube(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (let x = x0; x <= x1; x++) if (rng() < 0.42) b.stell(rng() < 0.6 ? SPIND : WAFFENSCHRANK, x, rng() < 0.5 ? z0 : z1);
+  if (rng() < 0.4) b.stell(LEITPULT, x0 + 1, z0, x0 + 2, z0);
+  if (rng() < 0.3) b.deko('tu_munkiste', x1 + 0.3, z1 + 0.4, 0.9);
+  toter(b, r, 0.35);
+}
+/** Verhörzimmer: ein Tisch, eine Lampe, und die Antwort */
+export function verhoer(b: Bau, r: Zimmer): void {
+  const { x0, z0, x1 } = r;
+  const x = (x0 + x1 + 1) / 2;
+  b.deko('tu_verhoert', x, z0 + 0.7, 0.98);
+  b.flach('tu_spur', x + 0.3, z0 + 1.5, 2, 1.2);
+  b.deko('tu_stuhl_um', x - 1.2, z0 + 2.3, 0.95);
+}
+/** Triebwerkskammer: Motoren und Relais */
+export function triebwerk(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.3) b.stell(rng() < 0.55 ? WINDE : RELAIS, x, z);
+  if (rng() < 0.3) b.deko('tu_monteur', x0 + 1 + rng() * (x1 - x0), (z0 + z1 + 1) / 2, 1.15);
+  else toter(b, r, 0.25);
 }

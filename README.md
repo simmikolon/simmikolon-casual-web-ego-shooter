@@ -144,14 +144,17 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | Etage | Kampfplätze | Wellen | |
 | --- | --- | --- | --- |
 | `LOBBY` | Halle | 1 | Marmor, Säulen, Christbaum |
+| `FLOOR 02` | Sortierhalle, Zustellung | 2 | die Poststelle: Packpapier und Postblau, Wände aus Fächern, und die Förderbänder laufen noch |
 | `FLOOR 04` | Großraumbüro, Kantine | 2 | Neonlicht, Kojen, Büros aus Glas |
 | `FLOOR 06` | Wartesaal, Personalakten, Schulungsraum | 3 | die Personalabteilung: Creme und Petrol, Wände aus Schubladen, und die Bewerber sitzen noch da |
 | `FLOOR 08` | Becken, Sauna, Ruheraum | 3 | das Bad: Türkis und Rosa, Wasser, Dampf |
+| `FLOOR 09` | Saal, Qualitätssicherung | 3 | das Callcenter: ein Saal voller Kojen, jedes Telefon blinkt, und eine Tafel zählt, wer noch in der Leitung ist |
 | `FLOOR 11` | Ballsaal, Suite, Speisesaal | 3 | das Hotel: endlose Flure mit Nummern an den Türen, Kronleuchter, ein Ball an Drähten |
 | `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht, keine Fenster; am Ende `THE ARCHIVIST` |
 | `FLOOR 15` | Pumpenhalle, Schaltraum, Kesselhaus | 3 | die Haustechnik: Rohre, Gitterroste, drei glühende Kessel; aus den Ventilen schießt Dampf |
 | `FLOOR 17` | Halle der Tanks, Operationssaal, Quarantäne | 3 | die Labore: weiß und giftgrün, die Flure fast nur aus Glas |
 | `FLOOR 19` | Walhalle, Quallen, Fütterung | 3 | das Aquarium: Hinter den Fenstern liegt die Tiefsee, und etwas schwimmt um den Turm |
+| `FLOOR 20` | Zellentrakt, Leitstand, Waffenkammer | 3 | die Sicherheitszentrale: Gitter, Wände aus Schirmen, Geschütze unter der Decke |
 | `FLOOR 21` | Kaltgang, Kühlung, Leitstand | 4 | Dunst; in der zweiten Welle fällt der Strom aus |
 | `FLOOR 23` | Spielsaal, Tresor, das große Rad | 3 | das Casino: Violett und Gold, dreißig Automaten, keine Fenster; am Ende `THE CROUPIER` |
 | `FLOOR 25` | offenes Geschoss, Kran, hinter den Planen | 3 | Rohbau: Baustrahler, Schnee, und wo die Fassade hinsollte, ist nichts |
@@ -160,6 +163,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | `FLOOR 30` | Atrium, Bar, Sammlung, Sitzungssaal | 5 | am Ende `THE CHAIRMAN` |
 | `FLOOR 32` | Bändersaal, Stromversorgung, `CORVAC` | 3 | der Großrechner: Schwarz und Phosphorgrün, laufende Bänder, und in der Mitte das, was hier denkt |
 | `FLOOR 34` | alter Baum, Treibhaus, Hof des Gründers | 3 | der verwilderte Dachgarten unter Glas, davor ein Irrgarten aus Hecken |
+| `FLOOR 36` | offene Schächte, Gegengewichte, die großen Räder | 3 | der Maschinenraum der Aufzüge: Ziegel, Fett und Messing, Löcher im Boden und Eisen über dem Kopf |
 | `THE ROOF` | Landeplatz | 3 | am Ende `THE LANDLORD` |
 
 - **Flure:** Zwischen den Kampfplätzen liegen verwinkelte Zimmer. Dort kommt keine Welle, aber es wartet etwas darin – und dort liegen Waffen, Munition und Herzen.
@@ -180,6 +184,13 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Schaltkästen:** Nach drei Treffern entlädt sich ein Kasten in die nächsten sieben, die er sehen kann – und in den Spieler, wenn er danebensteht.
 - **Lichtschranken:** In der Schleuse vor dem Haupttresor gehen sie an und aus. Wer eine berührt, verbrennt sich und löst den Alarm aus, und der Wachdienst kommt; ein Schuss auf den
   Sender legt sie still (`src/game/turm/strahlen.ts`). Die runde Tür rollt erst zur Seite, wenn die Schleuse frei ist.
+- **Förderbänder:** In der Poststelle trägt das Band, was darauf steht: Pakete, die Brut und den Spieler. Wer fliegt, merkt davon nichts (`src/game/turm/band.ts`).
+- **Geschütze:** In der Sicherheitszentrale sucht erst ein Strahl, dann kommt ein kurzer Feuerstoß. Vier Treffer holen ein Geschütz herunter. Oder man bleibt im Leitstand zwei Sekunden am
+  Pult stehen: Dann wechseln alle die Seite und halten auf die Brut (`src/game/turm/geschuetz.ts`). Der Lageplan über dem Pult zeigt die ganze Etage und jeden darin (`schirm.ts`).
+- **Gegengewichte:** Im Maschinenraum rasselt erst die Kette, und die Platte blinkt, dann kracht das Gewicht herunter: Was darunter steht, trifft es schwer, auch den Spieler
+  (`src/game/turm/gewicht.ts`).
+- **Offene Schächte:** Wer hineingerät, stürzt ab. Der Spieler kommt wieder, es kostet ihn Leben; die Brut kommt nicht wieder (`src/game/mechanics/leere.ts`, gezeichnet in
+  `src/game/turm/schacht.ts`).
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
 - **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
@@ -2506,7 +2517,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
-- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 18) mit passender Bewaffnung; `&station=4` an deren vierter Station,
+- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 22) mit passender Bewaffnung; `&station=4` an deren vierter Station,
   mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,

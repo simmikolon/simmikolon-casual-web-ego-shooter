@@ -19,11 +19,16 @@ import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
 import { Automaten } from './automaten';
+import { Baender } from './band';
 import { Dampf } from './dampf';
 import { Faellt } from './faellt';
 import { Fahrt } from './fahrt';
 import { Funk } from './funk';
+import { Geschuetze } from './geschuetz';
+import { Gewichte } from './gewicht';
 import { Glas } from './glas';
+import { zeichneSchaechte } from './schacht';
+import { Anzeigen } from './schirm';
 import { Sprengt } from './sprengt';
 import { Strahlen } from './strahlen';
 import { helligkeit, type TurmDef } from './plan';
@@ -83,6 +88,10 @@ export class Turm {
   readonly automaten: Automaten;
   readonly dampf: Dampf;
   readonly strahlen: Strahlen;
+  readonly baender: Baender;
+  readonly geschuetze: Geschuetze;
+  readonly gewichte: Gewichte;
+  private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
   readonly kabine: Fahrt | null;
@@ -98,6 +107,10 @@ export class Turm {
     this.automaten = new Automaten(g, def.automaten);
     this.dampf = new Dampf(g, def.ventile);
     this.strahlen = new Strahlen(g, def.schranken, def.alarm);
+    this.baender = new Baender(g, def.baender);
+    this.geschuetze = new Geschuetze(g, def.geschuetze, def.pult);
+    this.gewichte = new Gewichte(g, def.gewichte);
+    this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
     this.wartet = def.lauer.map(() => true);
@@ -179,6 +192,9 @@ export class Turm {
     this.automaten.update(dt);
     this.dampf.update(dt);
     this.strahlen.update(dt);
+    this.baender.update(dt);
+    this.geschuetze.update(dt);
+    this.gewichte.update(dt);
     this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
@@ -239,6 +255,7 @@ export class Turm {
     this.automaten.schuss(ax, az, bx, bz);
     this.dampf.schuss(ax, az, bx, bz);
     this.strahlen.schuss(ax, az, bx, bz);
+    this.geschuetze.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
@@ -248,6 +265,7 @@ export class Turm {
     this.automaten.druckwelle(x, z, R);
     this.dampf.druckwelle(x, z, R);
     this.strahlen.druckwelle(x, z, R);
+    this.geschuetze.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -300,6 +318,11 @@ export class Turm {
     this.automaten.draw(r, cam, time);
     this.dampf.draw(r, cam, time);
     this.strahlen.draw(r, cam, time);
+    this.baender.draw(r, cam);
+    this.geschuetze.draw(r, cam, time);
+    this.gewichte.draw(r, cam, time);
+    this.anzeigen.draw(r, cam, time);
+    zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
