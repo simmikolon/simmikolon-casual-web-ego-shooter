@@ -10,6 +10,7 @@ import * as klang from '../../klang/arsenal';
 import { away, WHITE } from '../common';
 import { GRANATEN, WAFFEN, type WaffenId } from '../data/arsenal';
 import type { Game } from '../game';
+import type { Koennen } from './data';
 import type { Kaempfer } from './kaempfer';
 import type { Match } from './match';
 
@@ -43,6 +44,8 @@ const FEUER: RGB = [1, 0.62, 0.2];
 interface Geschoss {
   art: Art;
   wer: Kaempfer;
+  /** so gut (0..1) biegt ein Bolzen ein */
+  lenkt: number;
   ziel: Kaempfer | null;
   x: number;
   y: number;
@@ -78,7 +81,7 @@ export class Geschosse {
     private readonly m: Match,
   ) {}
 
-  feuert(wer: Kaempfer & { ziel: Kaempfer | null }, id: WaffenId, x: number, y: number, z: number, a: number, dmg: number): void {
+  feuert(wer: Kaempfer & { ziel: Kaempfer | null; k: Koennen }, id: WaffenId, x: number, y: number, z: number, a: number, dmg: number): void {
     const art = id as Art,
       { ziel } = wer;
     const dx = Math.cos(a),
@@ -89,7 +92,7 @@ export class Geschosse {
     const steig = ziel ? ziel.y + 0.6 - y : 0,
       T = d / v;
     const vy = art === 'granatwerfer' ? clamp(steig / T + (SCHWERE * T) / 2, 1, 6.8) : steig / T;
-    this.list.push({ art, wer, ziel, x, y, z, dx, dz, v: art === 'raketenwerfer' ? START : v, vy, t: 0, s: 0, dmg, rauch: 0, liegt: -1, spur: [], aus: false });
+    this.list.push({ art, wer, lenkt: wer.k.lenkt, ziel, x, y, z, dx, dz, v: art === 'raketenwerfer' ? START : v, vy, t: 0, s: 0, dmg, rauch: 0, liegt: -1, spur: [], aus: false });
   }
 
   /** Was gerade unterwegs ist und ihn meinen könnte: auch die Raketen und Kugeln des Spielers */
@@ -123,7 +126,7 @@ export class Geschosse {
     else if (m.art === 'plasmagewehr' && m.ziel?.lebt) {
       const ab = angDiff(Math.atan2(m.ziel.z - m.z, m.ziel.x - m.x), Math.atan2(m.dz, m.dx));
       if (Math.abs(ab) < 1.2) {
-        const a = Math.atan2(m.dz, m.dx) + clamp(ab, -BIEGT * h, BIEGT * h);
+        const a = Math.atan2(m.dz, m.dx) + clamp(ab, -BIEGT * m.lenkt * h, BIEGT * m.lenkt * h);
         m.dx = Math.cos(a);
         m.dz = Math.sin(a);
       }

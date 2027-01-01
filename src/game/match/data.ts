@@ -33,13 +33,16 @@ export interface Koennen {
   col: RGB;
   /** so lange (s) sieht er einen schon, ehe er schießt */
   merkt: number;
-  /** so weit (Bogenmaß) zielt er anfangs daneben, so schnell (je Sekunde) findet er hin, und so viel Zittern bleibt */
+  /** so weit (Bogenmaß) zielt er anfangs daneben, und so schnell (je Sekunde) findet er hin */
   fehler: number;
   findet: number;
-  zittert: number;
+  /** ... aber nie ganz: So weit (Bogenmaß, im Mittel) irrt seine Hand weiter um das Ziel. Auf acht Schritt ist man knapp 0,05 breit */
+  wackelt: number;
+  /** so lange (s) braucht sein Auge: Er zielt dorthin, wo einer eben noch war. Wer Haken schlägt, ist schon woanders */
+  hinkt: number;
   /** so schnell dreht er sich (Bogenmaß je Sekunde) */
   dreht: number;
-  /** so gut (0..1) hält er vor, wenn sein Ziel läuft */
+  /** so gut (0..1) rechnet er ein, wohin sein Ziel läuft – beim Vorhalten und für das, was sein Auge nachhinkt */
   haeltVor: number;
   /** so oft (0..1) weicht er mit dem Schub aus, wenn man auf ihn schießt */
   weicht: number;
@@ -53,14 +56,16 @@ export interface Koennen {
   versteckt: number;
   /** so lange (s) sucht er einen, den er aus den Augen verloren hat */
   sucht: number;
-  /** zwischen zwei Schüssen wartet er so viel länger als nötig (Anteil) */
+  /** zwischen zwei Schüssen wartet er so viel länger als nötig (Anteil), zwischen zwei Feuerstößen ebenso */
   zoegert: number;
+  /** so gut (0..1) lenken sich die Bolzen seines Plasmagewehrs selbst ins Ziel */
+  lenkt: number;
 }
 export const STUFEN: readonly Koennen[] = [
-  { id: 'futter', name: 'KANONENFUTTER', desc: 'SIE ZIELEN SCHLECHT UND FLIEHEN SCHNELL', col: [0.45, 1, 0.5], merkt: 0.75, fehler: 0.3, findet: 1.5, zittert: 0.085, dreht: 2.8, haeltVor: 0, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 0.9 },
-  { id: 'soeldner', name: 'SÖLDNER', desc: 'SIE KÄMPFEN, BIS ES WEHTUT', col: [0.55, 0.95, 1], merkt: 0.5, fehler: 0.22, findet: 2.1, zittert: 0.06, dreht: 4.4, haeltVor: 0.45, weicht: 0.22, haken: 0.65, sammelt: 0.6, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 0.55 },
-  { id: 'veteran', name: 'VETERAN', desc: 'SIE WEICHEN AUS UND LAUERN DIR AUF', col: [1, 0.72, 0.3], merkt: 0.29, fehler: 0.12, findet: 3.4, zittert: 0.031, dreht: 6.5, haeltVor: 0.8, weicht: 0.45, haken: 0.88, sammelt: 0.85, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.14 },
-  { id: 'henker', name: 'HENKER', desc: 'SIE VERFEHLEN SELTEN UND SUCHEN DICH', col: [1, 0.34, 0.72], merkt: 0.17, fehler: 0.07, findet: 5, zittert: 0.017, dreht: 9.5, haeltVor: 1, weicht: 0.7, haken: 1, sammelt: 1, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0 },
+  { id: 'futter', name: 'KANONENFUTTER', desc: 'SIE ZIELEN SCHLECHT UND FLIEHEN SCHNELL', col: [0.45, 1, 0.5], merkt: 0.75, fehler: 0.3, findet: 1.5, wackelt: 0.13, hinkt: 0.3, dreht: 2.8, haeltVor: 0.2, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 1.3, lenkt: 0.15 },
+  { id: 'soeldner', name: 'SÖLDNER', desc: 'SIE KÄMPFEN, BIS ES WEHTUT', col: [0.55, 0.95, 1], merkt: 0.5, fehler: 0.22, findet: 2.1, wackelt: 0.08, hinkt: 0.22, dreht: 4.4, haeltVor: 0.5, weicht: 0.22, haken: 0.65, sammelt: 0.6, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 0.8, lenkt: 0.35 },
+  { id: 'veteran', name: 'VETERAN', desc: 'SIE WEICHEN AUS UND LAUERN DIR AUF', col: [1, 0.72, 0.3], merkt: 0.29, fehler: 0.14, findet: 3, wackelt: 0.055, hinkt: 0.18, dreht: 6.5, haeltVor: 0.8, weicht: 0.45, haken: 0.88, sammelt: 0.85, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.35, lenkt: 0.5 },
+  { id: 'henker', name: 'HENKER', desc: 'SIE VERFEHLEN SELTEN UND SUCHEN DICH', col: [1, 0.34, 0.72], merkt: 0.17, fehler: 0.08, findet: 4.5, wackelt: 0.03, hinkt: 0.09, dreht: 9.5, haeltVor: 1, weicht: 0.7, haken: 1, sammelt: 1, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0.1, lenkt: 0.75 },
 ];
 export const STUFE_DEFAULT = 1;
 

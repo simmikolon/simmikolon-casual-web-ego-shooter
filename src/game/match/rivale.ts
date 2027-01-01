@@ -29,6 +29,7 @@ import { TEMPO } from './geschosse';
 import type { Kaempfer } from './kaempfer';
 import type { Match } from './match';
 import { feuert } from './waffen';
+import { Hand } from './zielen';
 
 /** So oft (s) sieht er sich um, so oft überlegt er, wohin */
 const SIEHT = 0.1,
@@ -128,7 +129,9 @@ export class Rivale implements Kaempfer {
   private readonly weiss = new Map<Kaempfer, Spur>();
   private siehtT = 0;
   /** so weit (Bogenmaß) zielt er gerade daneben */
-  private ab = 0;
+  private readonly hand = new Hand();
+  /** in diese Richtung (Bogenmaß) will er schießen */
+  private haelt = 0;
   private uhr = 0;
 
   private plantT = 0;
@@ -300,8 +303,9 @@ export class Rivale implements Kaempfer {
       }
       this.sieht.set(o, Math.min(2, was + SIEHT * (trafMich ? 2 : 1)));
       this.weiss.set(o, { x: o.x, z: o.z, vx: o.vx, vz: o.vz, t: jetzt });
-      // wen nimmt er sich vor? Den Nächsten – eher den, der auf ihn schießt, und ungern wechselt er mitten im Kampf
-      const wert = d + (o === this.ziel ? -3.5 : 0) + (trafMich ? -4 : 0) + (o.gefeit ? 12 : 0) + (was <= 0 ? 1.5 : 0);
+      // wen nimmt er sich vor? Den Nächsten – eher den, der auf ihn schießt, und ungern wechselt er mitten im Kampf. Wer schon andere am Hals hat, den lässt er eher in Ruhe:
+      // Sonst fallen alle über denselben her, und das ist meist der Spieler
+      const wert = d + (o === this.ziel ? -3.5 : 0) + (trafMich ? -4 : 0) + (o.gefeit ? 12 : 0) + (o === this.ziel ? 0 : 1.8 * this.m.bots.filter((b) => b !== this && b.ziel === o).length) + (was <= 0 ? 1.5 : 0);
       if (wert < bw) {
         bw = wert;
         best = o;
@@ -309,7 +313,7 @@ export class Rivale implements Kaempfer {
     }
     if (best !== this.ziel) {
       // ein Neuer: erst einmal daneben
-      if (best) this.ab = this.k.fehler * rand(0.6, 1.3) * (Math.random() < 0.5 ? -1 : 1);
+      if (best) this.hand.neu(this.k);
       this.ziel = best;
     }
     this.scharf = !!best && !this.panisch && (this.sieht.get(best) ?? 0) >= this.k.merkt;
@@ -322,18 +326,10 @@ export class Rivale implements Kaempfer {
     let want = this.look,
       flott = 0.55;
     if (ziel && !this.panisch) {
-      let dx = ziel.x - e.x,
-        dz = ziel.z - e.z;
-      const d = Math.hypot(dx, dz) || 0.01;
-      // was langsam fliegt, braucht Vorhalt; was sofort trifft, hinkt dem Ziel ein wenig hinterher
-      const v = TEMPO[this.waffe];
-      const lead = v ? (d / v) * k.haeltVor : -0.13 * (1 - k.haeltVor);
-      dx += ziel.vx * lead;
-      dz += ziel.vz * lead;
-      this.ab *= Math.exp(-k.findet * dt);
-      const zittert = k.zittert * (Math.sin(t * 2.7 + this.nr) * 0.6 + Math.sin(t * 6.1 + this.nr * 2) * 0.5) * (ziel.vx * ziel.vx + ziel.vz * ziel.vz > 9 ? 1.25 : 0.8);
-      want = Math.atan2(dz, dx) + this.ab + zittert;
-      this.zielK = clamp(1 - Math.abs(this.ab) / k.fehler, 0, 1);
+      const laeuft = e.vx * e.vx + e.vz * e.vz > 6;
+      want = this.hand.auf(k, e.x, e.z, ziel, TEMPO[this.waffe] ?? 0, laeuft, this.schussT < 0.2, this.m.zeit, dt);
+      this.zielK = clamp(1 - Math.abs(this.hand.ab) / k.fehler, 0, 1);
+      this.haelt = want;
       flott = 1;
     } else {
       this.zielK = 0;
@@ -408,16 +404,16 @@ export class Rivale implements Kaempfer {
     const G = GRIFF[waffe]!,
       W = WAFFEN[waffe];
     if (d > G.weit) return;
-    // (er drückt ab, wenn er glaubt, dass es passt: Wie sehr er sich irrt, weiß er nicht)
-    const nah = Math.atan2(0.45, Math.max(d, 0.6)) + 0.05 + (W.schrot ? 0.06 : 0) + Math.abs(this.ab) * 0.7;
-    if (Math.abs(angDiff(Math.atan2(ziel.z - e.z, ziel.x - e.x), this.look)) > nah) return;
+    // (er drückt ab, wenn er glaubt, dass es passt: Wie sehr er sich irrt, weiß er nicht. Gemessen wird darum an dem, worauf er hält, nicht an dem, wo der andere steht)
+    const nah = Math.atan2(0.45, Math.max(d, 0.6)) + 0.05 + (W.schrot ? 0.06 : 0);
+    if (Math.abs(angDiff(this.haelt, this.look)) > nah) return;
     const serie = !!W.hagel || !!W.strahl || !!W.bolzen;
     if (serie) {
       // Feuerstöße: je besser er ist, desto länger hält er drauf
       if (this.pause > 0) return;
       if ((this.salve -= dt) < 0) {
-        this.pause = rand(0.15, 0.6) * this.k.zoegert;
-        this.salve = rand(0.5, 1.3) + this.pause;
+        this.pause = rand(0.3, 0.9) * this.k.zoegert;
+        this.salve = rand(0.5, 1.3) / (1 + 0.5 * this.k.zoegert) + this.pause;
         if (this.pause > 0.08) return;
       }
     }
@@ -837,6 +833,7 @@ export class Rivale implements Kaempfer {
     const e = this.leib;
     if (!e || !this.lebt) return;
     this.jubelT = 0;
+    this.hand.zuckt(this.k);
     this.siehtT = Math.min(this.siehtT, 0.03);
     this.weiss.set(von, { x: von.x + rand(-1, 1), z: von.z + rand(-1, 1), vx: 0, vz: 0, t: this.m.zeit });
     // es tut weh – und von einem, den er nicht einmal sieht, erst recht

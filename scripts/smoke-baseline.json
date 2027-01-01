@@ -768,26 +768,26 @@
     },
     "deathmatch-krypta": {
       "stand": {
-        "t": 33.7,
+        "t": 36.3,
         "score": 0,
-        "kills": 2,
+        "kills": 3,
         "wave": 0,
-        "hp": 86.4,
+        "hp": 100,
         "pos": [
-          35.23537,
-          1,
-          21.59183,
-          1.65985
+          11.93884,
+          1.61091,
+          7.58644,
+          7.2824
         ],
         "level": 1,
-        "alive": 6,
+        "alive": 7,
         "dead": false,
-        "gegner": 6,
-        "gegnerSumme": 304.83649,
-        "pickups": 6,
+        "gegner": 7,
+        "gegnerSumme": 350.98139,
+        "pickups": 9,
         "boss": false
       },
-      "bild": "8a4ef860ae1eec20"
+      "bild": "52dcaf9015690b66"
     },
     "deathmatch-rabenstein": {
       "stand": {
@@ -795,22 +795,22 @@
         "score": 0,
         "kills": 4,
         "wave": 0,
-        "hp": 10.4,
+        "hp": 88.8,
         "pos": [
-          27.86419,
-          1.25,
-          39.74209,
-          28.55787
+          28.65607,
+          1,
+          43.33681,
+          17.42186
         ],
         "level": 1,
         "alive": 3,
         "dead": false,
         "gegner": 3,
-        "gegnerSumme": 156.034,
+        "gegnerSumme": 206.99309,
         "pickups": 15,
         "boss": false
       },
-      "bild": "6ef3889221b51cd1"
+      "bild": "83b1fbf8fb0bd98e"
     },
     "kern-arc": {
       "stand": {
