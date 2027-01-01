@@ -860,8 +860,8 @@ const bodies = (emit: Emit): void => titanenhand(20, HIGH, 9.4, 1, { bein: T.TIT
 
 export const SONNENGRAB: ArenaDef = {
   id: 'sonnengrab',
-  name: 'DAS SONNENGRAB',
-  where: 'IM SONNENGRAB',
+  name: 'THE SUNGRAVE',
+  where: 'IN THE SUNGRAVE',
   fein: true,
   himmel: 'sonnengrab',
   unlockWave: UNLOCK_WAVE,
@@ -892,9 +892,9 @@ export const SONNENGRAB: ArenaDef = {
     { y: MID, x0: 34, z0: 64, x1: 66, z1: 98, k: 1, sky: true },
   ],
   musicKey: -4,
-  boss: 'DER SONNENFRESSER',
+  boss: 'THE SUN EATER',
   bossKind: 'sun',
-  tip: 'ATMET DAS LOCH EIN, HINTER EINE MAUER! WEG VOM RAND!',
+  tip: 'WHEN THE HOLE INHALES, GET BEHIND A WALL! AWAY FROM THE EDGE!',
   tipCol: GOLD,
   theme: {
     fog: [0.03, 0.018, 0.055],

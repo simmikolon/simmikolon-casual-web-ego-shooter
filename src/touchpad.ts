@@ -198,7 +198,7 @@ export class TouchLayer {
     this.laden.classList.toggle('dim', !s.canLoad);
     this.sorte.style.display = s.arsenal && s.sorten ? '' : 'none';
     this.dash.style.setProperty('--k', String(Math.max(0, Math.min(1, s.dashK))));
-    const says2 = s.dashMax > 1 ? 'SCHUB ' + s.dashN + '/' + s.dashMax : 'SCHUB',
+    const says2 = s.dashMax > 1 ? 'DASH ' + s.dashN + '/' + s.dashMax : 'DASH',
       lbl2 = this.dash.querySelector('.lbl')!;
     if (lbl2.textContent !== says2) lbl2.textContent = says2;
   }
@@ -223,9 +223,9 @@ export class TouchLayer {
       return e;
     };
 
-    this.stick = el('area stick', '<div class="lbl">LAUFEN</div>');
+    this.stick = el('area stick', '<div class="lbl">MOVE</div>');
     this.knob = el('knob', '', this.stick);
-    this.aim = el('area aim', '<div class="arr l"></div><div class="arr r"></div><div class="lbl">ZIELEN + FEUERN</div>');
+    this.aim = el('area aim', '<div class="arr l"></div><div class="arr r"></div><div class="lbl">AIM + FIRE</div>');
     this.cross = el('cross', '', this.aim);
     this.top = el('top');
 
@@ -264,16 +264,16 @@ export class TouchLayer {
     };
     // zwischen Radar und Kern-Anzeige: auf niedrigen Bildschirmen rücken beide Knöpfe hoch, damit sie diese nicht verdecken
     const right = 'calc(14px + env(safe-area-inset-right))';
-    this.alt = btn('big alt play', ICON.alt, 'ENTLADUNG', 'alt', { right, top: 'calc(min(43%, 76.5% - 135px) - 35px)', color: 'rgb(255, 170, 190)' });
-    this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'SCHUB', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
+    this.alt = btn('big alt play', ICON.alt, 'NOVA', 'alt', { right, top: 'calc(min(43%, 76.5% - 135px) - 35px)', color: 'rgb(255, 170, 190)' });
+    this.dash = btn('big dash play', '<div class="ring"></div>' + ICON.dash, 'DASH', 'dash', { right, top: 'calc(min(71%, 76.5% - 49px) - 35px)', color: 'rgb(190, 250, 255)' });
     // (nur mit den klassischen Waffen: links neben der zweiten Taste)
     const beside = 'calc(100px + env(safe-area-inset-right))';
-    this.waffe = btn('mid play', ICON.waffe, 'WAFFE', 'waffe', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
-    this.laden = btn('mid play', ICON.laden, 'LADEN', 'laden', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 97px)' });
-    this.sorte = btn('mid play', ICON.sorte, 'MUNITION', 'sorte', { right: 'calc(166px + env(safe-area-inset-right))', top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
+    this.waffe = btn('mid play', ICON.waffe, 'WEAPON', 'waffe', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
+    this.laden = btn('mid play', ICON.laden, 'RELOAD', 'laden', { right: beside, top: 'calc(min(43%, 76.5% - 135px) - 97px)' });
+    this.sorte = btn('mid play', ICON.sorte, 'AMMO', 'sorte', { right: 'calc(166px + env(safe-area-inset-right))', top: 'calc(min(43%, 76.5% - 135px) - 25px)' });
     btn('small play', ICON.pause, '', 'pause', {}, this.top);
     if (document.fullscreenEnabled) btn('small', ICON.full, '', null, {}, this.top);
-    el('turn', 'GERÄT QUER HALTEN');
+    el('turn', 'ROTATE YOUR DEVICE');
 
     document.body.appendChild(root);
     this.root = root;

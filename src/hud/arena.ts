@@ -46,62 +46,62 @@ function bossBar({ r, g, ui, W, cx }: Frame, y: number): void {
 
 /** Kniffe zum Relikt ... */
 const relikt = (ui: Ui): [string, RGB][] => [
-  ['KILLS HEIZEN DEIN RELIKT AUF: JE HEISSER, DESTO GRÖSSER UND SCHNELLER', MOON],
-  ['STEHT DER KAMPF STILL, KÜHLT ES AB UND FÄLLT STUFE UM STUFE ZURÜCK', CORES.burn.col],
-  ['STUFE III WIRD NACH WELLE ' + OPEN[2] + ' FREI, STUFE IV NACH DEM ERSTEN FÜRSTEN', YELLOW],
-  ['NACH JEDER WELLE ZWEI KERNE AM ALTAR - EINER FORMT DEIN RELIKT', CORES.arc.col],
-  ['JEDEN KERN VOLLENDET EIN SEGEN: SPRENG WIRD MIT SCHWEREM KALIBER ZUM MÖRSER', CORES.blast.col],
-  ['DER ZWILLING LEGT EINE ZWEITE IN DEINE LINKE HAND', PERKS.twin.col],
-  [ui.touch || ui.pad ? 'LEERES MAGAZIN? ES LÄDT VON SELBST - AMPULLEN LASSEN DIE TOTEN FALLEN' : 'R LÄDT NACH - AMPULLEN LASSEN DIE TOTEN FALLEN', LAV],
+  ['KILLS HEAT YOUR RELIC: HOTTER, BIGGER, FASTER', MOON],
+  ['WHEN THE KILLING STOPS, IT COOLS DOWN AND DROPS TIER BY TIER', CORES.burn.col],
+  ['TIER III UNLOCKS AFTER WAVE ' + OPEN[2] + ', TIER IV AFTER THE FIRST LORD', YELLOW],
+  ['AFTER EVERY WAVE, TWO CORES AT THE ALTAR - ONE SHAPES YOUR RELIC', CORES.arc.col],
+  ['ONE BOON COMPLETES EACH CORE: BLAST PLUS HEAVY METAL MAKES A MORTAR', CORES.blast.col],
+  ['THE EVIL TWIN PUTS A SECOND ONE IN YOUR LEFT HAND', PERKS.twin.col],
+  [ui.touch || ui.pad ? 'EMPTY MAGAZINE? IT RELOADS ITSELF - THE DEAD DROP VIALS' : 'R RELOADS - THE DEAD DROP VIALS', LAV],
 ];
 /** ... und zu den klassischen Waffen */
 const klassisch = (ui: Ui): [string, RGB][] => [
-  ['DIE PISTOLE GEHT NIE LEER - WAS SONST SCHIESST, FRISST MUNITION', WAFFEN.pistole.col],
-  ['WEN DIE MACHETE FÄLLT, DER LÄSST DREIMAL SO VIEL MUNITION FALLEN', WAFFEN.machete.col],
-  ['ZWEI HIEBE FÜR ALLE VOR DIR, DER DRITTE VON OBEN FÜR EINEN: ER SPALTET SCHILDE', WAFFEN.machete.col],
-  ['NEUE WAFFEN SCHWEBEN ÜBER DEM ALTAR, NACH GESCHAFFTEN WELLEN', YELLOW],
-  ['DIE SCHROTFLINTE LÄDT PATRONE FÜR PATRONE: DRÜCK AB, UND SIE HÖRT AUF', WAFFEN.flinte.col],
-  ['NAH DRAN TRIFFT DIE GANZE GARBE - WEIT WEG NUR NOCH EIN PAAR KUGELN', WAFFEN.flinte.col],
-  ['DUM-DUM-GESCHOSSE REISSEN AUF: TRIFF EINMAL, UND ER VERBLUTET VON SELBST', WAFFEN.dumdum.col],
-  ['EXPLOSIONSGESCHOSSE STECKEN ERST: DER GETROFFENE FLIEGT ZU DEN ANDEREN - DANN KNALLT ES', WAFFEN.spreng.col],
-  ['SUPER SCHROT RÄUMT ZWEI SCHRITT WEIT ALLES AB - DAHINTER FAST NICHTS MEHR', WAFFEN.superschrot.col],
-  [ui.touch ? 'EIN KNOPF WECHSELT DIE MUNITION, SOBALD DU BESONDERE HAST' : ui.pad ? 'STEUERKREUZ HOCH ODER RUNTER WECHSELT DIE MUNITION' : 'T WECHSELT DIE MUNITION - ODER DIE ZIFFER DER WAFFE NOCH EINMAL', LAV],
-  [ui.touch ? 'DER KNOPF RECHTS TUT MIT JEDER WAFFE ETWAS ANDERES' : ui.pad ? 'LT TUT MIT JEDER WAFFE ETWAS ANDERES' : 'DER RECHTSKLICK TUT MIT JEDER WAFFE ETWAS ANDERES', LAV],
-  ['ZÜNDE DEINE GRANATEN SELBST: ERST WARTEN, BIS ALLE DARÜBER STEHEN', WAFFEN.granatwerfer.col],
-  ['LASS DIE PLASMAKUGEL MITTEN UNTER IHNEN PLATZEN, NICHT ERST AN DER WAND', WAFFEN.plasma.col],
-  ['GEWORFEN KOMMT DIE MACHETE ZURÜCK - UND SCHNEIDET AUCH AUF DEM RÜCKWEG', WAFFEN.machete.col],
-  ['HALTE DIE ZWEITE TASTE UND ZIEL IN RUHE: DIE PISTOLE TRIFFT DANN DREIMAL SO SCHWER', WAFFEN.pistole.col],
-  ['STEHEN SIE UM DICH HERUM? DIE ZWEITE TASTE LEERT DIE SCHROTFLINTE IN EINEM ZUG', WAFFEN.flinte.col],
-  ['VIELE KLEINE VOR DIR: SCHWENK DIE UZI, UND KEINER VON IHNEN KOMMT NÄHER', WAFFEN.uzi.col],
-  ['DREI RAKETEN AUF EINMAL SIND TEUER - ABER DANACH STEHT KEINER MEHR', WAFFEN.raketenwerfer.col],
-  ['PLASMAGEWEHR: HALTE DIE ZWEITE TASTE, FAHR ÜBER ALLE, LASS LOS', WAFFEN.plasmagewehr.col],
-  ['IST DER LASER HEISS, GIBT DIE ZWEITE TASTE ALLES AUF EINMAL AB', WAFFEN.laser.col],
-  ['AUS ZWEI UZIS KOMMT BLEI WIE AUS EINEM SCHLAUCH - ACHTE AUF DEN VORRAT', WAFFEN.uzi.col],
-  ['HALTE DEN LASER DRAUF: JE LÄNGER ER BRENNT, DESTO TIEFER SCHNEIDET ER', WAFFEN.laser.col],
-  ['DIE BOLZEN DES PLASMAGEWEHRS SUCHEN SICH IHR ZIEL SELBST', WAFFEN.plasmagewehr.col],
-  ['GRANATEN, DIE LIEGEN BLEIBEN, WARTEN ALS MINEN - EINE ZÜNDET DIE NÄCHSTE', WAFFEN.granatwerfer.col],
-  ['EIN RISS VERSCHLUCKT AUCH IHRE GESCHOSSE - UND ZÜNDET LIEGENDE GRANATEN', WAFFEN.gravitation.col],
-  [ui.touch ? 'IST SIE LEER, LÄDT SIE VON SELBST - SCHACHTELN LASSEN DIE TOTEN FALLEN' : ui.pad ? 'X LÄDT NACH, Y WECHSELT DIE WAFFE' : 'R LÄDT NACH, 0 BIS 9 ODER DAS MAUSRAD WECHSELT DIE WAFFE', LAV],
+  ['THE PISTOL NEVER RUNS DRY - EVERY OTHER GUN EATS AMMO', WAFFEN.pistole.col],
+  ['WHOEVER THE MACHETE FELLS DROPS THREE TIMES THE AMMO', WAFFEN.machete.col],
+  ['TWO SLASHES FOR ALL BEFORE YOU, THE THIRD FROM ABOVE FOR ONE: IT SPLITS SHIELDS', WAFFEN.machete.col],
+  ['NEW WEAPONS HOVER ABOVE THE ALTAR WHEN A WAVE IS CRUSHED', YELLOW],
+  ['THE SHOTGUN LOADS SHELL BY SHELL: PULL THE TRIGGER AND IT STOPS', WAFFEN.flinte.col],
+  ['UP CLOSE THE FULL BLAST HITS - FAR AWAY JUST A FEW PELLETS', WAFFEN.flinte.col],
+  ['DUM-DUM ROUNDS TEAR FLESH: HIT ONCE, AND THEY BLEED OUT ON THEIR OWN', WAFFEN.dumdum.col],
+  ['EXPLOSIVE SLUGS STICK FIRST: THE VICTIM FLIES TO HIS FRIENDS - THEN IT BLOWS', WAFFEN.spreng.col],
+  ['SUPER SHELLS CLEAR EVERYTHING WITHIN TWO STEPS - BEYOND THAT, ALMOST NOTHING', WAFFEN.superschrot.col],
+  [ui.touch ? 'A BUTTON SWITCHES AMMO ONCE YOU HAVE SPECIAL ROUNDS' : ui.pad ? 'D-PAD UP OR DOWN SWITCHES AMMO' : "T SWITCHES AMMO - OR PRESS THE WEAPON'S NUMBER AGAIN", LAV],
+  [ui.touch ? 'THE RIGHT BUTTON DOES SOMETHING ELSE WITH EVERY WEAPON' : ui.pad ? 'LT DOES SOMETHING ELSE WITH EVERY WEAPON' : 'RIGHT-CLICK DOES SOMETHING ELSE WITH EVERY WEAPON', LAV],
+  ['SET OFF THE GRENADES YOURSELF: WAIT UNTIL THEY ALL STAND ON TOP', WAFFEN.granatwerfer.col],
+  ['BURST THE PLASMA ORB RIGHT IN THEIR MIDST, NOT AGAINST THE WALL', WAFFEN.plasma.col],
+  ['THROW THE MACHETE AND IT RETURNS - CUTTING ALL THE WAY BACK', WAFFEN.machete.col],
+  ['HOLD ALT-FIRE AND TAKE YOUR TIME: THE PISTOL HITS THREE TIMES AS HARD', WAFFEN.pistole.col],
+  ['SURROUNDED? ALT-FIRE EMPTIES THE SHOTGUN IN ONE GO', WAFFEN.flinte.col],
+  ['A CROWD OF SMALL ONES? SWEEP THE UZI, AND NONE OF THEM GETS CLOSER', WAFFEN.uzi.col],
+  ['THREE ROCKETS AT ONCE ARE EXPENSIVE - BUT NO ONE IS LEFT STANDING', WAFFEN.raketenwerfer.col],
+  ['PLASMA RIFLE: HOLD ALT-FIRE, SWEEP ACROSS THEM ALL, LET GO', WAFFEN.plasmagewehr.col],
+  ['ONCE THE LASER IS HOT, ALT-FIRE RELEASES IT ALL AT ONCE', WAFFEN.laser.col],
+  ['TWO UZIS HOSE THEM DOWN WITH LEAD - WATCH YOUR AMMO', WAFFEN.uzi.col],
+  ['KEEP THE LASER ON THEM: THE LONGER IT BURNS, THE DEEPER IT CUTS', WAFFEN.laser.col],
+  ["THE PLASMA RIFLE'S BOLTS FIND THEIR OWN PREY", WAFFEN.plasmagewehr.col],
+  ['GRENADES LEFT LYING WAIT AS MINES - ONE SETS OFF THE NEXT', WAFFEN.granatwerfer.col],
+  ['A RIFT ALSO SWALLOWS THEIR SHOTS - AND SETS OFF GRENADES ON THE GROUND', WAFFEN.gravitation.col],
+  [ui.touch ? 'AN EMPTY GUN RELOADS ITSELF - THE DEAD DROP AMMO BOXES' : ui.pad ? 'X RELOADS, Y SWITCHES WEAPONS' : 'R RELOADS, 0 TO 9 OR THE MOUSE WHEEL SWITCHES WEAPONS', LAV],
 ];
 
 /** Kniffe, die auf der Startseite reihum unten stehen */
 export const tips = (ui: Ui): [string, RGB][] => [
   ...(ui.flags.waffen ? klassisch(ui) : relikt(ui)),
-  ['KILLS FÜLLEN DIE SEELENSCHALE: SEGEN AM ALTAR', SOUL],
-  ['BLUTMOND: FÜRST STÜRZEN, SEGEN WÄHLEN', [1, 0.5, 0.45]],
-  ['LEBENSLICHTER: ERST ERLISCHT DIE KERZE, DANN DU', CANDLE],
-  ['LETZTE WELLE GESCHAFFT? DAS TOR AM ALTAR FÜHRT HINAUS', GOLD],
+  ['KILLS FILL THE SOUL CHALICE: BOONS AT THE ALTAR', SOUL],
+  ['BLOOD MOON: SLAY THE LORD, CHOOSE A BOON', [1, 0.5, 0.45]],
+  ['LIFELIGHTS: FIRST THE CANDLE DIES, THEN YOU', CANDLE],
+  ['FINAL WAVE CRUSHED? THE GATE AT THE ALTAR LEADS OUT', GOLD],
 ];
 
 /** Die Wahl eines Segens: Er kommt vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt */
 export const boonFrom = (g: Game): [string, RGB][] =>
   g.choiceWhy === 'altar'
-    ? [['DIE SEELENSCHALE IST VOLL', SOUL]]
+    ? [['THE SOUL CHALICE IS FULL', SOUL]]
     : g.choiceWhy === 'pact'
-      ? [['DER PAKT IST ERFÜLLT', YELLOW]]
+      ? [['THE PACT IS FULFILLED', YELLOW]]
       : [
           [g.lord.name, g.lord.col],
-          ['IST GEFALLEN', LAV],
+          ['HAS FALLEN', LAV],
         ];
 
 /** Oben links unter den Punkten, die Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen. Liefert, wo darunter die Reihe der Segen beginnt. */
@@ -118,17 +118,17 @@ export function gauge({ r, g, ui }: Frame): number {
   hud.fill(19, 38, 42, 2, [0.14, 0.09, 0.22]);
   const sw = Math.round(42 * k);
   if (sw > 0) hud.fill(19, 38, sw, 2, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.8 : 0.3);
-  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text('SEGEN AM ALTAR', 66, 35, 1, SOUL, 0, 0.6);
+  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text('BOON AT THE ALTAR', 66, 35, 1, SOUL, 0, 0.6);
   return 47;
 }
 
 /** Oben in der Mitte: wo man gerade ist (vor der ersten Welle: die Ankunft) */
 export const where = (g: Game): string => {
-  if (!g.wave && g.director.lead) return 'MACH DICH BEREIT';
+  if (!g.wave && g.director.lead) return 'BRACE YOURSELF';
   const S = g.stations;
   // (hat der Ort nur eine, braucht es keine Zahl)
-  if (S) return 'STATION ' + (S.at + 1) + '/' + S.list.length + (S.now.waves > 1 ? ' - WELLE ' + Math.max(1, S.wave) + '/' + S.now.waves : '');
-  return 'WELLE ' + g.wave + '/' + g.rules.waves;
+  if (S) return 'STATION ' + (S.at + 1) + '/' + S.list.length + (S.now.waves > 1 ? ' - WAVE ' + Math.max(1, S.wave) + '/' + S.now.waves : '');
+  return 'WAVE ' + g.wave + '/' + g.rules.waves;
 };
 
 /** Darunter, in der Zeile y: der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie – was davon am dringendsten ist. Steht dort nichts: false. */
@@ -143,21 +143,21 @@ export function status(f: Frame, y: number): boolean {
   }
   if (D.lead > 0 && g.wave === 0) {
     const soon = D.restT <= 3;
-    if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('DIE BRUT KOMMT IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+    if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('THE HORDE COMES IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
   } else if (R.won) {
     // bezwungen: hinaus geht es am Altar
-    const lines = R.portal.ready ? ['DAS TOR AM ALTAR STEHT OFFEN', 'GEH HINEIN, WENN DU SO WEIT BIST'] : ['AM ALTAR ÖFFNET SICH EIN TOR'];
-    if (ui.earned) lines.push('FREIGESCHALTET: ' + ui.earned);
+    const lines = R.portal.ready ? ['THE GATE IS OPEN', 'STEP THROUGH WHEN READY'] : ['A GATE OPENS AT THE ALTAR'];
+    if (ui.earned) lines.push('UNLOCKED: ' + ui.earned);
     inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (g.stations?.done) {
     // die Station ist überstanden: weiter geht es, wenn der Spieler es will
     const next = g.stations.list[g.stations.at + 1].name;
-    if (g.stations.open) inked(hud, ['DAS GITTER IST OFFEN', 'WEITER: ' + next][Math.floor(ui.clock / 2) % 2], cx, y, 1, GOLD, 0.5, 0.4);
+    if (g.stations.open) inked(hud, ['THE GATE IS OPEN', 'NEXT: ' + next][Math.floor(ui.clock / 2) % 2], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (D.resting && g.wave > 0) {
     if (R.callT > 0 && D.restT > CALL_LEAD) {
       const w = 60,
         x = Math.round(cx - w / 2);
-      hud.text('DIE WELLE KOMMT - BLEIB STEHEN', cx, y, 1, CYAN, 0.5, 0.5);
+      hud.text('THE WAVE IS COMING - HOLD STILL', cx, y, 1, CYAN, 0.5, 0.5);
       hud.fill(x - 1, y + 9, w + 2, 4, INK);
       hud.fill(x, y + 10, Math.round((w * R.callT) / CALL_HOLD), 2, CYAN, 0.7);
       return true;
@@ -165,18 +165,18 @@ export function status(f: Frame, y: number): boolean {
     // Pause: wann es weitergeht – und wie man nicht so lange wartet
     const soon = D.restT <= 5;
     // (beides im Wechsel)
-    if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'RUFSERIE X' + R.streak + ' - RUF SIE AM ALTAR' : 'AM ALTAR RUFST DU SIE SOFORT', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
-    else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text((g.wave + 1 === R.waves ? 'LETZTE' : 'NÄCHSTE') + ' WELLE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
+    if (D.restT > CALL_LEAD && ui.clock % 5 > 3) hud.text(R.streak > 0 ? 'STREAK X' + R.streak + ' - CALL AT THE ALTAR' : 'CALL IT NOW AT THE ALTAR', cx, y, 1, R.streak > 0 ? YELLOW : DIM, 0.5, R.streak > 0 ? 0.2 : 0);
+    else if (!soon || Math.floor(ui.clock * 4) & 1) hud.text((g.wave + 1 === R.waves ? 'FINAL' : 'NEXT') + ' WAVE IN ' + Math.ceil(D.restT), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
   } else if (D.lastFew > 0) {
-    hud.text(D.lastFew === 1 ? 'NOCH EIN GEGNER' : 'NOCH ' + D.lastFew + ' GEGNER', cx, y, 1, YELLOW, 0.5, 0.4);
+    hud.text(D.lastFew === 1 ? 'ONE ENEMY LEFT' : D.lastFew + ' ENEMIES LEFT', cx, y, 1, YELLOW, 0.5, 0.4);
   } else if (g.pact.deal) {
     // der Pakt, unter dem die Welle steht
     const p = PACTS[g.pact.deal.id];
-    hud.text('PAKT: ' + p.name, cx, y, 1, p.col, 0.5, 0.3);
+    hud.text('PACT: ' + p.name, cx, y, 1, p.col, 0.5, 0.3);
   } else if (ui.goal > 0 && D.waveT < GOAL_TIME) {
     // Ziel der Partie: diese Welle schaffen, dann öffnet sich die nächste Arena (steht nur da, wenn eine Welle beginnt)
     const soon = g.wave >= ui.goal;
-    hud.text('NEUE ARENA NACH WELLE ' + ui.goal, cx, y, 1, soon ? YELLOW : DIM, 0.5, soon ? 0.4 : 0);
+    hud.text('NEW ARENA AFTER WAVE ' + ui.goal, cx, y, 1, soon ? YELLOW : DIM, 0.5, soon ? 0.4 : 0);
   } else return false;
   return true;
 }

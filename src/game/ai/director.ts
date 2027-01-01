@@ -474,7 +474,7 @@ export class Director {
     const g = this.g;
     this.lordDone = true;
     this.bossIn = W.LORD_DELAY;
-    g.notes.stage('BLUTMOND', 3.6, { look: 'blood', col: BLOOD, sub: g.lord.name + ' ERWACHT', subCol: BLOOD });
+    g.notes.stage('BLOOD MOON', 3.6, { look: 'blood', col: BLOOD, sub: g.lord.name + ' AWAKENS', subCol: BLOOD });
     g.sfx.bossWarn();
   }
 }

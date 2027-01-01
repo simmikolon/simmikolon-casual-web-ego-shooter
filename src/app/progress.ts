@@ -65,7 +65,7 @@ export class Progress {
     this.open[n] = true;
     this.earned = n;
     // (ist die Arena damit auch bezwungen, gehört das Bild dem Tor: dann sagen es die Zeile darüber und das Ergebnis)
-    if (!g.rules.won) g.notes.stage(ARENAS[n].name, 3.6, { over: 'NEUE ARENA FREIGESCHALTET' });
+    if (!g.rules.won) g.notes.stage(ARENAS[n].name, 3.6, { over: 'NEW ARENA UNLOCKED' });
     this.audio.unlock();
     // der Autopilot spielt nur zur Probe – er schaltet nichts dauerhaft frei
     if (!this.bot) store.set('open.' + ARENAS[n].id, 1);

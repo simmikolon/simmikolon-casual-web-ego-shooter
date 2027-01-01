@@ -23,7 +23,7 @@ export const DUELL_WAS = ['arena', 'bots', 'stufe', 'ende', 'ziel'] as const;
 export const DUELL_ROWS = DUELL_WAS.length;
 export const DUELL_GO = DUELL_ROWS,
   DUELL_BACK = DUELL_ROWS + 1;
-const NAMES = ['ARENA', 'GEGNER', 'KÖNNEN', 'ENDE', 'BIS'] as const;
+const NAMES = ['ARENA', 'ENEMIES', 'SKILL', 'ENDS', 'LIMIT'] as const;
 const W0 = 264,
   ROW_Y = 64,
   ROW_H = 20,
@@ -58,7 +58,7 @@ export function drawDuell(r: Renderer, ui: Ui): void {
   const cx = r.W / 2,
     x0 = Math.round(cx - W0 / 2);
   const { clock, pageT: t } = ui;
-  tagline(r, [['JEDER GEGEN JEDEN', BONE]], 9);
+  tagline(r, [['FREE FOR ALL', BONE]], 9);
   drawWord(hud, 'DEATHMATCH', cx, 25, STEEL_INK, t, 9, 1, 8);
   const k = STUFEN[wahl.stufe];
   for (let i = 0; i < DUELL_ROWS; i++) {
@@ -88,7 +88,7 @@ export function drawDuell(r: Renderer, ui: Ui): void {
       hud.text(k.name, vx - w / 2 + 38, ty, 1, k.col, 0, 0.3);
     } else {
       const z = ZIELE[wahl.ende][wahl.ziel];
-      const was = i === 0 ? arena : i === 3 ? (wahl.ende === 'kills' ? 'NACH KILLS' : 'NACH ZEIT') : wahl.ende === 'kills' ? z + ' KILLS' : z + ' MINUTEN';
+      const was = i === 0 ? arena : i === 3 ? (wahl.ende === 'kills' ? 'BY KILLS' : 'BY TIME') : wahl.ende === 'kills' ? z + ' KILLS' : z + ' MINUTES';
       hud.text(was, vx, ty, 1, c, 0.5, on ? 0.3 : 0);
     }
     if (on) {
@@ -96,15 +96,15 @@ export function drawDuell(r: Renderer, ui: Ui): void {
       barb(r, vx + ARROW, y + 10, false, true, clock);
     }
   }
-  if (t > 0.4) inked(hud, sel === 2 ? k.desc : 'KLASSISCHE WAFFEN - WER FÄLLT, STEHT WIEDER AUF', cx, FOOT_Y - 13, 1, sel === 2 ? k.col : ASH, 0.5);
+  if (t > 0.4) inked(hud, sel === 2 ? k.desc : 'CLASSIC WEAPONS - THE FALLEN RISE AGAIN', cx, FOOT_Y - 13, 1, sel === 2 ? k.col : ASH, 0.5);
   const back = sel === DUELL_BACK,
     go = sel === DUELL_GO;
   plate(r, x0, FOOT_Y, BACK_W, FOOT_H, back ? ember(clock) : 0);
-  hud.text('ZURÜCK', x0 + BACK_W / 2 - (ui.pad ? 7 : 0), FOOT_Y + 10, 1, back ? HOT : BONE, 0.5, back ? 0.3 : 0);
+  hud.text('BACK', x0 + BACK_W / 2 - (ui.pad ? 7 : 0), FOOT_Y + 10, 1, back ? HOT : BONE, 0.5, back ? 0.3 : 0);
   const gx = x0 + BACK_W + 5,
     gw = W0 - BACK_W - 5;
   row(r, gx, FOOT_Y, gw, FOOT_H, go, clock);
-  word(hud, 'KAMPF', gx + gw / 2, FOOT_Y + 3, go ? HOT_INK : STEEL_INK, go ? 0.35 : 0);
+  word(hud, 'FIGHT', gx + gw / 2, FOOT_Y + 3, go ? HOT_INK : STEEL_INK, go ? 0.35 : 0);
   if (ui.pad) {
     badge(r, 'B', x0 + BACK_W - 4, FOOT_Y + FOOT_H / 2);
     if (go) badge(r, 'A', gx + gw - 4, FOOT_Y + FOOT_H / 2);
@@ -120,10 +120,10 @@ function tafel(r: Renderer, m: Match, x: number, y: number, w: number, clock: nu
   const T = m.tafel;
   const h = 15 + T.length * ZEILE + 5;
   plate(r, x, y, w, h);
-  const KI = x + w - 50,
+  const KI = x + w - 62,
     TO = x + w - 12;
   hud.text('KILLS', KI, y + 4, 1, ASH, 1);
-  hud.text('TODE', TO, y + 4, 1, ASH, 1);
+  hud.text('DEATHS', TO, y + 4, 1, ASH, 1);
   T.forEach((o, i) => {
     const ry = y + 15 + i * ZEILE,
       ich = o === m.ich;
@@ -148,7 +148,7 @@ function meldungen(r: Renderer, m: Match, x: number, y: number, eng: boolean): v
     let tx = x + Math.round(Math.max(0, 1 - t / 0.12) * -60);
     if (wer === wen) {
       inked(hud, wen.name, tx, y, 1, c(wen));
-      inked(hud, 'IST HIN', tx + hud.textWidth(wen.name) + 6, y, 1, grau);
+      inked(hud, 'DIED', tx + hud.textWidth(wen.name) + 6, y, 1, grau);
     } else {
       inked(hud, wer.name, tx, y, 1, c(wer), 0, wer === m.ich ? 0.4 : 0.1);
       tx += hud.textWidth(wer.name) + 5;
@@ -171,14 +171,14 @@ export function drawKampf({ r, g, ui, W, cx }: Frame): void {
   hud.text(String(ich.kills), 8, 7, 2, WHITE, 0, 0.2);
   const kx = 14 + hud.textWidth(String(ich.kills)) * 2;
   inked(hud, ich.kills === 1 ? 'KILL' : 'KILLS', kx, 7, 1, LAV);
-  inked(hud, 'PLATZ ' + m.rang + '/' + T.length, kx, 16, 1, m.rang === 1 ? GOLD : LAV, 0, m.rang === 1 ? 0.3 : 0);
+  inked(hud, 'RANK ' + m.rang + '/' + T.length, kx, 16, 1, m.rang === 1 ? GOLD : LAV, 0, m.rang === 1 ? 0.3 : 0);
   meldungen(r, m, 8, 32, g.notes.title !== null);
 
   // ---- oben Mitte: wie lange noch, und der, auf den es ankommt
   const { rest } = m;
   const eilt = rest !== null && rest < 30;
   if (rest !== null) hud.text(mmss(Math.ceil(rest)), cx, 6, 2, eilt && Math.floor(ui.clock * 4) & 1 ? HOT : WHITE, 0.5, eilt ? 0.5 : 0.1);
-  else hud.text('BIS ' + m.bis, cx, 6, 2, WHITE, 0.5, 0.1);
+  else hud.text('FIRST TO ' + m.bis, cx, 6, 2, WHITE, 0.5, 0.1);
   const o = T[0] === ich ? T[1] : T[0];
   if (o) {
     const txt = o.name + ' ' + o.kills,
@@ -221,10 +221,10 @@ export function drawLiegt(r: Renderer, g: Game, ui: Ui): void {
   const y = Math.round(r.H / 2 - h / 2) + 14;
   const last = [...m.meldungen].reverse().find((o) => o.wen === m.ich);
   if (last && last.wer !== m.ich) {
-    inked(hud, 'ERLEDIGT VON', cx, y - 45, 1, BONE, 0.5);
+    inked(hud, 'SLAIN BY', cx, y - 45, 1, BONE, 0.5);
     drawWord(hud, last.wer.name, cx, y - 33, inkOf(last.wer.col), g.deadT, 9, 1, 6);
     inked(hud, last.womit, cx, y - 9, 1, BONE, 0.5);
-  } else drawWord(hud, 'SELBST SCHULD', cx, y - 33, inkOf([0.7, 0.7, 0.8]), g.deadT, 9, 1, 6);
+  } else drawWord(hud, 'YOUR OWN FAULT', cx, y - 33, inkOf([0.7, 0.7, 0.8]), g.deadT, 9, 1, 6);
   const th = tafel(r, m, Math.round(cx - w / 2), y, w, ui.clock);
   // so lange noch
   const k = Math.max(0, 1 - m.liegt / LIEGT);
@@ -237,7 +237,7 @@ export function drawLiegt(r: Renderer, g: Game, ui: Ui): void {
 export const NACH_AGAIN = 0,
   NACH_CHANGE = 1,
   NACH_ROWS = 3;
-const NACH_NAMES = ['NOCHMAL', 'AUFSTELLUNG', 'HAUPTMENÜ'] as const;
+const NACH_NAMES = ['REMATCH', 'MATCH SETUP', 'MAIN MENU'] as const;
 const NACH_H = [27, 17, 17] as const;
 const nachTop = (H: number, i: number): number => H - 8 - NACH_H.slice(i).reduce((a, b) => a + b + 4, -4);
 
@@ -260,8 +260,8 @@ export function drawNach(r: Renderer, g: Game, ui: Ui): void {
   const h = 20 + m.alle.length * ZEILE;
   const platz = nachTop(r.H, 0) - 6;
   const y = Math.max(40, Math.round(40 + (platz - 40 - h) / 2));
-  drawWord(hud, ich ? 'SIEG!' : m.rang === m.alle.length && m.alle.length > 2 ? 'LETZTER' : 'VERLOREN', cx, y - 32, ich ? inkOf(GOLD) : STEEL_INK, t, 9, 1, 8);
-  inked(hud, (ich ? 'KEINER WAR BESSER' : sieger.name + ' GEWINNT') + ' - ' + mmss(m.zeit), cx, y - 10, 1, sieger.col, 0.5, 0.2);
+  drawWord(hud, ich ? 'VICTORY!' : m.rang === m.alle.length && m.alle.length > 2 ? 'DEAD LAST' : 'DEFEATED', cx, y - 32, ich ? inkOf(GOLD) : STEEL_INK, t, 9, 1, 8);
+  inked(hud, (ich ? 'NO ONE WAS BETTER' : sieger.name + ' WINS') + ' - ' + mmss(m.zeit), cx, y - 10, 1, sieger.col, 0.5, 0.2);
   tafel(r, m, x0, y, COL_W, ui.clock);
   if (t < 1) return;
   for (let i = 0; i < NACH_ROWS; i++) {

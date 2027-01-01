@@ -20,10 +20,10 @@ export function arrive(app: App): void {
   const { touch, pad } = app.input;
   const half = ARRIVAL_TIME_NEW / 2;
   const hints: Hint[] = [
-    { title: 'LAUFEN UND ZIELEN', tip: touch ? 'LINKS LÄUFST DU - RECHTS ZIELST UND FEUERST DU' : pad ? 'MIT DEN STICKS - RT FEUERT' : 'WASD UND MAUS - LINKSKLICK FEUERT', col: CYAN, time: half },
-    { title: 'SCHUB', tip: (touch ? 'KNOPF RECHTS' : pad ? 'A' : 'SHIFT') + ' - NICHTS TRIFFT DICH, UND DU RAMMST, WER IM WEG STEHT', col: CYAN, time: half },
+    { title: 'MOVE AND AIM', tip: touch ? 'LEFT THUMB MOVES - RIGHT THUMB AIMS AND FIRES' : pad ? 'USE THE STICKS - RT FIRES' : 'WASD AND MOUSE - LEFT-CLICK FIRES', col: CYAN, time: half },
+    { title: 'DASH', tip: (touch ? 'RIGHT BUTTON' : pad ? 'A' : 'SHIFT') + ' - NOTHING CAN HIT YOU, AND YOU RAM WHOEVER IS IN YOUR WAY', col: CYAN, time: half },
     // (steht da, wenn der erste Dunst aufsteigt)
-    { title: 'VIOLETTER DUNST', tip: 'DORT KOMMT DIE BRUT HERVOR - DAS RADAR ZEIGT DIE STELLEN', col: RIFT, time: 4.5 },
+    { title: 'VIOLET HAZE', tip: 'THAT IS WHERE THE HORDE CRAWLS OUT - THE RADAR MARKS THE SPOTS', col: RIFT, time: 4.5 },
   ];
   app.game.rules.prelude(ARRIVAL_TIME_NEW, hints);
 }

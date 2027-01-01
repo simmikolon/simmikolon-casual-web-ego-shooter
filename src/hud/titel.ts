@@ -28,7 +28,7 @@ export const START_PLAY = 0,
   START_BROOD = 2,
   START_SETTINGS = 3,
   START_ITEMS = 4;
-const START_NAMES = ['SPIEL STARTEN', 'DEATHMATCH', 'DIE BRUT', 'EINSTELLUNGEN'] as const;
+const START_NAMES = ['START GAME', 'DEATHMATCH', 'THE HORDE', 'SETTINGS'] as const;
 /** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu vier passen dorthin */
 const BAR_W = 184,
   BAR_H = 19,
@@ -61,7 +61,7 @@ function drawStart(r: Renderer, ui: Ui): void {
   const x0 = Math.round(cx - BAR_W / 2);
   const t = ui.pageT;
   drawLogo(r, ui.clock, ui.sliders.gore, LOGO_Y, ledge(r.W, r.H));
-  tagline(r, [['ÜBERLEBE. BIS ZUM LETZTEN FÜRSTEN.', BONE]], LOGO_Y + LOGO.foot + 9);
+  tagline(r, [['SURVIVE. UNTIL THE LAST LORD FALLS.', BONE]], LOGO_Y + LOGO.foot + 9);
   for (let i = 0; i < START_ITEMS; i++) {
     const y = barTop(i);
     const on = i === ui.menuSel;
@@ -143,11 +143,11 @@ function drawArenas(r: Renderer, ui: Ui): void {
   const warn = !ui.selOpen && ui.denyT > 0 && Math.floor(clock * 14) & 1;
 
   // oben: wohin es geht
-  tagline(r, [['WÄHLE DEIN GRAB', ASH]], 7);
+  tagline(r, [['CHOOSE YOUR GRAVE', ASH]], 7);
   drawWord(hud, ui.selName, cx, NAME_Y, ui.selOpen ? STEEL_INK : DULL_INK, ui.selT, 9, 1, 0);
   barb(r, cx - ARROW_X, NAME_Y + 10, true, ui.spot.pick < 0, clock);
   barb(r, cx + ARROW_X, NAME_Y + 10, false, ui.spot.pick > 0, clock);
-  if (ui.selOpen) keyLine(r, [['ARENA', ui.sel + 1 + '/' + ui.arenas], ['WELLEN', '' + ui.selWaves], ['', ui.selLord, GLOW]], cx, INFO_Y, ASH, BONE);
+  if (ui.selOpen) keyLine(r, [['ARENA', ui.sel + 1 + '/' + ui.arenas], ['WAVES', '' + ui.selWaves], ['', ui.selLord, GLOW]], cx, INFO_Y, ASH, BONE);
   else {
     const col: RGB = warn ? WHITE : GLOW;
     const w = hud.textWidth(ui.selNeed) + 13;
@@ -167,8 +167,8 @@ function drawArenas(r: Renderer, ui: Ui): void {
   plate(r, x0, y, TABLE_W, TABLE_H);
   const SCORE = x0 + 174,
     TIME = x1 - 12;
-  hud.text('BESTWERT', SCORE, y + 3, 1, ASH, 1);
-  hud.text('BESTZEIT', TIME, y + 3, 1, ASH, 1);
+  hud.text('BEST SCORE', SCORE, y + 3, 1, ASH, 1);
+  hud.text('BEST TIME', TIME, y + 3, 1, ASH, 1);
   DIFFICULTIES.forEach((d, i) => {
     const ry = y + TABLE_HEAD + i * RANK_H;
     const on = d === ui.diff;
@@ -189,11 +189,11 @@ function drawArenas(r: Renderer, ui: Ui): void {
   // zurück, und der Knopf, der ohnehin gilt: er glüht immer
   const by = GO_Y + drop;
   plate(r, x0, by, BACK_W, GO_H, ui.spot.back ? ember(clock) : 0);
-  hud.text('ZURÜCK', x0 + BACK_W / 2 - (ui.pad ? 7 : 0), by + 10, 1, ui.spot.back ? HOT : BONE, 0.5, ui.spot.back ? 0.3 : 0);
+  hud.text('BACK', x0 + BACK_W / 2 - (ui.pad ? 7 : 0), by + 10, 1, ui.spot.back ? HOT : BONE, 0.5, ui.spot.back ? 0.3 : 0);
   const gx = x0 + BACK_W + GO_GAP,
     gw = TABLE_W - BACK_W - GO_GAP;
   row(r, gx, by, gw, GO_H, ui.selOpen, clock);
-  word(hud, ui.selOpen ? 'KAMPF' : 'GESPERRT', gx + gw / 2, by + 3, ui.selOpen ? HOT_INK : warn ? STEEL_INK : DULL_INK, ui.selOpen ? 0.35 : 0);
+  word(hud, ui.selOpen ? 'FIGHT' : 'LOCKED', gx + gw / 2, by + 3, ui.selOpen ? HOT_INK : warn ? STEEL_INK : DULL_INK, ui.selOpen ? 0.35 : 0);
   if (!ui.pad) return;
   badge(r, 'B', x0 + BACK_W - 4, by + GO_H / 2);
   if (ui.selOpen) badge(r, 'A', gx + gw - 4, by + GO_H / 2);

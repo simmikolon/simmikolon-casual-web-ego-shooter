@@ -293,7 +293,7 @@ export class App {
   toTrial(): void {
     const { lord, name } = BROOD[this.kin];
     this.r.melt();
-    this.enter(schauDef(lord, 'DER ' + name, 0.055));
+    this.enter(schauDef(lord, 'THE ' + name, 0.055));
     this.show = null;
     this.trial = new Trial(this.game, this.kin);
     // (mit den klassischen Waffen ist er ein Schießstand: Alles hängt am Gürtel, und nichts geht aus)

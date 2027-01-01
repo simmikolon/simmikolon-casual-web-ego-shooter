@@ -79,7 +79,7 @@ export class Picture {
       dashK: 1 - app.game.dash.cool / app.game.dash.wait,
       dashN: app.game.dash.charges,
       dashMax: app.game.dash.max,
-      altName: app.game.rules.arsenal ? (app.game.rules.arsenal.zweit?.name ?? '') : 'ENTLADUNG',
+      altName: app.game.rules.arsenal ? (app.game.rules.arsenal.zweit?.name ?? '') : 'NOVA',
       altReady: app.game.rules.arsenal?.zweitBereit ?? app.game.discharge.ready,
       arsenal: app.game.rules.arsenal !== null,
       canLoad: app.game.rules.arsenal?.canLoad ?? false,

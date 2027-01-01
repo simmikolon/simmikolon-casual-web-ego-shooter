@@ -83,7 +83,7 @@ export class Rules {
     const g = this.g;
     const { def } = g.arena;
     g.director.lead = g.director.restT = time;
-    g.notes.stage(def.name, time, { sub: def.tip ?? 'ÜBERLEBE ALLE ' + this.waves + ' WELLEN', subCol: def.tipCol ?? WHITE });
+    g.notes.stage(def.name, time, { sub: def.tip ?? 'SURVIVE ALL ' + this.waves + ' WAVES', subCol: def.tipCol ?? WHITE });
     g.notes.hint(...hints);
   }
 
@@ -94,7 +94,7 @@ export class Rules {
     g.wave++;
     g.stations?.begin(g.wave);
     if (!this.called) {
-      if (this.streak > 1) g.notes.tick('RUFSERIE VORBEI', [0.78, 0.72, 0.95]);
+      if (this.streak > 1) g.notes.tick('CALL STREAK OVER', [0.78, 0.72, 0.95]);
       this.streak = 0;
     }
     this.called = false;
@@ -105,8 +105,8 @@ export class Rules {
     D.begin(plan, lord);
     const def = g.arena.def;
     // was an dieser Arena anders ist, steht gleich unter der ersten Welle (nach einer Ankunft stand es schon da)
-    if (g.wave === 1 && def.tip && !D.lead) g.notes.stage('WELLE 1', 4.5, { sub: def.tip, subCol: def.tipCol ?? WHITE });
-    else g.notes.stage(this.title, lord ? 2.8 : 2.2, { over: g.stations ? g.stations.now.name : this.last ? 'WELLE ' + g.wave : '', sub: lord ? 'AN IHREM ENDE WARTET ' + g.lord.name : '', subCol: BLOOD });
+    if (g.wave === 1 && def.tip && !D.lead) g.notes.stage('WAVE 1', 4.5, { sub: def.tip, subCol: def.tipCol ?? WHITE });
+    else g.notes.stage(this.title, lord ? 2.8 : 2.2, { over: g.stations ? g.stations.now.name : this.last ? 'WAVE ' + g.wave : '', sub: lord ? 'AT ITS END AWAITS ' + g.lord.name : '', subCol: BLOOD });
     if (g.wave > 1 || D.lead) g.sfx.wave();
     // jede dritte Welle steht unter einem Vorzeichen
     const mut = this.always ?? (g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
@@ -133,7 +133,7 @@ export class Rules {
   /** So heißt die laufende Welle in den Bannern – an einer Station zählen nur deren eigene */
   private get title(): string {
     const S = this.g.stations;
-    return this.last ? 'LETZTE WELLE' : S?.now.waves === 1 ? 'EINE WELLE' : 'WELLE ' + (S ? S.wave + ' VON ' + S.now.waves : this.g.wave);
+    return this.last ? 'FINAL WAVE' : S?.now.waves === 1 ? 'ONE WAVE' : 'WAVE ' + (S ? S.wave + ' OF ' + S.now.waves : this.g.wave);
   }
 
   /** Es geht zur nächsten Station: der Weg dorthin bricht die Rufserie nicht. */
@@ -175,7 +175,7 @@ export class Rules {
       // (mit den klassischen Waffen gibt der Altar auch später manche mitten in einer Welle her)
       const id = this.arsenal.gift(this.g.wave - 0.5);
       if (id) this.g.notes.tick(this.arsenal.ansage(id), WAFFEN[id].col, 3.2);
-    } else if (this.g.wave === 1) this.g.notes.tick('ZWEI KERNE AM ALTAR', this.relic.present(), 3.2);
+    } else if (this.g.wave === 1) this.g.notes.tick('TWO CORES AT THE ALTAR', this.relic.present(), 3.2);
   }
 
   /** Der Pakt der Kolosse: sie kommen zu jedem Schub obendrauf (nicht aus dem Kontingent), so viele hineinpassen. */
@@ -290,15 +290,15 @@ export class Rules {
     // (was am Altar wartet, färbt die Zeile)
     if (this.arsenal) {
       const { text, col } = this.arsenal.supply();
-      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, over, sub: text, subCol: col });
+      g.notes.stage('CRUSHED!', 3.2, { look: 'glow', col: GOLD, over, sub: text, subCol: col });
     } else {
       this.relic.supply();
-      g.notes.stage('GESCHAFFT!', 3.2, { look: 'glow', col: GOLD, over, sub: 'ZWEI KERNE AM ALTAR - WÄHLE EINEN', subCol: this.relic.present() });
+      g.notes.stage('CRUSHED!', 3.2, { look: 'glow', col: GOLD, over, sub: 'TWO CORES AT THE ALTAR - CHOOSE ONE', subCol: this.relic.present() });
     }
     const deal = g.pact.settle();
     if (deal) {
       this.pay(deal.wage);
-      g.notes.sub('PAKT ERFÜLLT - DEIN LOHN: ' + Pact.wage(deal), GOLD);
+      g.notes.sub('PACT FULFILLED - YOUR REWARD: ' + Pact.wage(deal), GOLD);
     }
     return W.lordWave(g.wave) ? W.REST_TIME_LORD : W.REST_TIME;
   }
@@ -320,7 +320,7 @@ export class Rules {
     g.owed = g.choiceT = 0;
     g.choice = null;
     g.pickups = g.pickups.filter((p) => !p.orbit);
-    g.notes.stage('BEZWUNGEN!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALLE ' + (g.stations ? g.stations.list.length + ' STATIONEN' : this.waves + ' WELLEN') + ' ÜBERSTANDEN', subCol: GOLD });
+    g.notes.stage('CONQUERED!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALL ' + (g.stations ? g.stations.list.length + ' STATIONS' : this.waves + ' WAVES') + ' SURVIVED', subCol: GOLD });
     this.portal.start();
   }
 
@@ -446,11 +446,11 @@ export class Rules {
 
   /** Was ein Segen tut, in einer Zeile – und was er aus dem Relikt gerade jetzt machen würde ('' = nichts Besonderes) */
   perkWords(id: PerkId): { desc: string; fits: string } {
-    if (this.arsenal) return { desc: id === 'calm' ? 'DEIN RAUSCH KÜHLT LANGSAMER AB' : PERKS[id].desc, fits: '' };
+    if (this.arsenal) return { desc: id === 'calm' ? 'YOUR FRENZY COOLS MORE SLOWLY' : PERKS[id].desc, fits: '' };
     const form = this.relic.completes(id);
-    const fits = form ? 'WIRD: ' + form : '';
+    const fits = form ? 'BECOMES: ' + form : '';
     // (Plasma fügt die beiden Zwillinge zusammen: Das muss auf der Karte stehen, sonst wartet man auf zwei)
-    return { desc: id === 'twin' && this.g.core === 'plasma' ? 'PLASMA FÜGT BEIDE ZU EINER' : PERKS[id].desc, fits };
+    return { desc: id === 'twin' && this.g.core === 'plasma' ? 'PLASMA FUSES BOTH INTO ONE' : PERKS[id].desc, fits };
   }
 
   /** Für den Autopiloten: Was fehlt und herumliegt. Knapp an Ampullen oder Munition: die nächsten, die herumliegen (sonst nimmt er mit, was am Weg liegt) */
@@ -514,7 +514,7 @@ export class Rules {
     this.callT = 0;
     this.calls++;
     g.score += bonus;
-    g.notes.tick(this.streak > 1 ? 'RUFSERIE X' + this.streak : 'WELLE GERUFEN', WHITE);
+    g.notes.tick(this.streak > 1 ? 'CALL STREAK X' + this.streak : 'WAVE CALLED', WHITE);
     g.notes.award(bonus);
     g.sfx.wave();
   }

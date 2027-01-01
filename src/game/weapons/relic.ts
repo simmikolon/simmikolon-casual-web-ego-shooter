@@ -39,22 +39,22 @@ import { Serpents } from './serpents';
 export const MOON: RGB = [0.56, 0.68, 1];
 /** Welcher Segen einen Kern vollendet, und wie sie dann heißt */
 export const MASTER: Record<CoreKind, { perk: PerkId; name: string }> = {
-  arc: { perk: 'calm', name: 'DAUERSTRAHL' },
-  blast: { perk: 'heavy', name: 'MÖRSER' },
-  plasma: { perk: 'twin', name: 'DOPPELPLASMA' },
-  saw: { perk: 'vamp', name: 'BLUTSÄGE' },
-  burn: { perk: 'ember', name: 'FLAMMENWERFER' },
+  arc: { perk: 'calm', name: 'DEATH RAY' },
+  blast: { perk: 'heavy', name: 'MORTAR' },
+  plasma: { perk: 'twin', name: 'TWIN PLASMA' },
+  saw: { perk: 'vamp', name: 'BLOODSAW' },
+  burn: { perk: 'ember', name: 'FLAMETHROWER' },
   // (Kugeln, die durch die ganze Reihe gehen; auch sie mögen schweres Kaliber)
-  lead: { perk: 'heavy', name: 'SENSE' },
+  lead: { perk: 'heavy', name: 'SCYTHE' },
 };
 /** Welches Tier in ihm erwacht (Stufe IV), und was es kann */
 export const BEAST: Record<CoreKind, { wakes: string; can: string }> = {
-  arc: { wakes: 'WECKT DEN HIRSCH, DER DARIN RUHT', can: 'BLITZE BLEIBEN AM GEGNER HÄNGEN' },
-  blast: { wakes: 'WECKT DEN WIDDER, DER DARIN RUHT', can: 'DER WIDDER RENNT DURCH DIE MEUTE' },
-  plasma: { wakes: 'WECKT DIE KOBRA, DIE DARIN RUHT', can: 'SCHLANGEN JAGEN VON SELBST' },
-  saw: { wakes: 'WECKT DEN WOLF, DER DARIN RUHT', can: 'BLÄTTER KOMMEN ZURÜCK' },
-  burn: { wakes: 'WECKT DEN DRACHEN DARIN', can: 'DER BODEN BRENNT WEITER' },
-  lead: { wakes: 'WECKT DEN STIER, DER DARIN RUHT', can: 'DER STIER STÖSST DURCH DIE REIHE' },
+  arc: { wakes: 'WAKES THE STAG SLEEPING INSIDE', can: 'LIGHTNING CLINGS TO THE ENEMY' },
+  blast: { wakes: 'WAKES THE RAM SLEEPING INSIDE', can: 'THE RAM CHARGES THROUGH THE PACK' },
+  plasma: { wakes: 'WAKES THE COBRA SLEEPING INSIDE', can: 'SERPENTS HUNT ON THEIR OWN' },
+  saw: { wakes: 'WAKES THE WOLF SLEEPING INSIDE', can: 'BLADES COME BACK TO YOU' },
+  burn: { wakes: 'WAKES THE DRAGON INSIDE', can: 'THE GROUND KEEPS BURNING' },
+  lead: { wakes: 'WAKES THE BULL SLEEPING INSIDE', can: 'THE BULL GORES THE WHOLE LINE' },
 };
 /** Die Stufe, wie sie überall steht */
 export const ROMAN = ['', 'I', 'II', 'III', 'IV'] as const;
@@ -484,7 +484,7 @@ export class Relic {
     g.flashes.push({ x: g.x + Math.cos(g.yaw) * 0.7, y: g.eyeY + EYE - 0.2, z: g.z + Math.sin(g.yaw) * 0.7, radius: this.how === 'swap' ? 7 : 11, col, t: -this.turn / 2, life: 0.4, ball: 0 });
     // was eben noch keine Meisterform war, ist jetzt eine
     const { core } = g;
-    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA VERSCHMILZT DEINE ZWEI ZU EINER' : 'DEIN RELIKT IST VOLLENDET', subCol: col, slight: true });
+    if (core && this.master && !(now[0].meister && now[0].kern === this.kern)) g.notes.stage(MASTER[core].name, 2.4, { look: 'glow', col, sub: this.how === 'merge' ? 'PLASMA FUSES YOUR TWO INTO ONE' : 'YOUR RELIC IS COMPLETE', subCol: col, slight: true });
     g.sfx.play(klang.turn, this.stufe, this.master);
     // (ein anderer Kern, ein anderes Tier: Auch das meldet sich)
     if (core && !grown && this.stufe > 3 && now[0].kern !== this.kern) {
@@ -502,15 +502,15 @@ export class Relic {
     this.shape(true);
     const awake = this.stufe > 3;
     const what: Record<Kern, readonly string[]> = {
-      leer: ['ZWEI PFEIFEN SCHIESSEN MIT', 'SECHS PFEIFEN, UND SIE DURCHSCHLÄGT'],
-      arc: ['ZWEI BLITZE AUF EINMAL', 'DREI BLITZE AUF EINMAL'],
-      blast: ['ZWEI ROHRE, ZWEI EXPLOSIONEN', 'DREI ROHRE, DREI EXPLOSIONEN'],
-      plasma: ['ZWEI LÄUFE, ZWEI BOLZEN', 'DREI LÄUFE, DREI BOLZEN'],
-      saw: ['ZWEI BLÄTTER AUF EINMAL', 'DREI BLÄTTER AUF EINMAL'],
-      burn: ['ZWEI DÜSEN, BREITERE FLAMME', 'DREI DÜSEN, EINE WAND AUS FEUER'],
-      lead: ['ZWEI LÄUFE, DOPPELTER HAGEL', 'DREI LÄUFE, DIE SICH DREHEN'],
+      leer: ['TWO PIPES JOIN THE FIRE', 'SIX PIPES, AND IT PIERCES'],
+      arc: ['TWO LIGHTNING BOLTS AT ONCE', 'THREE LIGHTNING BOLTS AT ONCE'],
+      blast: ['TWO BARRELS, TWO EXPLOSIONS', 'THREE BARRELS, THREE EXPLOSIONS'],
+      plasma: ['TWO BARRELS, TWO BOLTS', 'THREE BARRELS, THREE BOLTS'],
+      saw: ['TWO BLADES AT ONCE', 'THREE BLADES AT ONCE'],
+      burn: ['TWO NOZZLES, A WIDER FLAME', 'THREE NOZZLES, A WALL OF FIRE'],
+      lead: ['TWO BARRELS, TWICE THE LEAD', 'THREE SPINNING BARRELS'],
     };
-    g.notes.stage('STUFE ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'DEIN RELIKT ERWACHT' : 'DEIN RELIKT WÄCHST', sub: awake ? BEAST[this.kern as CoreKind].can : what[this.kern][this.stufe - 2], subCol: col, slight: true });
+    g.notes.stage('TIER ' + ROMAN[this.stufe], 2.8, { look: 'glow', col, over: awake ? 'YOUR RELIC AWAKENS' : 'YOUR RELIC GROWS', sub: awake ? BEAST[this.kern as CoreKind].can : what[this.kern][this.stufe - 2], subCol: col, slight: true });
     g.discharge.shock(awake ? 7 : 5.5, 0, 8, col, 40);
     if (awake) g.sfx.play(klang.wake, this.kern);
     g.iframes = Math.max(g.iframes, TURN_GROW);
@@ -522,7 +522,7 @@ export class Relic {
     const { g, free } = this;
     if (this.told) {
       const { col } = STAGES[free - 1];
-      g.notes.stage('STUFE ' + ROMAN[free] + ' IST FREI', 3, { look: 'glow', col, sub: free > 3 && !g.core ? 'MIT EINEM KERN ERWACHT DEIN RELIKT' : 'JE HEISSER DEIN RELIKT, DESTO GRÖSSER WIRD ES', subCol: col, slight: true });
+      g.notes.stage('TIER ' + ROMAN[free] + ' UNLOCKED', 3, { look: 'glow', col, sub: free > 3 && !g.core ? 'GIVE YOUR RELIC A CORE AND IT AWAKENS' : 'THE HOTTER YOUR RELIC, THE BIGGER IT GROWS', subCol: col, slight: true });
       g.sfx.play(klang.turn, free, false);
     }
     this.told = free;
@@ -616,7 +616,7 @@ export class Relic {
     else {
       this.take(RESERVE_MAX);
       for (const w of this.pieces) if (w.load < 0) w.ammo = this.size;
-      g.notes.tick('ALLE MAGAZINE VOLL', this.color);
+      g.notes.tick('ALL MAGAZINES FULL', this.color);
     }
     // die Wahl soll nicht mit einem Treffer enden
     g.iframes = Math.max(g.iframes, 0.8);

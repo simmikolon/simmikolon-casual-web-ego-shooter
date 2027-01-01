@@ -13,7 +13,7 @@ export const BROOD_KILL = 0,
   BROOD_FIGHT = 1,
   BROOD_BACK = 2,
   BROOD_ROWS = 3;
-const ROW_NAMES = ['TÖTEN', 'KÄMPFEN', 'ZURÜCK'] as const;
+const ROW_NAMES = ['KILL', 'FIGHT', 'BACK'] as const;
 
 /** Was gerade zu sehen ist */
 export interface BroodUi {
@@ -62,8 +62,8 @@ export function broodHit(W: number, H: number, fx: number, fy: number): { row: n
   return out;
 }
 
-/** 1284 → 1.284 */
-const dotted = (n: number): string => ('' + n).replace(/\B(?=(\d{3})+$)/g, '.');
+/** 1284 → 1,284 */
+const dotted = (n: number): string => ('' + n).replace(/\B(?=(\d{3})+$)/g, ',');
 
 export function drawBrood(r: Renderer, ui: Ui, b: BroodUi): void {
   const { hud } = r;
@@ -91,9 +91,9 @@ export function drawBrood(r: Renderer, ui: Ui, b: BroodUi): void {
   const grown = ease(b.t / 0.5);
   (
     [
-      ['LEBEN', life * Math.min(grown, b.left)],
-      ['TEMPO', pace * grown],
-      ['SCHADEN', harm * grown],
+      ['HEALTH', life * Math.min(grown, b.left)],
+      ['SPEED', pace * grown],
+      ['DAMAGE', harm * grown],
     ] as const
   ).forEach(([name, v], i) => {
     const y = PLATE_Y + 10 + i * LINE;
@@ -106,7 +106,7 @@ export function drawBrood(r: Renderer, ui: Ui, b: BroodUi): void {
     }
   });
   const ky = PLATE_Y + 10 + 3 * LINE;
-  hud.text('IM KAMPF ERLEGT', x + 10, ky, 1, ASH);
+  hud.text('SLAIN IN BATTLE', x + 10, ky, 1, ASH);
   hud.text(dotted(b.kills), x + w - 10, ky, 1, b.kills > 0 ? HOT : ASH, 1, b.kills > 0 ? 0.2 : 0);
   tip.forEach((l, i) => hud.text(l, x + 10, ky + 17 + i * 10, 1, BONE));
 
@@ -132,5 +132,5 @@ export function drawBrood(r: Renderer, ui: Ui, b: BroodUi): void {
 /** Der Kampf im Raum der Brut: gegen wen es geht, und wie viele schon liegen */
 export function drawTrial(r: Renderer, cx: number, name: string, kills: number): void {
   inked(r.hud, name, cx, 7, 1, BONE, 0.5);
-  inked(r.hud, 'ERLEGT ' + kills, cx, 18, 1, kills > 0 ? HOT : WHITE, 0.5, 0.2);
+  inked(r.hud, 'SLAIN ' + kills, cx, 18, 1, kills > 0 ? HOT : WHITE, 0.5, 0.2);
 }

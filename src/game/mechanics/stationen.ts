@@ -236,7 +236,7 @@ export class Stations {
     g.rules.carry();
     g.director.restT = CALM;
     const { name, tip } = this.now;
-    g.notes.stage(name, 3.6, { over: 'STATION ' + (n + 1) + ' VON ' + this.list.length, sub: tip ?? (this.now.waves === 1 ? 'EINE WELLE' : this.now.waves + ' WELLEN'), subCol: WHITE });
+    g.notes.stage(name, 3.6, { over: 'STATION ' + (n + 1) + ' OF ' + this.list.length, sub: tip ?? (this.now.waves === 1 ? 'ONE WAVE' : this.now.waves + ' WAVES'), subCol: WHITE });
   }
 
   // ---------------------------------------------------------------- Bild

@@ -640,8 +640,8 @@ const NEWTS: [number, number][] = [
 
 export const KRYPTA: ArenaDef = {
   id: 'krypta',
-  name: 'DIE GLUTKRYPTA',
-  where: 'IN DER GLUTKRYPTA',
+  name: 'THE EMBER CRYPT',
+  where: 'IN THE EMBER CRYPT',
   fein: true,
   himmel: 'krypta',
   unlockWave: UNLOCK_WAVE,
@@ -656,7 +656,7 @@ export const KRYPTA: ArenaDef = {
   // in der Südhalle: durch den Bogen geht der Blick über See, Insel und Freitreppe zur Totenmaske, über ihrer Krone steht der Mond
   start: { x: C, z: 46.6, yaw: -Math.PI / 2 },
   altar: { x: C, z: 33 },
-  tip: 'GLUT VERBRENNT - BODENMONSTER MÜSSEN AUSSEN HERUM',
+  tip: 'LAVA BURNS - GROUND MONSTERS HAVE TO GO AROUND',
   tipCol: [1, 0.6, 0.2],
   spawnPath: 36,
   lightBudget: 40,
@@ -670,7 +670,7 @@ export const KRYPTA: ArenaDef = {
   ],
   mix: { skull: 1.35, spitter: 1.2, toad: 1.25, pyro: 1.3 },
   musicKey: -3,
-  boss: 'DER ASCHEFÜRST',
+  boss: 'THE ASH LORD',
   bossKind: 'ash',
   theme: {
     fog: [0.06, 0.02, 0.026],

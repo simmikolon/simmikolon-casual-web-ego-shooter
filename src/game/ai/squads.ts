@@ -51,8 +51,8 @@ export class Squads {
     this.sent++;
     // die ersten Male steht dabei, worauf es ankommt – danach, wer kommt
     const fresh = !q.spread && g.learn('rotte', true);
-    if (fresh) g.notes.hint({ title: 'ROTTE: ' + q.name, tip: LESSONS.rotte[1], col: q.col, time: INTRO_TIME });
-    else g.notes.tick('ROTTE: ' + q.name, q.col, 3);
+    if (fresh) g.notes.hint({ title: 'WARBAND: ' + q.name, tip: LESSONS.rotte[1], col: q.col, time: INTRO_TIME });
+    else g.notes.tick('WARBAND: ' + q.name, q.col, 3);
     g.sfx.rotte();
     let lead: Enemy | null = null;
     const path = A.def.spawnPath ?? 0;
@@ -190,7 +190,7 @@ export class Squads {
     if (!first || !left.length) return;
     this.routs++;
     g.score += Math.round(ROUT_SCORE * left.length * g.level * g.greed);
-    g.notes.tick('ROTTE ZERSPRENGT', lead.banner ?? WHITE);
+    g.notes.tick('WARBAND BROKEN', lead.banner ?? WHITE);
     g.sfx.rout();
   }
 }

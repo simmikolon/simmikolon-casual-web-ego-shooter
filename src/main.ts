@@ -56,7 +56,7 @@ function boot(): void {
     loaded();
     const fail = document.getElementById('fail')!;
     // WebGL2 ist da, aber die Grafik kommt nicht hoch: dann steht der wahre Grund da (auf der Xbox gibt es keine Konsole)
-    if (!(e instanceof NoWebGL2)) fail.textContent = 'Die Grafik ließ sich nicht starten. ' + String(e).slice(0, 600);
+    if (!(e instanceof NoWebGL2)) fail.textContent = 'The graphics failed to start. ' + String(e).slice(0, 600);
     fail.style.display = 'flex';
     return;
   }
@@ -102,7 +102,7 @@ function boot(): void {
     fillZoo(app.game);
   }
 
-  // Für Sichtprüfungen: ?brut (oder ?brut=koloss, ?brut=lord.ash, ?brut=7) führt gleich in den Raum der Brut
+  // Für Sichtprüfungen: ?brut (oder ?brut=colossus, ?brut=lord.ash, ?brut=7) führt gleich in den Raum der Brut
   if (params.has('brut')) {
     const want = (params.get('brut') ?? '').toUpperCase();
     app.kin = Math.max(0, BROOD.findIndex((k, i) => k.name === want || k.key.toUpperCase() === want || String(i + 1) === want));

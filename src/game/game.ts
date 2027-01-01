@@ -174,11 +174,11 @@ const WRATH_GROW = 0.35;
 /** Kills innerhalb dieses Fensters zählen als ein Multikill (ab drei gibt es Bonuspunkte) */
 const MULTI_WINDOW = 0.6;
 const MULTI_NAMES: [number, string][] = [
-  [10, 'APOKALYPSE'],
-  [7, 'GEMETZEL'],
-  [5, 'MASSAKER'],
-  [4, 'VIERFACH'],
-  [3, 'DREIFACH'],
+  [10, 'APOCALYPSE'],
+  [7, 'CARNAGE'],
+  [5, 'MASSACRE'],
+  [4, 'QUAD KILL'],
+  [3, 'TRIPLE KILL'],
 ];
 
 /** Um so viel sind alle Punkte je Welle mehr wert (Welle 34: das Doppelte) */
@@ -1055,7 +1055,7 @@ export class Game {
       this.flashes.push({ x: e.x, y: cy, z: e.z, radius: 8, col: GOLD, t: 0, life: 0.45, ball: 0.7 });
       if (byPlayer) {
         this.thief.kills++;
-        this.notes.tick('BEUTE', GOLD);
+        this.notes.tick('LOOT', GOLD);
         this.sfx.jackpot();
       }
     }
@@ -1077,7 +1077,7 @@ export class Game {
         // im Sturz abgefangen: das zählt doppelt
         this.score += Math.round(d.score * mul * this.greed);
         this.bat.shotDown++;
-        this.notes.tick('ABGEFANGEN', WINE);
+        this.notes.tick('SHOT DOWN', WINE);
       }
       this.killMarker = 1;
       // Multikill: alles, was kurz nacheinander fällt, zählt zusammen (Irrlichter nur halb)
@@ -1279,10 +1279,10 @@ export class Game {
       if (((LORE.cores >> bit) & 3) < CORE_HINTS) {
         LORE.cores += 1 << bit;
         told = true;
-        this.notes.hint({ title: c.name + '-KERN', tip: c.desc, col: c.col, time: INTRO_TIME });
+        this.notes.hint({ title: c.name + ' CORE', tip: c.desc, col: c.col, time: INTRO_TIME });
       }
     }
-    if (!told) this.notes.tick(c.name + '-KERN', c.col);
+    if (!told) this.notes.tick(c.name + ' CORE', c.col);
     this.screenFlash = Math.max(this.screenFlash, 0.14);
     this.parts.burst(x, this.y + 0.5, z, 18, c.col, 3, 0.6, 0.05, 2);
     this.flashes.push({ x, y: this.y + 0.6, z, radius: 6, col: c.col, t: 0, life: 0.35, ball: 0 });
@@ -1406,14 +1406,14 @@ export class Game {
       return;
     }
     if (this.staged) {
-      this.rise(CANDLE, 'STEH AUF!');
+      this.rise(CANDLE, 'GET UP!');
       this.sfx.rekindle();
       return;
     }
     if (this.perks.phoenix && !this.phoenixUsed) {
       // Phönix: einmal aus der Asche – mit einer Schockwelle, die Luft verschafft
       this.phoenixUsed = true;
-      this.rise(PERKS.phoenix.col, 'PHÖNIX!');
+      this.rise(PERKS.phoenix.col, 'PHOENIX!');
       this.sfx.phoenix();
       return;
     }
@@ -1421,7 +1421,7 @@ export class Game {
       // Lebenslicht: statt des Lebens erlischt eine Kerze
       this.lives--;
       this.lifeLost = 1;
-      this.rise(CANDLE, 'EIN LICHT ERLISCHT');
+      this.rise(CANDLE, 'A LIGHT GOES OUT');
       this.sfx.rekindle();
       return;
     }
@@ -1464,7 +1464,7 @@ export class Game {
     if (((LORE[word] >>> bit) & 3) >= INTRO_TIMES) return;
     LORE[word] += 2 ** bit;
     const [name, tip, col] = INTROS[type]!;
-    this.notes.hint({ title: 'NEU: ' + name, tip, col, time: INTRO_TIME });
+    this.notes.hint({ title: 'NEW: ' + name, tip, col, time: INTRO_TIME });
   }
 
   /**
@@ -1563,13 +1563,13 @@ export class Game {
           // Schutzsiegel: fängt den nächsten Treffer ab
           this.powerPicks++;
           this.wards = Math.min(WARD_MAX, this.wards + 1);
-          this.gain('SCHUTZSIEGEL', PERKS.ward.col, p.x, p.z);
+          this.gain('WARDING SEAL', PERKS.ward.col, p.x, p.z);
           this.sfx.seal();
         } else if (p.kind === 'frost') {
           // Raureif: die Brut erstarrt
           this.powerPicks++;
           this.frost = FROST_TIME;
-          this.gain('RAUREIF', FROST, p.x, p.z);
+          this.gain('HOARFROST', FROST, p.x, p.z);
           this.rings.push({ x: this.x, z: this.z, radius: 9, col: FROST, t: 0, life: 0.6, glow: 1 });
           this.sfx.frost();
         } else if (p.kind === 'life') {
@@ -1578,10 +1578,10 @@ export class Game {
           if (this.lives < this.livesMax) {
             this.lives++;
             this.lifeFlash = 1;
-            this.gain('LEBENSLICHT', CANDLE, p.x, p.z);
+            this.gain('LIFELIGHT', CANDLE, p.x, p.z);
           } else {
             this.hp = this.maxHp;
-            this.gain('VOLL GEHEILT', CANDLE, p.x, p.z);
+            this.gain('FULLY HEALED', CANDLE, p.x, p.z);
           }
           this.sfx.candle();
         } else {

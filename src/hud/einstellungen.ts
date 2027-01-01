@@ -14,7 +14,7 @@ export const DEV_MOUSE = 0,
   DEV_TOUCH = 2;
 
 /** Seiten des Einstellungsmenüs */
-export const PAGES = ['SPIEL', 'CONTROLLER', 'BILD', 'SHADER'] as const;
+export const PAGES = ['GAME', 'CONTROLLER', 'VIDEO', 'SHADERS'] as const;
 export const PAGE_GAME = 0,
   PAGE_PAD = 1,
   PAGE_VIEW = 2,
@@ -37,11 +37,11 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
   /** Sichtfeld: senkrechter Blickwinkel in Grad (60 = wie bisher) */
   fov: { min: 50, max: 85, step: 5, def: 60, fmt: (v) => v + '°' },
   /** Bewegungsunschärfe: Stärke (0 = aus, 1 = wie gedacht) */
-  blur: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
+  blur: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'OFF' : Math.round(v * 100) + '%') },
   /** Wackeln der Kamera bei Treffern, Schüssen und Explosionen: Stärke (0 = aus, 1 = wie gedacht) */
-  shake: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
+  shake: { min: 0, max: 1.5, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'OFF' : Math.round(v * 100) + '%') },
   /** Blut: wie viel spritzt, klebt und tropft (0 = keins, 1 = wie gedacht) */
-  gore: { min: 0, max: 2, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'AUS' : Math.round(v * 100) + '%') },
+  gore: { min: 0, max: 2, step: 0.25, def: 1, fmt: (v) => (v <= 0 ? 'OFF' : Math.round(v * 100) + '%') },
 };
 
 /** Schalter des Einstellungsmenüs (an/aus) */
@@ -49,7 +49,7 @@ export const SLIDERS: Record<SliderId, { min: number; max: number; step: number;
 /** waffen: womit man kämpft – an = die klassischen Waffen, aus = das Relikt (Standard) */
 export type FlagId = 'sound' | 'auto' | 'waffen' | 'full' | 'detail' | 'visor' | 'fps' | 'curve' | 'lines' | 'bloom' | 'fringe' | 'grain' | 'vignette';
 /** Stufen des Gegnerkontrasts, wie sie in der Zeile stehen */
-export const CONTRASTS = ['AUS', 'NORMAL', 'STARK'] as const;
+export const CONTRASTS = ['OFF', 'NORMAL', 'STRONG'] as const;
 
 /** Manche Browser (iPhone) kennen kein Vollbild: Dort fehlt die Zeile */
 const CAN_FULL = document.fullscreenEnabled === true;
@@ -138,30 +138,30 @@ export function settingsHit(W: number, H: number, fx: number, fy: number, rows: 
 
 /** Beschriftung jeder Zeile */
 const SET_NAMES: Record<Exclude<SetRow, 'back'>, string> = {
-  page: 'SEITE',
-  sound: 'TON',
-  waffen: 'WAFFEN',
-  auto: 'AUTO-FEUER',
-  sens: 'MAUS-TEMPO',
-  padLook: 'BLICK (R-STICK)',
-  padDead: 'TOTZONE',
-  touchLook: 'ZIELEN (RECHTS)',
-  touchMove: 'LAUFEN (LINKS)',
-  full: 'VOLLBILD',
+  page: 'PAGE',
+  sound: 'SOUND',
+  waffen: 'WEAPONS',
+  auto: 'AUTO-FIRE',
+  sens: 'MOUSE SPEED',
+  padLook: 'LOOK (R-STICK)',
+  padDead: 'DEAD ZONE',
+  touchLook: 'AIM (RIGHT)',
+  touchMove: 'MOVE (LEFT)',
+  full: 'FULLSCREEN',
   detail: 'DETAIL',
-  fov: 'SICHTFELD',
-  blur: 'UNSCHÄRFE',
-  shake: 'WACKELN',
-  gore: 'BLUT',
-  visor: 'HELM-VISIER',
-  fps: 'BILDZEIT',
-  curve: 'CRT-WÖLBUNG',
+  fov: 'FIELD OF VIEW',
+  blur: 'MOTION BLUR',
+  shake: 'SCREEN SHAKE',
+  gore: 'BLOOD',
+  visor: 'HELMET VISOR',
+  fps: 'FRAME TIME',
+  curve: 'CRT CURVE',
   lines: 'INTERLACED',
-  bloom: 'LEUCHTEN (BLOOM)',
-  fringe: 'FARBSÄUME',
-  grain: 'KÖRNUNG',
+  bloom: 'BLOOM',
+  fringe: 'COLOR FRINGES',
+  grain: 'FILM GRAIN',
   vignette: 'VIGNETTE',
-  contrast: 'GEGNERKONTRAST',
+  contrast: 'ENEMY CONTRAST',
 };
 
 /** Erklärung zur markierten Zeile: höchstens zwei Zeilen */
@@ -170,71 +170,71 @@ function settingHelp(row: SetRow, ui: Ui): string[] {
   switch (row) {
     case 'page':
       return [
-        [ui.setDev === DEV_PAD ? 'TON, WAFFEN UND AUTO-FEUER' : 'TON, WAFFEN UND EMPFINDLICHKEIT'],
-        ui.padNow ? ['DRÜCK EINEN KNOPF: ER GLÜHT AUF.', 'B FÜHRT ZURÜCK'] : ['NOCH KEIN CONTROLLER DA - DRÜCK EINEN', 'SEINER KNÖPFE, DANN MELDET ER SICH'],
-        ['WIE FEIN, WIE WEIT, WIE BLUTIG'],
-        ['WAS NACH DEM ZEICHNEN NOCH', 'MIT DEM BILD GESCHIEHT'],
+        [ui.setDev === DEV_PAD ? 'SOUND, WEAPONS AND AUTO-FIRE' : 'SOUND, WEAPONS AND SENSITIVITY'],
+        ui.padNow ? ['PRESS A BUTTON: IT LIGHTS UP.', 'B TAKES YOU BACK'] : ['NO CONTROLLER YET - PRESS ONE OF ITS', 'BUTTONS AND IT WILL SHOW UP'],
+        ['HOW SHARP, HOW WIDE, HOW BLOODY'],
+        ['WHAT HAPPENS TO THE PICTURE', 'ONCE IT HAS BEEN DRAWN'],
       ][ui.setPage];
     case 'sound':
-      return ['MUSIK UND GERÄUSCHE' + (keys ? ' - TASTE M' : '')];
+      return ['MUSIC AND SOUND EFFECTS' + (keys ? ' - KEY M' : '')];
     case 'waffen':
-      return [ui.flags.waffen ? 'MACHETE UND ZEHN WAFFEN, MIT MAGAZIN' : 'EINE WAFFE, DIE MIT DIR WÄCHST:', (ui.flags.waffen ? 'UND MUNITION' : 'KERNE FORMEN SIE') + (ui.setFrom === 'paused' ? ' - AB DER NÄCHSTEN PARTIE' : '')];
+      return [ui.flags.waffen ? 'A MACHETE AND TEN GUNS,' : 'ONE WEAPON THAT GROWS WITH YOU:', (ui.flags.waffen ? 'WITH MAGAZINES AND AMMO' : 'CORES SHAPE IT') + (ui.setFrom === 'paused' ? ' - FROM NEXT GAME' : '')];
     case 'full':
-      return [ui.pad ? 'DAS ERLAUBT DER BROWSER NUR PER KLICK' : 'OHNE DIE LEISTEN DES BROWSERS' + (keys ? ' - TASTE F' : '')];
+      return [ui.pad ? 'THE BROWSER ONLY ALLOWS THIS BY CLICK' : "HIDES THE BROWSER'S BARS" + (keys ? ' - KEY F' : '')];
     case 'sens':
-      return ['WIE WEIT SICH DER BLICK DREHT,', 'JE STRECKE, DIE DIE MAUS FÄHRT'];
+      return ['HOW FAR THE VIEW TURNS', 'AS YOU MOVE THE MOUSE'];
     case 'padLook':
-      return ['WIE SCHNELL SICH DER BLICK DREHT,', 'WENN DER RECHTE STICK AM ANSCHLAG IST'];
+      return ['HOW FAST THE VIEW TURNS WITH', 'THE RIGHT STICK PUSHED ALL THE WAY'];
     case 'padDead':
-      return ['SO WEIT BLEIBEN DIE STICKS STUMM -', 'MEHR, WENN DER BLICK SELBST WANDERT'];
+      return ['HOW FAR THE STICKS STAY SILENT -', 'RAISE IT IF THE VIEW DRIFTS BY ITSELF'];
     case 'touchLook':
-      return ['WIE WEIT SICH DER BLICK DREHT, JE', 'WISCHER AUF DER RECHTEN BILDHÄLFTE'];
+      return ['HOW FAR THE VIEW TURNS PER SWIPE', 'ON THE RIGHT HALF OF THE SCREEN'];
     case 'touchMove':
-      return ['WIE EMPFINDLICH DER STICK LINKS IST:', 'HÖHER = KÜRZERER WEG ZUM VOLLTEMPO'];
+      return ['HOW SENSITIVE THE LEFT STICK IS:', 'HIGHER = SHORTER WAY TO FULL SPEED'];
     case 'auto':
-      return ['FEUERT VON SELBST, SOBALD EIN MONSTER', 'IM FADENKREUZ IST (BIS ' + AUTO_RANGE + ' SCHRITT)'];
+      return ['FIRES BY ITSELF AS SOON AS A MONSTER', 'IS IN YOUR CROSSHAIR (UP TO ' + AUTO_RANGE + ' STEPS)'];
     case 'detail':
-      return ['WIE FEIN DIE WELT GEZEICHNET WIRD:', ui.flags.detail && ui.resMax < 2 ? 'DIESER BILDSCHIRM SCHAFFT NUR 240P' : 'LOW = 240P, HIGH = 480P (STANDARD)'];
+      return ['HOW FINELY THE WORLD IS DRAWN:', ui.flags.detail && ui.resMax < 2 ? 'THIS SCREEN CAN ONLY DO 240P' : 'LOW = 240P, HIGH = 480P (DEFAULT)'];
     case 'fov':
-      return ['WIE VIEL VON DER WELT INS BILD PASST', 'STANDARD: ' + SLIDERS.fov.def + '° (WIE BISHER)'];
+      return ['HOW MUCH OF THE WORLD YOU CAN SEE', 'DEFAULT: ' + SLIDERS.fov.def + '°'];
     case 'blur':
-      return ['BEWEGUNGSUNSCHÄRFE BEIM DREHEN,', 'LAUFEN UND FALLEN - MIT UND OHNE VISIER'];
+      return ['MOTION BLUR WHEN TURNING, RUNNING', 'AND FALLING - WITH OR WITHOUT VISOR'];
     case 'shake':
-      return ['WIE STARK DIE KAMERA RUCKT: TREFFER,', 'RÜCKSTOSS, RAMMEN UND EXPLOSIONEN'];
+      return ['HOW HARD THE CAMERA SHAKES: HITS,', 'RECOIL, RAMMING AND EXPLOSIONS'];
     case 'gore':
-      return ['WAS SPRITZT, AN WÄNDEN KLEBT UND VON', 'DER DECKE TROPFT - 100% IST SCHON VIEL'];
+      return ['WHAT SPLATTERS, STICKS TO WALLS AND', 'DRIPS FROM CEILINGS - 100% IS A LOT'];
     case 'visor':
-      return ['MASKE VOR DEN AUGEN: GEWÖLBTES GLAS,', keys ? 'ANZEIGEN IM VISIER, BLUT - TASTE V' : 'ANZEIGEN IM VISIER, BLUT AM GLAS'];
+      return ['A MASK OVER YOUR EYES: CURVED GLASS,', keys ? 'HUD IN THE VISOR, BLOOD - KEY V' : 'HUD IN THE VISOR, BLOOD ON THE GLASS'];
     case 'fps':
-      return ['BILDER JE SEKUNDE UND BILDZEIT IN MS', 'LINKS AM RAND, MIT CPU, GPU, LICHTERN'];
+      return ['FRAMES PER SECOND, FRAME TIME IN MS,', 'CPU, GPU AND LIGHTS ON THE LEFT'];
     case 'curve':
-      return ['ALTE BILDRÖHRE: GEWÖLBTES BILD', keys ? 'MIT RUNDEN ECKEN - TASTE C' : 'MIT RUNDEN ECKEN'];
+      return ['OLD PICTURE TUBE: A CURVED SCREEN', keys ? 'WITH ROUND CORNERS - KEY C' : 'WITH ROUND CORNERS'];
     case 'lines':
-      return ['BILDZEILEN UND LOCHMASKE WIE AUF DEM', 'RÖHRENFERNSEHER - AUCH OHNE WÖLBUNG'];
+      return ['SCANLINES AND SHADOW MASK LIKE ON AN', 'OLD TV - EVEN WITHOUT THE CURVE'];
     case 'bloom':
-      return ['HELLES STRAHLT ÜBER SEINEN RAND:', 'NEON, FEUER, MÜNDUNGSFEUER'];
+      return ['BRIGHT THINGS GLOW PAST THEIR EDGES:', 'NEON, FIRE, MUZZLE FLASH'];
     case 'fringe':
-      return ['FARBSÄUME ZUM BILDRAND HIN,', 'STÄRKER BEI TREFFERN UND IM RAUSCH'];
+      return ['COLORS SPLIT TOWARD THE SCREEN EDGE,', 'MORE SO WHEN HIT AND IN A FRENZY'];
     case 'grain':
-      return ['FEINES RAUSCHEN ÜBER DEM GANZEN', 'BILD, WIE AUF ALTEM FILM'];
+      return ['FINE NOISE ACROSS THE WHOLE', 'PICTURE, LIKE ON OLD FILM'];
     case 'vignette':
-      return ['DUNKLE ECKEN UND RÄNDER:', 'SIE LENKEN DEN BLICK IN DIE MITTE'];
+      return ['DARK CORNERS AND EDGES:', 'THEY DRAW YOUR EYE TO THE CENTER'];
     case 'contrast':
-      return ['SAUM UM DEN UMRISS UND MEHR LICHT:', 'GEGNER HEBEN SICH VOM HINTERGRUND AB'];
+      return ['A RIM AROUND THE OUTLINE, MORE LIGHT:', 'ENEMIES STAND OUT FROM THE BACKGROUND'];
     case 'back':
-      return ['ALLES WIRD IM BROWSER GEMERKT', ui.setFrom === 'paused' ? 'ES GEHT WEITER, WO DU AUFGEHÖRT HAST' : 'ZURÜCK INS HAUPTMENÜ'];
+      return ['YOUR BROWSER REMEMBERS IT ALL', ui.setFrom === 'paused' ? 'YOU RESUME RIGHT WHERE YOU LEFT OFF' : 'BACK TO THE MAIN MENU'];
   }
 }
 
 /** Was man im Spiel drückt, mit Tastatur und Maus: links und rechts je eine Spalte, erst die Tasten (oder ein Bild), dann die Wirkung */
 const BOARD: readonly (readonly [string, readonly string[], string])[][] = [
-  [['', ['W', 'A', 'S', 'D'], 'LAUFEN'], ['k_maus', [], 'ZIELEN']],
-  [['k_maus_l', [], 'FEUERN'], ['k_maus_r', [], 'ENTLADUNG']],
-  [['', ['SHIFT'], 'SCHUB'], ['', ['R'], 'LADEN']],
-  [['', ['P'], 'PAUSE'], ['', ['V'], 'HELM-VISIER']],
+  [['', ['W', 'A', 'S', 'D'], 'MOVE'], ['k_maus', [], 'AIM']],
+  [['k_maus_l', [], 'FIRE'], ['k_maus_r', [], 'NOVA']],
+  [['', ['SHIFT'], 'DASH'], ['', ['R'], 'RELOAD']],
+  [['', ['P'], 'PAUSE'], ['', ['V'], 'VISOR']],
 ];
 /** ... und mit den klassischen Waffen */
-const BOARD_ARSENAL: typeof BOARD = [BOARD[0], [BOARD[1][0], ['k_maus_r', [], 'ZWEITSCHUSS']], BOARD[2], [['', ['0-9'], 'WAFFE'], ['', ['P'], 'PAUSE']]];
+const BOARD_ARSENAL: typeof BOARD = [BOARD[0], [BOARD[1][0], ['k_maus_r', [], 'ALT-FIRE']], BOARD[2], [['', ['0-9'], 'WEAPON'], ['', ['P'], 'PAUSE']]];
 const BOARD_STEP = 14;
 /** ... so weit vom linken Rand der Spalte enden die Tasten */
 const BOARD_KEYS = [60, 152] as const;
@@ -261,12 +261,12 @@ export function drawSettings(r: Renderer, ui: Ui): void {
   const cx = r.W / 2;
   dim(r);
   if (ui.setFrom === 'paused') dim(r);
-  title(r, 'EINSTELLUNGEN', 15);
+  title(r, 'SETTINGS', 15);
   const x0 = Math.round(cx - SET_W / 2),
     x1 = x0 + SET_W;
   const rows = settingRows(ui.setPage, ui.setDev);
   const sel = Math.min(ui.setSel, rows.length - 1);
-  const nameOf = (row: SetRow): string => (row === 'back' ? (ui.setFrom === 'paused' ? 'ZURÜCK ZUR PAUSE' : 'ZURÜCK') : SET_NAMES[row]);
+  const nameOf = (row: SetRow): string => (row === 'back' ? (ui.setFrom === 'paused' ? 'BACK TO PAUSE' : 'BACK') : SET_NAMES[row]);
   // Reiterleiste: der Reiter der offenen Seite ist hell; ist die Leiste markiert, leuchtet er und trägt die Zeiger
   const barOn = sel === 0;
   for (let i = 0; i < PAGES.length; i++) {
@@ -312,9 +312,9 @@ export function drawSettings(r: Renderer, ui: Ui): void {
     } else {
       const val = ui.flags[row];
       // die Waffen und das Detail sind eine Wahl zwischen zweien, kein An/Aus
-      if (row === 'waffen') hud.text(val ? 'KLASSISCH' : 'RELIKT', mid, ty, 1, HOT, 0.5, 0.4);
+      if (row === 'waffen') hud.text(val ? 'CLASSIC' : 'RELIC', mid, ty, 1, HOT, 0.5, 0.4);
       else if (row === 'detail') hud.text(val ? 'HIGH' : 'LOW', mid, ty, 1, val ? HOT : BONE, 0.5, val ? 0.4 : 0.2);
-      else hud.text(val ? 'AN' : 'AUS', mid, ty, 1, val ? HOT : ASH, 0.5, val ? 0.4 : 0);
+      else hud.text(val ? 'ON' : 'OFF', mid, ty, 1, val ? HOT : ASH, 0.5, val ? 0.4 : 0);
     }
   }
   // Karte mit der Erklärung zur markierten Zeile; ihr Reiter nennt die Zeile. Sie steht immer unter der
@@ -327,7 +327,7 @@ export function drawSettings(r: Renderer, ui: Ui): void {
   else if (ui.setPage === PAGE_GAME && ui.setDev === DEV_TOUCH) {
     // (die beiden Knöpfe tragen ihre Namen selbst)
     plate(r, x0, Math.round(free - 9), SET_W, 17);
-    keyLine(r, [['LINKS', 'LAUFEN'], ['RECHTS', 'ZIELEN + FEUERN']], cx, Math.round(free - 4));
+    keyLine(r, [['LEFT', 'MOVE'], ['RIGHT', 'AIM + FIRE']], cx, Math.round(free - 4));
   }
   const lines = settingHelp(rows[sel], ui);
   plate(r, x0, cy, SET_W, 25);

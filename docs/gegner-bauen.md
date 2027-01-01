@@ -262,7 +262,7 @@ Typ im Spiel (englisch, `medic`) und Figur (`sanitaeter`, Kennung `sa`) sind zwe
 | `klang/<name>.ts` | seine Klänge, gespielt mit `sfx.play(…)` | – |
 | `game/ai/shots.ts` | eigenes Geschoss: Art (`Shot.kind`, auch in `entities.ts`), Farbe, Sprite, Aufschlag, Licht | – |
 | `dev/zoo.ts` | Zeile in `STAGE` | kein Zoo |
-| `data/brut.ts`, `schau.ts` | Zeile in `BROOD` (Name, Beiname, ab welcher Welle, ein Rat, wie viele Schüsse), Größe in `SIZES` | er fehlt im Raum der Brut (Titel) |
+| `data/brut.ts`, `schau.ts` | Zeile in `BROOD` (Name, Beiname – beides Englisch wie alle Texte im Spiel, ab welcher Welle, ein Rat, wie viele Schüsse), Größe in `SIZES` | er fehlt im Raum der Brut (Titel) |
 | `game/rules/rules.ts` `pick()` | ab welcher Welle, wie oft, höchstens wie viele zugleich | er kommt nie |
 | `game/arenas/*.ts` `mix` | wo er öfter vorkommt | überall gleich oft |
 | `game/data/enemies.ts` | `INTROS` und `DREAD_ORDER` (hinten anfügen) für den Hinweis beim ersten Mal; `SQUADS` für eine Rotte | – |

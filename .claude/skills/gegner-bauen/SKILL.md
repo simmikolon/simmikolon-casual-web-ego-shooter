@@ -48,7 +48,7 @@ Diese Datei sagt nur, wie du dabei arbeitest.
 
 - Pixelgrafik mit viel Liebe zum Detail ist hier der Maßstab, nicht die schnelle Fassung. „Schlicht“ im Auftrag heißt weniger Dinge an der Figur, nicht weniger Zeichnung.
 - Eigene Figuren erfinden: keine Namen, Gesichter oder Logos aus Filmen und anderen Spielen.
-- Kommentare auf Deutsch, im Ton der Nachbardateien.
+- Kommentare auf Deutsch, im Ton der Nachbardateien. Was im Spiel zu lesen ist (Name, Untertitel, Rat, Hinweise), ist Englisch – Begriffe siehe „Sprache“ in der README.
 - Lange Balance-Messreihen nur auf Wunsch. Sag im Bericht, was nicht geprüft ist: von Hand gespielt, angehört.
 - Dem Nutzer am Ende das Vergleichsbild neben zwei fertigen Gegnern, das GIF aller Bewegungen und eine Szene aus dem Spiel zeigen, dazu den Link zum Ausprobieren
   (`?arena=gruft&zoo=<name>`).

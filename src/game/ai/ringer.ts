@@ -105,7 +105,7 @@ export class Ringer {
     g.learn('bann');
     if (tolling) {
       g.rings.push({ x: e.x, z: e.z, radius: R, col: [0.45, 0.45, 0.5], t: 0, life: 0.5, glow: 0.6 });
-      g.notes.tick('VERSTUMMT', BRASS);
+      g.notes.tick('SILENCED', BRASS);
     }
   }
 }

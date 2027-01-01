@@ -1576,8 +1576,8 @@ const KLAMM = planKlamm();
 
 export const NEBELKLAMM: ArenaDef = {
   id: 'klamm',
-  name: 'DIE NEBELKLAMM',
-  where: 'IN DER NEBELKLAMM',
+  name: 'THE MIST GORGE',
+  where: 'IN THE MIST GORGE',
   fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: KLAMM.cells,
@@ -1600,14 +1600,14 @@ export const NEBELKLAMM: ArenaDef = {
   // auf dem Rost über der Glutrinne: der Blick geht über den Glutgraben zum Altar – und durch das Nordtor in die Klamm
   start: { x: 64, z: 62, yaw: -Math.PI / 2 },
   altar: { x: 64, z: 52 },
-  tip: 'IM FINSTERN BRENNT DIE LAMPE - DER NEBEL KOMMT IN FLUTEN',
+  tip: 'YOUR LAMP BURNS IN THE DARK - THE MIST COMES IN TIDES',
   tipCol: [0.6, 1, 0.9],
   // die Klamm ist weitläufig: der Nachschub kommt aus der Nähe
   spawnPath: 34,
   // mehr von dem, was aus Nebel und Finsternis kommt: Irrlichter, Schädel, Springer – und Blutschwingen
   mix: { wraith: 1.3, skull: 1.15, leaper: 1.15, alb: 1.35, bat: 1.25 },
   musicKey: -1,
-  boss: 'DER NEBELFÜRST',
+  boss: 'THE MIST LORD',
   bossKind: 'mist',
   theme: {
     fog: [0.02, 0.045, 0.055],

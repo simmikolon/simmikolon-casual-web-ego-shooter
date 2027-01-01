@@ -89,7 +89,7 @@ export class Lord {
 
   /** Name des Fürsten dieser Arena */
   get name(): string {
-    return this.own.boss ?? 'DER GRUFTFÜRST';
+    return this.own.boss ?? 'THE CRYPT LORD';
   }
 
   /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */
@@ -137,7 +137,7 @@ export class Lord {
     g.rings.push({ x: e.x, z: e.z, radius: 4, col: SHIELD, t: 0, life: 0.5, glow: 0.7 });
     g.shake = Math.min(2, g.shake + 0.5);
     g.sfx.shatter();
-    g.notes.tick(this.name + ' ENTZIEHT SICH', SHIELD, 2.6);
+    g.notes.tick(this.name + ' SLIPS AWAY', SHIELD, 2.6);
     // (der Kampf ist lang: Was er dabei verliert, bringt einen durch den nächsten Akt)
     if (!g.staged) g.rules.trove(e.x, e.z);
     return e.hp - rest;
@@ -435,7 +435,7 @@ export class Lord {
     g.settleArena();
     this.kills++;
     g.director.lordFell();
-    g.notes.stage('GEFALLEN!', 2.6, { look: 'blood', col: BLOOD, over: this.name, sub: g.rules.last ? '' : 'DIE GRUFT ZÜRNT - IHRE BRUT WIRD STÄRKER', subCol: BLOOD });
+    g.notes.stage('SLAIN!', 2.6, { look: 'blood', col: BLOOD, over: this.name, sub: g.rules.last ? '' : 'THE CRYPT RAGES - ITS HORDE GROWS STRONGER', subCol: BLOOD });
     g.shake = 2.5;
     g.sfx.bossDie();
   }

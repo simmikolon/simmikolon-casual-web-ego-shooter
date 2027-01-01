@@ -23,12 +23,12 @@ sah, warum.
 | Kern | Schuss | vollendet durch | wird |
 | --- | --- | --- | --- |
 | – | ein schwerer Schuss; ab II schießen zwei, mit III sechs kleine Pfeifen mit | | |
-| `BLITZ` | springt von Gegner zu Gegner | Langer Atem | `DAUERSTRAHL` |
-| `SPRENG` | langsam, jeder Schuss explodiert | Schweres Kaliber | `MÖRSER`: danach gehen noch drei Ladungen hoch |
-| `PLASMA` | Dauerfeuer, bricht Schilde | Zwilling | `DOPPELPLASMA`: aus zwei wird eine schnelle |
-| `SÄGE` | Blätter, die alles durchschlagen und abprallen | Blutdurst | `BLUTSÄGE`: heilt |
-| `BRAND` | ein Feuerstoß auf kurze Entfernung | Glutsprung | `FLAMMENWERFER` |
-| `BLEI` | ein MG: ein Lauf, zwei Läufe, drei, die sich drehen | Schweres Kaliber | `SENSE`: Kugeln gehen durch die ganze Reihe |
+| `LIGHTNING` | springt von Gegner zu Gegner | Langer Atem | `DEATH RAY` |
+| `BLAST` | langsam, jeder Schuss explodiert | Schweres Kaliber | `MORTAR`: danach gehen noch drei Ladungen hoch |
+| `PLASMA` | Dauerfeuer, bricht Schilde | Zwilling | `TWIN PLASMA`: aus zwei wird eine schnelle |
+| `SAW` | Blätter, die alles durchschlagen und abprallen | Blutdurst | `BLOODSAW`: heilt |
+| `HELLFIRE` | ein Feuerstoß auf kurze Entfernung | Glutsprung | `FLAMETHROWER` |
+| `LEAD` | ein MG: ein Lauf, zwei Läufe, drei, die sich drehen | Schweres Kaliber | `SCYTHE`: Kugeln gehen durch die ganze Reihe |
 
 - **Altar:** Nach jeder Welle kreisen dort zwei Kerne (die ersten beiden schon mitten in Welle 1), nie der, den man schon hat. Man nimmt einen,
   oder man behält den alten: Dann sind alle Magazine voll.

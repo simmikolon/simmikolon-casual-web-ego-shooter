@@ -18,12 +18,12 @@ import { Plaetze } from './plaetze';
 import { Rivale } from './rivale';
 
 /** So heißt der Spieler auf der Tafel, und in dieser Farbe steht er dort */
-const DU = 'DU',
+const DU = 'YOU',
   GOLD: RGB = [1, 0.86, 0.36];
 /** So lange (s) steht eine Meldung */
 const STEHT = 5;
 /** Ab so vielen in Folge wird ausgerufen */
-const FOLGEN: Record<number, string> = { 3: 'BLUTRAUSCH', 5: 'SCHLACHTFEST', 8: 'UNAUFHALTSAM', 12: 'HÖLLENFÜRST' };
+const FOLGEN: Record<number, string> = { 3: 'BLOODLUST', 5: 'BLOODBATH', 8: 'UNSTOPPABLE', 12: 'LORD OF HELL' };
 
 /** Der Spieler, wie ihn die anderen sehen */
 class Ich implements Kaempfer {
@@ -330,7 +330,7 @@ export class Match {
   schlaegt(e: Enemy, dmg: number): void {
     const b = e.rival;
     if (!b || b.gefeit) return;
-    this.merkt(b, this.ich, this.g.dash.t > 0 ? 'SCHUB' : this.g.rules.arsenal!.def.eine.name);
+    this.merkt(b, this.ich, this.g.dash.t > 0 ? 'DASH' : this.g.rules.arsenal!.def.eine.name);
     b.getroffen(this.ich, dmg);
   }
 
@@ -369,7 +369,7 @@ export class Match {
     if (wer === this.ich && wen !== wer) {
       g.sfx.play(erwischt(wer.serie));
       const was = FOLGEN[wer.serie];
-      if (was) g.notes.stage(was, 2, { look: 'glow', col: GOLD, sub: wer.serie + ' IN FOLGE', subCol: GOLD, slight: true });
+      if (was) g.notes.stage(was, 2, { look: 'glow', col: GOLD, sub: wer.serie + ' IN A ROW', subCol: GOLD, slight: true });
     }
     this.fuehrt();
     if (this.bis && wer.kills >= this.bis) this.schluss();
@@ -387,10 +387,10 @@ export class Match {
     this.vorn = vorn;
     if (vorn === ich) {
       g.sfx.play(fuehrt(true));
-      g.notes.tick('DU FÜHRST', GOLD, 2.6);
+      g.notes.tick('YOU TAKE THE LEAD', GOLD, 2.6);
     } else if (war === ich) {
       g.sfx.play(fuehrt(false));
-      g.notes.tick(vorn ? vorn.name + ' FÜHRT' : 'GLEICHSTAND', vorn?.col ?? [0.8, 0.8, 0.85], 2.6);
+      g.notes.tick(vorn ? vorn.name + ' TAKES THE LEAD' : 'TIED', vorn?.col ?? [0.8, 0.8, 0.85], 2.6);
     }
   }
 
@@ -402,14 +402,14 @@ export class Match {
       if (fehlt <= 3 && fehlt > 0 && this.bis > 5 && this.sagte !== fehlt) {
         this.sagte = fehlt;
         const a = this.tafel[0];
-        g.notes.tick(`${a === this.ich ? 'DIR' : a.name} ${fehlt === 1 ? 'FEHLT' : 'FEHLEN'} NOCH ${fehlt}`, a.col, 2.6);
+        g.notes.tick(`${a === this.ich ? 'YOU NEED' : a.name + ' NEEDS'} ${fehlt} MORE`, a.col, 2.6);
       }
       return;
     }
     const s = Math.ceil(rest);
     if (s === this.sagte) return;
     this.sagte = s;
-    if (s === 60) g.notes.stage('NOCH EINE MINUTE', 2.4, { look: 'glow', col: [0.75, 0.9, 1], slight: true });
+    if (s === 60) g.notes.stage('ONE MINUTE LEFT', 2.4, { look: 'glow', col: [0.75, 0.9, 1], slight: true });
     else if (s <= COUNTDOWN && s > 0) g.sfx.play(tickt(s <= 3));
     if (rest <= 0) this.schluss();
   }
@@ -423,7 +423,7 @@ export class Match {
     g.sfx.play(gong(true));
     g.notes.hush();
     const sieger = this.tafel[0];
-    g.notes.stage(rang === 1 ? 'SIEG' : 'AUS', 4, { look: 'glow', col: rang === 1 ? GOLD : sieger.col, sub: rang === 1 ? 'KEINER WAR BESSER' : sieger.name + ' GEWINNT', subCol: sieger.col, urgent: true });
+    g.notes.stage(rang === 1 ? 'VICTORY' : 'GAME OVER', 4, { look: 'glow', col: rang === 1 ? GOLD : sieger.col, sub: rang === 1 ? 'NO ONE WAS BETTER' : sieger.name + ' WINS', subCol: sieger.col, urgent: true });
   }
 
   // ---------------------------------------------------------------- Bild

@@ -661,6 +661,6 @@ export class Brood {
     g.kill(e, true);
     g.score += bonus;
     this.ownGoals++;
-    g.notes.tick('EIGENTOR', BILE);
+    g.notes.tick('FRIENDLY FIRE', BILE);
   }
 }

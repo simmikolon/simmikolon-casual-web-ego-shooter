@@ -78,7 +78,7 @@ export class Wraith {
         // die Kälte zieht den Rausch aus den Adern – nur, wenn die Berührung wirklich ankam
         if (g.hp < before && !g.dead) {
           g.heat = Math.max(0, g.heat - WRAITH_DRAIN);
-          g.notes.shout('AUSGEZEHRT!', WISP, 1.2);
+          g.notes.shout('DRAINED!', WISP, 1.2);
           for (let i = 0; i < 12; i++) {
             const k = rand(0.15, 0.9);
             g.parts.spawn(lerp(g.x, e.x, k), g.y + rand(0.3, 0.9), lerp(g.z, e.z, k), -ux * rand(1, 3), rand(-0.2, 0.6), -uz * rand(1, 3), rand(0.3, 0.6), 0.05, WISP, 0, 1);

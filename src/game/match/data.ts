@@ -13,13 +13,13 @@ export const PUNKT = 4;
 export const BOTS_MOST = 7;
 /** Name und Farbe, in dieser Reihenfolge (Rot ist keiner: davon ist schon genug im Spiel) */
 export const GEGNER: readonly { name: string; col: RGB }[] = [
-  { name: 'SARGNAGEL', col: [0.1, 0.95, 0.86] },
-  { name: 'ROSTFRASS', col: [1, 0.4, 0.05] },
-  { name: 'PESTBEULE', col: [0.42, 1, 0.16] },
-  { name: 'GALGENHANS', col: [0.68, 0.32, 1] },
-  { name: 'KNORPEL', col: [0.9, 0.9, 0.84] },
-  { name: 'KETZER', col: [0.2, 0.46, 1] },
-  { name: 'SCHWEFEL', col: [1, 0.88, 0.14] },
+  { name: 'COFFIN NAIL', col: [0.1, 0.95, 0.86] },
+  { name: 'RUSTROT', col: [1, 0.4, 0.05] },
+  { name: 'PLAGUE BOIL', col: [0.42, 1, 0.16] },
+  { name: 'GALLOWS JACK', col: [0.68, 0.32, 1] },
+  { name: 'GRISTLE', col: [0.9, 0.9, 0.84] },
+  { name: 'HERETIC', col: [0.2, 0.46, 1] },
+  { name: 'BRIMSTONE', col: [1, 0.88, 0.14] },
 ];
 
 /**
@@ -66,10 +66,10 @@ export interface Koennen {
   zusammen: number;
 }
 export const STUFEN: readonly Koennen[] = [
-  { id: 'futter', name: 'KANONENFUTTER', desc: 'SIE ZIELEN SCHLECHT UND FLIEHEN SCHNELL', col: [0.45, 1, 0.5], merkt: 0.85, fehler: 0.3, findet: 1.5, wackelt: 0.175, hinkt: 0.3, dreht: 2.8, haeltVor: 0.2, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 1.45, lenkt: 0.15, wucht: 0.65, zusammen: 1 },
-  { id: 'soeldner', name: 'SÖLDNER', desc: 'SIE KÄMPFEN, BIS ES WEHTUT', col: [0.55, 0.95, 1], merkt: 0.75, fehler: 0.26, findet: 1.8, wackelt: 0.135, hinkt: 0.28, dreht: 3.6, haeltVor: 0.35, weicht: 0.15, haken: 0.5, sammelt: 0.45, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 1.25, lenkt: 0.22, wucht: 0.7, zusammen: 1 },
-  { id: 'veteran', name: 'VETERAN', desc: 'SIE WEICHEN AUS UND LAUERN DIR AUF', col: [1, 0.72, 0.3], merkt: 0.5, fehler: 0.2, findet: 2.3, wackelt: 0.115, hinkt: 0.26, dreht: 5, haeltVor: 0.5, weicht: 0.32, haken: 0.75, sammelt: 0.75, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.95, lenkt: 0.28, wucht: 0.75, zusammen: 2 },
-  { id: 'henker', name: 'HENKER', desc: 'SIE TREFFEN HART UND SUCHEN DICH', col: [1, 0.34, 0.72], merkt: 0.35, fehler: 0.13, findet: 3.2, wackelt: 0.08, hinkt: 0.2, dreht: 7.5, haeltVor: 0.75, weicht: 0.55, haken: 0.95, sammelt: 0.95, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0.6, lenkt: 0.4, wucht: 0.85, zusammen: 2 },
+  { id: 'futter', name: 'CANNON FODDER', desc: 'THEY AIM BADLY AND FLEE QUICKLY', col: [0.45, 1, 0.5], merkt: 0.85, fehler: 0.3, findet: 1.5, wackelt: 0.175, hinkt: 0.3, dreht: 2.8, haeltVor: 0.2, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 1.45, lenkt: 0.15, wucht: 0.65, zusammen: 1 },
+  { id: 'soeldner', name: 'MERCENARY', desc: 'THEY FIGHT UNTIL IT HURTS', col: [0.55, 0.95, 1], merkt: 0.75, fehler: 0.26, findet: 1.8, wackelt: 0.135, hinkt: 0.28, dreht: 3.6, haeltVor: 0.35, weicht: 0.15, haken: 0.5, sammelt: 0.45, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 1.25, lenkt: 0.22, wucht: 0.7, zusammen: 1 },
+  { id: 'veteran', name: 'VETERAN', desc: 'THEY DODGE, AND THEY LIE IN WAIT', col: [1, 0.72, 0.3], merkt: 0.5, fehler: 0.2, findet: 2.3, wackelt: 0.115, hinkt: 0.26, dreht: 5, haeltVor: 0.5, weicht: 0.32, haken: 0.75, sammelt: 0.75, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.95, lenkt: 0.28, wucht: 0.75, zusammen: 2 },
+  { id: 'henker', name: 'EXECUTIONER', desc: 'THEY HIT HARD AND HUNT YOU DOWN', col: [1, 0.34, 0.72], merkt: 0.35, fehler: 0.13, findet: 3.2, wackelt: 0.08, hinkt: 0.2, dreht: 7.5, haeltVor: 0.75, weicht: 0.55, haken: 0.95, sammelt: 0.95, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0.6, lenkt: 0.4, wucht: 0.85, zusammen: 2 },
 ];
 export const STUFE_DEFAULT = 1;
 

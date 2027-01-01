@@ -19,7 +19,7 @@ export interface GateUi {
 export const GATE_YES = 0,
   GATE_NO = 1,
   GATE_ITEMS = 2;
-const ANSWERS = ['ICH BIN 18', 'NOCH NICHT'] as const;
+const ANSWERS = ['I AM 18', 'NOT YET'] as const;
 
 /** Wann (s) nach der Antwort die Flügel losfahren, und wie lange sie brauchen */
 const DROP = 0.32,
@@ -107,14 +107,14 @@ export function drawGate(r: Renderer, ui: Ui): void {
     if (state === 'shut') {
       const on = ease((t - 0.25) / 0.4);
       const c = (k: RGB): RGB => [k[0] * on, k[1] * on, k[2] * on];
-      word(hud, 'KEHR UM', cx, y0 + 26, { ...STEEL_INK, face: c(STEEL_INK.face), edge: c(STEEL_INK.edge), gloss: c(STEEL_INK.gloss) });
-      hud.text('HELLSPAM IST ERST AB 18 JAHREN.', cx, y0 + 64, 1, c(BONE), 0.5);
-      hud.text('KOMM WIEDER, WENN ES SO WEIT IST.', cx, y0 + 77, 1, c(ASH), 0.5);
-      hud.text('DAS TOR WARTET.', cx, y0 + 90, 1, c(ASH), 0.5);
+      word(hud, 'TURN BACK', cx, y0 + 26, { ...STEEL_INK, face: c(STEEL_INK.face), edge: c(STEEL_INK.edge), gloss: c(STEEL_INK.gloss) });
+      hud.text('HELLSPAM IS FOR AGES 18 AND UP ONLY.', cx, y0 + 64, 1, c(BONE), 0.5);
+      hud.text('COME BACK WHEN YOUR TIME HAS COME.', cx, y0 + 77, 1, c(ASH), 0.5);
+      hud.text('THE GATE IS WAITING.', cx, y0 + 90, 1, c(ASH), 0.5);
     } else {
-      hud.text('DIESES SPIEL IST ERST AB 18 JAHREN.', cx, y0 + 12, 1, WHITE, 0.5);
-      warn(r, ['VIEL BLUT', 'DRASTISCHE GEWALT', 'HORROR'], cx, y0 + 27);
-      hud.text('DAZU BLITZE UND FLACKERNDES LICHT.', cx, y0 + 42, 1, ASH, 0.5);
+      hud.text('THIS GAME IS FOR AGES 18 AND UP ONLY.', cx, y0 + 12, 1, WHITE, 0.5);
+      warn(r, ['LOTS OF BLOOD', 'GRAPHIC VIOLENCE', 'HORROR'], cx, y0 + 27);
+      hud.text('PLUS LIGHTNING AND FLASHING LIGHTS.', cx, y0 + 42, 1, ASH, 0.5);
       for (let i = 0; i < GATE_ITEMS; i++) {
         const y = answerTop(i) + fall;
         const on = i === sel;
@@ -160,7 +160,7 @@ function chains(r: Renderer, pix: Pix, put: (name: string, pix: Pix, x: number, 
 
 // ---------------------------------------------------------------- Impressum und Datenschutz
 
-export const LEGAL = ['IMPRESSUM', 'DATENSCHUTZ'] as const;
+export const LEGAL = ['LEGAL NOTICE', 'PRIVACY'] as const;
 const LEGAL_Y = 12;
 /** Wo die Links unten im Bild stehen: linke Kante, Oberkante, Breite, Höhe – darüber liegen echte Links (app/recht.ts) */
 export function legalBox(W: number, H: number, i: number): [number, number, number, number] {

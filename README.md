@@ -17,18 +17,18 @@ Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab
 Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
 Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
 geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur vier
-Einträgen: `SPIEL STARTEN`, `DEATHMATCH`, `DIE BRUT` und `EINSTELLUNGEN` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+Einträgen: `START GAME`, `DEATHMATCH`, `THE HORDE` und `SETTINGS` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
 Gamepad oder ein Klick führen aus).
 
-`SPIEL STARTEN` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
+`START GAME` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
 `↑` `↓` (oder `W` `S`, ein Klick auf die Zeile) den Schwierigkeitsgrad. In der Tafel steht zu jeder Stufe, welchen Bestwert und
 welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
-bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `KAMPF` beginnt die Partie, `Esc`, `Q`, `B` oder `ZURÜCK` führt
+bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `FIGHT` beginnt die Partie, `Esc`, `Q`, `B` oder `BACK` führt
 zurück zur Startseite.
 
 `DEATHMATCH` führt zur Aufstellung für einen Kampf gegen Bots (mehr unter [Deathmatch](#deathmatch)).
 
-`DIE BRUT` führt in einen schwarzen Raum ohne Ende. Dort steht auf blankem Obsidian einer der Gegner, daneben eine Tafel mit seinem
+`THE HORDE` führt in einen schwarzen Raum ohne Ende. Dort steht auf blankem Obsidian einer der Gegner, daneben eine Tafel mit seinem
 Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der-brut)).
 
 | Eingabe | Aktion |
@@ -47,7 +47,7 @@ Namen, seinen Werten und einem Rat (mehr unter [Der Raum der Brut](#der-raum-der
 | `W` `S` / `↑` `↓` / `1` – `4` / Klick auf die Zeile | Schwierigkeitsgrad wählen (ebenso) |
 | `W` `S`, dann `A` `D` | nach dem Tod: Zeile wählen, dann Arena oder Schwierigkeitsgrad ändern – wie in den Einstellungen; `Enter` führt die Zeile aus, `R` beginnt sofort noch einmal, `Q` führt ins Hauptmenü |
 | `M` · `C` · `V` · `F` · `+` `-` | Ton · CRT-Wölbung · Helm-Visier · Vollbild · Maus-Empfindlichkeit |
-| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `SPIEL` steht auch, welche Taste was tut) |
+| `O` / Eintrag der Startseite, Knopf in der Pause | Einstellungen (auf der Seite `GAME` steht auch, welche Taste was tut) |
 
 **Gamepad** (Standardbelegung, wird erkannt, sobald man einen Knopf drückt):
 linker Stick läuft, rechter Stick zielt, `RT` (oder `X`) feuert, `A` (oder
@@ -59,10 +59,10 @@ Einstellungen zeigt ihn gezeichnet und beschriftet: Was man drückt, glüht auf,
 dort nur `B` zurück, und durch die Zeilen kommt man mit dem Steuerkreuz.
 
 **Einstellungen** (`O`, am Gamepad `Y` oder `Select`, der Eintrag der
-Startseite oder der Knopf `EINSTELLUNGEN` in der Pause; aus dem Spiel heraus wird dabei
+Startseite oder der Knopf `SETTINGS` in der Pause; aus dem Spiel heraus wird dabei
 pausiert): Zeile mit `W` `S` bzw. Maus wählen, mit `A` `D`, den Pfeilen oder
-einem Klick ändern, `Esc` führt zurück. Vier Seiten: `SPIEL` (Ton, [Waffen](#die-klassischen-waffen), Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
-benutzt), `CONTROLLER`, `BILD` und `SHADER`. Alles bis auf das Vollbild wird im Browser gemerkt.
+einem Klick ändern, `Esc` führt zurück. Vier Seiten: `GAME` (Ton, [Waffen](#die-klassischen-waffen), Auto-Feuer, Empfindlichkeit für das Gerät, das man gerade
+benutzt), `CONTROLLER`, `VIDEO` und `SHADERS`. Alles bis auf das Vollbild wird im Browser gemerkt.
 
 | Einstellung | Wirkung |
 | --- | --- |
@@ -103,10 +103,10 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 | Zeile | Auswahl |
 | --- | --- |
 | `ARENA` | die sieben einzelnen Arenen, alle von Anfang an offen (die Level Abstieg und Zwingburg nicht: Sie führen von Station zu Station) |
-| `GEGNER` | 1 bis 7 |
-| `KÖNNEN` | `KANONENFUTTER`, `SÖLDNER`, `VETERAN`, `HENKER` |
-| `ENDE` | `NACH KILLS` oder `NACH ZEIT` |
-| `BIS` | 5, 10, 15, 20, 30, 50 oder 100 Kills, oder 3, 5, 10, 15, 20 oder 30 Minuten |
+| `ENEMIES` | 1 bis 7 |
+| `SKILL` | `CANNON FODDER`, `MERCENARY`, `VETERAN`, `EXECUTIONER` |
+| `ENDS` | `BY KILLS` oder `BY TIME` |
+| `LIMIT` | 5, 10, 15, 20, 30, 50 oder 100 Kills, oder 3, 5, 10, 15, 20 oder 30 Minuten |
 
 - **Beute:** Jeder beginnt mit Pistole und Machete. Waffen, Munition und Herzen liegen an festen Plätzen und kommen dort wieder, die schweren seltener. Wer fällt, lässt seine
   Waffe liegen und steht nach rund drei Sekunden anderswo wieder auf, kurz geschützt.
@@ -141,27 +141,27 @@ Schaden, ab welcher Welle er kommt, wie viele man in Partien schon erlegt hat un
 
 `←` `→` (oder `A` `D`, ein Klick auf die Pfeile) blättert, `↑` `↓` bewegt die Marke:
 
-- **`TÖTEN`** ist vorgewählt: Leertaste, `Enter`, `RT` oder ein Klick auf ihn selbst schießt, gehalten feuert man weiter. Er blutet,
+- **`KILL`** ist vorgewählt: Leertaste, `Enter`, `RT` oder ein Klick auf ihn selbst schießt, gehalten feuert man weiter. Er blutet,
   verliert unterwegs Teile, fällt jedes Mal anders, und jeden dritten zerreißt es. Dann steht der nächste auf.
-- **`KÄMPFEN`** macht ihn lebendig. Man steht ihm im selben Raum mit dem Relikt gegenüber; ist er gefallen, kommt einer mehr. Sterben
-  kann man dort nicht. `Esc` und `ZUR TAFEL` führen zurück.
-- **`ZURÜCK`** (auch `Esc`, `Q`, `B`) führt auf die Startseite.
+- **`FIGHT`** macht ihn lebendig. Man steht ihm im selben Raum mit dem Relikt gegenüber; ist er gefallen, kommt einer mehr. Sterben
+  kann man dort nicht. `Esc` und `BACK TO THE HORDE` führen zurück.
+- **`BACK`** (auch `Esc`, `Q`, `B`) führt auf die Startseite.
 
-Was hier fällt, zählt nirgends mit. Der Zähler `IM KAMPF ERLEGT` steigt nur in echten Partien (gemerkt je Art unter `erlegt.…`).
+Was hier fällt, zählt nirgends mit. Der Zähler `SLAIN IN BATTLE` steigt nur in echten Partien (gemerkt je Art unter `erlegt.…`).
 
 ### Altersabfrage
 
 Das Spiel zeigt viel Blut und Gewalt, Horror und Lichtblitze. Darum steht vor allem anderen ein eisernes Tor mit einer großen
 18 und zwei Antworten:
 
-- `ICH BIN 18` öffnet es. Der Browser merkt sich das (`neongruft.alter`), beim nächsten Mal geht es gleich mit dem Vorspann los.
-- `NOCH NICHT` legt Ketten davor. Das gilt, bis der Reiter geschlossen wird, auch nach dem Neuladen.
+- `I AM 18` öffnet es. Der Browser merkt sich das (`neongruft.alter`), beim nächsten Mal geht es gleich mit dem Vorspann los.
+- `NOT YET` legt Ketten davor. Das gilt, bis der Reiter geschlossen wird, auch nach dem Neuladen.
 
 Beim Entwickeln (`npm run dev`) entfällt das Tor mit den Schaltern zum Testen (`?arena`, `?bot`, `?sim`, `?zoo`, `?debug`,
 `?nohud`), im fertig gebauten Spiel nie. `?pforte` stellt es auch dann hin, wenn man schon geantwortet hat. Gezeichnet wird es in
 `hud/pforte.ts`, die Regeln stehen in `app/pforte.ts`.
 
-Am Tor und auf der Startseite führen Links zu `public/impressum.html` und `public/datenschutz.html`. **Beide sind Entwürfe:** Was
+Am Tor und auf der Startseite führen Links zu `public/legal-notice.html` und `public/privacy.html`. **Beide sind Entwürfe:** Was
 gelb markiert ist (Name, Anschrift, Hosting-Anbieter …), muss vor der Veröffentlichung eingetragen werden, danach den Kasten
 „Entwurf“ und die Zeile mit `noindex` entfernen. Eine solche Abfrage ist eine Selbstauskunft und keine Altersprüfung. Ob sie
 reicht und welche Einstufung stimmt, sollte vorher jemand vom Fach ansehen. Eine Kennzeichnung für Jugendschutzprogramme
@@ -229,12 +229,12 @@ hinzu: Die bleibt, was sie ist, der Notausgang.
 
 | Kern | Kern-Entladung |
 | --- | --- |
-| `BLITZ` (cyan) | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
-| `SPRENG` (gelb) | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
+| `LIGHTNING` (cyan) | **Gewitter:** Blitze schlagen in die Nächsten ein, die noch stehen, und springen weiter |
+| `BLAST` (gelb) | **Sperrfeuer:** ein Kranz aus Sprengladungen geht reihum hoch |
 | `PLASMA` (rosa) | **Plasmasturm:** Bolzen nach allen Seiten |
-| `SÄGE` (rot) | **Sägenkranz:** Blätter nach allen Seiten |
-| `BRAND` (orange) | **Feuersturm:** alles ringsum fängt Feuer |
-| `BLEI` (grün) | **Kugelhagel:** Leuchtspuren nach allen Seiten, jede durch alles hindurch |
+| `SAW` (rot) | **Sägenkranz:** Blätter nach allen Seiten |
+| `HELLFIRE` (orange) | **Feuersturm:** alles ringsum fängt Feuer |
+| `LEAD` (grün) | **Kugelhagel:** Leuchtspuren nach allen Seiten, jede durch alles hindurch |
 
 **Schub** (anderswo in diesem Text auch „Sprung“): Ein kurzer Satz in Laufrichtung (ohne Richtung: nach vorn), alle
 1,6 Sekunden bereit – die Leiste über dem Leben zeigt es an. Im Schub ist man
@@ -286,11 +286,11 @@ Ab fünfen steht das Wort groß auf der Bühne und tropft, darunter nur im Ticke
 | Platz | was dort steht |
 | --- | --- |
 | Kopfzeile (oben Mitte) | die Welle mit ihrer Leiste, darunter genau eine Zeile: das Dringendste – eine Warnung der Arena, der Countdown, die letzten Gegner, der Pakt |
-| Bühne (darunter) | das Große, eins nach dem anderen: `WELLE 3`, `BLUTMOND`, `GESCHAFFT!`, `MASSAKER x6` |
-| Fadenkreuz | was einem gerade selbst geschieht (`AM HAKEN!`, `DU BRENNST!`) – sonst dort nichts |
-| Ticker (unter dem Radar) | was nebenbei gelingt, herunterfällt oder bereitliegt (`EIGENTOR`, `KERN AM ALTAR`); Gleiches zählt mit, statt sich zu wiederholen |
-| Karte (links) | Erklärungen (`NEU: SCHEMEN`); sie wartet, bis man die Bühne gelesen hat |
-| Leiste des Rauschs (unten rechts) | eine neue Stufe (`STUFE III`) |
+| Bühne (darunter) | das Große, eins nach dem anderen: `WAVE 3`, `BLOOD MOON`, `CRUSHED!`, `MASSACRE x6` |
+| Fadenkreuz | was einem gerade selbst geschieht (`HOOKED!`, `YOU'RE BURNING!`) – sonst dort nichts |
+| Ticker (unter dem Radar) | was nebenbei gelingt, herunterfällt oder bereitliegt (`FRIENDLY FIRE`, `TWO CORES AT THE ALTAR`); Gleiches zählt mit, statt sich zu wiederholen |
+| Karte (links) | Erklärungen (`NEW: WRAITH`); sie wartet, bis man die Bühne gelesen hat |
+| Leiste des Rauschs (unten rechts) | eine neue Stufe (`TIER III`) |
 | Punktestand (oben links) | Extrapunkte; darunter Zeit und Bestwert |
 
 **Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena (in einem Level aus mehreren Orten ist es jedes Mal ein anderer):
@@ -376,7 +376,7 @@ Beim Gnadenstoß verletzt Domino die Umstehenden: So springt das Schlachtfest au
 
 **Zorn der Gruft:** Geschenkt gibt es die Segen nicht. Mit jedem gefallenen
 Fürsten trifft die Brut härter, läuft schneller, kommt zahlreicher (im HUD:
-`ZORN` neben der Welle) – und immer mehr Monster sind gezeichnet. Jeder Fürst
+`WRATH` neben der Welle) – und immer mehr Monster sind gezeichnet. Jeder Fürst
 wiegt dabei schwerer als der davor: wer sich mit Segen eindeckt, hält trotzdem
 nicht ewig durch. Schneller und zahlreicher wird die Brut dabei nur bis zu
 einer Grenze (10 % Tempo, die Hälfte mehr Nachschub) – härter trifft sie ohne
@@ -430,35 +430,35 @@ stehen in [`docs/waffensystem.md`](docs/waffensystem.md).
   Anzeige ein Schloss davor. Beim Fürsten heizt jeder Treffer.
 - **Auf Stufe IV erwacht sie:** Das Glas springt, und davor sitzt der Schädel eines Tiers.
   Größer wird sie dabei nicht. In jedem Kern ruht ein anderes, und jedes kann etwas, das es sonst nicht gibt:
-  - `BLITZ`, der **Hirsch**: Seine Blitze bleiben gut zwei Sekunden an den Gegnern hängen, gehen mit ihnen mit und springen weiter, wenn
+  - `LIGHTNING`, der **Hirsch**: Seine Blitze bleiben gut zwei Sekunden an den Gegnern hängen, gehen mit ihnen mit und springen weiter, wenn
     einer fällt. Dazu fliegt alle zwei Sekunden ein Kugelblitz aus dem Geweih, schwebt über den Köpfen und zuckt nach allen darunter.
-  - `SPRENG`, der **Widder**: Wo der mittlere Schuss einschlägt, rennt er geradeaus weiter und sprengt sich mit vier Tritten durch die Meute.
+  - `BLAST`, der **Widder**: Wo der mittlere Schuss einschlägt, rennt er geradeaus weiter und sprengt sich mit vier Tritten durch die Meute.
   - `PLASMA`, die **Kobra**: Alle zwei Sekunden löst sich eine Schlange, sucht sich selbst vier Gegner und beißt jeden einmal.
-  - `SÄGE`, der **Wolf**: Die Blätter prallen nicht mehr ab, sondern kehren zu ihm zurück und schneiden unterwegs alle noch einmal.
-  - `BRAND`, der **Drache**: Wo seine Flamme hinging, brennt der Boden gut drei Sekunden weiter. Ihm selbst tut das nichts.
-  - `BLEI`, der **Stier**: vier Läufe, und jede vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft.
+  - `SAW`, der **Wolf**: Die Blätter prallen nicht mehr ab, sondern kehren zu ihm zurück und schneiden unterwegs alle noch einmal.
+  - `HELLFIRE`, der **Drache**: Wo seine Flamme hinging, brennt der Boden gut drei Sekunden weiter. Ihm selbst tut das nichts.
+  - `LEAD`, der **Stier**: vier Läufe, und jede vierte Kugel stößt durch die ganze Reihe und wirft zurück, wen sie trifft.
 
   Ohne Kern ruht nichts in ihr, dann bleibt es bei Stufe III, bis man einen nimmt. Wer danach den Kern tauscht, bekommt sofort das andere Tier.
 - **Kerne bestimmen, wie sie schießt.** Nach jeder Welle kreisen zwei über dem Altar (die ersten beiden schon in Welle 1), einen darf man nehmen. Er
   bleibt, bis man ihn tauscht. Wer behält, was er hat, bekommt volle Magazine.
-- **Segen bestimmen, was sie kann**, und das bleibt die ganze Partie. Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `ZWILLING`, dann
+- **Segen bestimmen, was sie kann**, und das bleibt die ganze Partie. Bei jeder zweiten Wahl ist einer eigens für sie dabei: zuerst der `EVIL TWIN`, dann
   der, der ihren Kern vollendet. Der Zwilling legt eine zweite in die linke Hand; nur Plasma fügt beide zu einer
-  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. `SCHWERES KALIBER` bleibt weg, sobald sie
+  zusammen. Kein Segen steht zweimal hintereinander zur Wahl. `HEAVY METAL` bleibt weg, sobald sie
   vollendet ist.
-- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. `BLEI` hat stattdessen einen Gurt
+- **Magazin und Vorrat** begrenzen sie. Die Ampullen im Magazin sind die Schüsse; neue lassen Gegner fallen. `LEAD` hat stattdessen einen Gurt
   aus Patronen, 45 bis 130 Schuss. Ist alles leer, sammelt sie sich langsam selbst ein halbes Magazin.
 - **Entladen** kann man ab Stufe III. Das kostet die Hitze, und die Stufe fällt danach wie beim Abkühlen.
 
 | Kern | Schuss | mit diesem Segen vollendet |
 | --- | --- | --- |
-| `BLITZ` | springt von Gegner zu Gegner | `LANGER ATEM`: Dauerstrahl |
-| `SPRENG` | langsam, aber jeder Schuss explodiert | `SCHWERES KALIBER`: Mörser |
-| `PLASMA` | Dauerfeuer, das Schilde bricht | `ZWILLING`: Doppelplasma, aus zwei Waffen wird eine schnelle |
-| `SÄGE` | Blätter, die alles durchschlagen und abprallen | `BLUTDURST`: Blutsäge, die heilt |
-| `BRAND` | Feuerstoß auf kurze Entfernung | `GLUTSPRUNG`: Flammenwerfer |
-| `BLEI` | ein MG: schnell, genau, weit. Leuchtspuren, Querschläger und Hülsen; auf Stufe II zwei Läufe, auf III drei, die sich drehen und dafür erst hochfahren | `SCHWERES KALIBER`: Sense, deren Kugeln durch die ganze Reihe gehen |
+| `LIGHTNING` | springt von Gegner zu Gegner | `SLOW BURN`: Dauerstrahl |
+| `BLAST` | langsam, aber jeder Schuss explodiert | `HEAVY METAL`: Mörser |
+| `PLASMA` | Dauerfeuer, das Schilde bricht | `EVIL TWIN`: Doppelplasma, aus zwei Waffen wird eine schnelle |
+| `SAW` | Blätter, die alles durchschlagen und abprallen | `BLOODTHIRST`: Blutsäge, die heilt |
+| `HELLFIRE` | Feuerstoß auf kurze Entfernung | `SCORCHED EARTH`: Flammenwerfer |
+| `LEAD` | ein MG: schnell, genau, weit. Leuchtspuren, Querschläger und Hülsen; auf Stufe II zwei Läufe, auf III drei, die sich drehen und dafür erst hochfahren | `HEAVY METAL`: Sense, deren Kugeln durch die ganze Reihe gehen |
 
-Beim ersten Altar einer Partie liegt `BLEI` immer unter den beiden Kernen.
+Beim ersten Altar einer Partie liegt `LEAD` immer unter den beiden Kernen.
 
 **Man sieht ihr an, was sie kann.** Auf Stufe III sitzt ein Schädel auf dem Lauf, und der Kern hat ihn zugerichtet: vom Blitz gezeichnet,
 aufgesprengt, halb geschmolzen, durchgesägt und geklammert, verkohlt oder durchschossen. Ist die Waffe vollendet, liegt ihr Glas in Messing, und
@@ -467,7 +467,7 @@ Magazin, an den Händen Narben und Dreck.
 
 **Beim Schub nach vorn** schießt der linke Unterarm quer ins Bild, die Faust geballt; die Waffe weicht zur Seite, und bei jedem Aufprall
 ruckt er. Seine Schiene ist aus dem Stoff der Waffe: Glas mit Licht darin, von Rippen gehalten, die in Dornen auslaufen. Was man an Segen
-hat, sieht man ihm an: `RAMMBOCK` gibt ihm Hörner und längere Dornen, `GLUTSPRUNG` lässt ihn brennen, und solange ein `SCHUTZSIEGEL` hält,
+hat, sieht man ihm an: `BATTERING RAM` gibt ihm Hörner und längere Dornen, `SCORCHED EARTH` lässt ihn brennen, und solange ein `WARDING SEAL` hält,
 stößt er es als Fensterrose aus Licht vor sich her.
 
 Ohne Kern fällt kein Ghul mit einem Schuss.
@@ -478,7 +478,7 @@ zweieinhalb Sekunden prallt alles an ihm ab: Eine blaue Blase umgibt ihn. Zurüc
 ### Die klassischen Waffen
 
 Statt des Relikts kann man auch mit Pistole, Schrotflinte, Uzi, Plasmakanone, Chaingun, Doppelflinte, Raketenwerfer, Granatwerfer, Plasmagewehr, Laser
-und Machete spielen, mit Magazin, Munition und Nachladen: `EINSTELLUNGEN`, Seite `SPIEL`, Zeile `WAFFEN`, dort `KLASSISCH` (gilt ab der nächsten
+und Machete spielen, mit Magazin, Munition und Nachladen: `SETTINGS`, Seite `GAME`, Zeile `WEAPONS`, dort `CLASSIC` (gilt ab der nächsten
 Partie). Man beginnt mit einer Pistole, deren Munition nie ausgeht, und einer Machete (Taste `0`). Sie schlägt dreimal: zweimal quer durch alles, was
 vor einem steht, dann von oben, auch durch Schilde. Wen sie fällt, der lässt dreimal so viel Munition da. Die zweite Pistole schwebt mitten in Welle 1
 über dem Altar, nach Welle 1 die Schrotflinte, nach Welle 2 eine Uzi, nach Welle 3 die Doppelflinte, nach dem ersten Fürsten (Welle 4) die
@@ -517,10 +517,10 @@ Besondere Munition gilt auch dafür. Die Entladung des Relikts gibt es hier nich
 
 | Eingabe | Aktion |
 | --- | --- |
-| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz links, rechts / Touch: `WAFFE` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
-| `T`, die Ziffer der Waffe noch einmal / Gamepad: Steuerkreuz hoch, runter / Touch: `MUNITION` | Munition wechseln |
+| `0` bis `9`, Mausrad / Gamepad: `Y`, Steuerkreuz links, rechts / Touch: `WEAPON` | Waffe wechseln (`7` noch einmal: Raketenwerfer, Granatwerfer, Gravitationsgranaten) |
+| `T`, die Ziffer der Waffe noch einmal / Gamepad: Steuerkreuz hoch, runter / Touch: `AMMO` | Munition wechseln |
 | Rechtsklick, Leertaste / Gamepad: `LT`, `RB`, `B` / Touch: der rosa Knopf | Zweitschuss der Waffe in der Hand (Tabelle oben) |
-| `R` / Gamepad: `X` / Touch: `LADEN` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
+| `R` / Gamepad: `X` / Touch: `RELOAD` | nachladen (leer lädt sie von selbst); die Flinte Patrone für Patrone, die beiden Werfer Schuss für Schuss: Wer abdrückt, hört auf |
 
 Der Rausch macht dabei nicht stärker, er gibt Punkte und treibt die Musik an. Bestwerte stehen auf einer eigenen Tafel. Alles Weitere, auch wie eine neue
 Waffe hineinkommt, steht in `docs/arsenal.md`.
@@ -533,12 +533,12 @@ in die nächste Welle mit.
 
 | Abschnitt | was geschieht |
 | --- | --- |
-| Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`DIE BRUT KOMMT IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
-| Auftakt | der Titel (`WELLE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
+| Ankunft | nur zu Beginn einer Partie: fünf Sekunden Stille (`THE HORDE COMES IN 5`), im Bild stehen der Name der Arena und was an ihr anders ist. In den ersten drei Partien sind es acht Sekunden, und Hinweise zeigen Steuerung, Sprung und den violetten Dunst der Brutpforten. Bot, Zoo und `?sim` überspringen sie |
+| Auftakt | der Titel (`WAVE 3`), zweieinhalb Sekunden Zeit, dann treten die Ersten an |
 | Schübe | das Kontingent kommt in zwei oder drei Schüben, dazwischen ein Tal von ein paar Sekunden, in dem nichts nachkommt. Jeder neue Schub bringt frische Schutzsiegel, und eine der Pforten zieht um; der erste der ersten Welle bringt die ersten beiden Kerne an den Altar |
-| Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`NOCH 2 GEGNER`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
+| Ausklang | der Nachschub ist versiegt. Die letzten drei stehen hell auf dem Radar (`2 ENEMIES LEFT`), verlieren die Fährte nicht und laufen schneller; wer sich trotzdem nicht blicken lässt, tritt nach 14 Sekunden an einer Pforte in der Nähe neu an |
 | Fürst | nur in jeder vierten Welle: sein Fall beendet sie |
-| Geschafft | `GESCHAFFT!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar kreisen zwei Kerne |
+| Geschafft | `CRUSHED!` – vom Altar kommen Herzen geflogen, wenn Leben fehlt, nach jeder zweiten Welle eine Kraftgabe, und am Altar kreisen zwei Kerne |
 | Pause | 30 Sekunden, nach einem Fürsten 45. Der Countdown steht oben |
 | Ende | nach der letzten Welle statt der Pause: die Arena ist bezwungen, am Altar öffnet sich das Tor |
 
@@ -548,7 +548,7 @@ bleibt drei Sekunden am Altar stehen und ruft die nächste Welle – für jede
 Sekunde, auf die man verzichtet, gibt es Punkte.
 
 **Das Ende:** Eine Arena hat eine feste Zahl von Wellen: der Klosterhof acht, alle anderen zwölf. Oben steht,
-wie weit man ist (`WELLE 5/12`), und die letzte wird angekündigt (`LETZTE WELLE`). Sie endet immer mit einem Fürsten.
+wie weit man ist (`WAVE 5/12`), und die letzte wird angekündigt (`FINAL WAVE`). Sie endet immer mit einem Fürsten.
 Wer gut trifft, ist damit im Klosterhof nach gut zehn Minuten durch, sonst nach knapp zwanzig; wer die Wellen langsamer
 räumt, braucht bis zur Hälfte länger (gemessen mit dem Autopiloten).
 
@@ -557,7 +557,7 @@ und nichts tut mehr weh. Statt eines Segens, den niemand mehr braucht, gibt es e
 steigt das **Tor** aus dem Altar: ein goldener Spitzbogen, fest im Raum. Seine Zeichen glühen auf, in ihm reißt der Blick
 in ein Wurmloch voller Sterne auf, und vorn wie hinten schiebt sich eine Stufe aus dem Boden. Es wendet sich dem Spieler zu.
 Über die Stufe geht man hinauf und hindurch – wann, ist jedem selbst überlassen. Dahinter steht das Ergebnis: Punkte, Zeit,
-Kills, Fürsten, Segen und die Bestwerte. Die nächste Arena ist schon gewählt, `WEITER` beginnt sie. Segen
+Kills, Fürsten, Segen und die Bestwerte. Die nächste Arena ist schon gewählt, `ONWARD` beginnt sie. Segen
 nimmt man nicht mit: jede Arena fängt von vorn an.
 
 **Die Rufserie:** Wer Welle um Welle selbst ruft, sammelt eine Serie. Jede gerufene
@@ -582,7 +582,7 @@ Nach einem erfüllten schweren Pakt (Lohn: ein Segen) stehen drei Wellen lang nu
 zur Wahl. Die Höchstzahl an Gegnern gilt auch unter einem Pakt. Für die letzte Welle zahlt der Altar in Punkten:
 5 % des Punktestands für einen leichten Pakt, 15 % für einen schweren.
 
-Die Leiste unter `WELLE 3` zeigt, wie viel schon gefallen ist; die Kerben sind die
+Die Leiste unter `WAVE 3` zeigt, wie viel schon gefallen ist; die Kerben sind die
 Schübe. Wellen beginnen kurz und werden länger, und sie sind **verschieden gebaut**:
 
 | Verlauf | Wellen | |
@@ -638,7 +638,7 @@ Wo die Brut herkommt und wie sie einen findet:
   einen sehen (freie Sicht, bis 15 Schritt) oder aus der Nähe wittern (bis
   neun Schritte Weg). Reißt beides gut zwei Sekunden ab, folgt sie nur noch
   der Fährte – mit halbem Tempo; auf dem Radar verblassen ihre Punkte
-  (`ABGEHÄNGT`). Wer getroffen wird, weiß wieder, woher es kam. Was die Fährte
+  (`SHAKEN OFF`). Wer getroffen wird, weiß wieder, woher es kam. Was die Fährte
   länger verloren hat, weit zurückliegt und außer Sicht ist, holt die Gruft
   zurück: es verschwindet und tritt später an einer Pforte neu an. Solange ein
   großer Teil der Brut noch sucht, kommt nichts nach – **wer um ein paar Ecken
@@ -675,11 +675,11 @@ den Wellen die übrige Brut der Gruft – jede Art verlangt eine eigene Antwort:
 | --- | --- | --- | --- |
 | Häscher | 3 | umkreist einen auf Sprungweite (siehe unten), duckt sich (die Augen glühen gelb auf, die Mähne steht, er knurrt) und springt einen dann in gerader Linie an – auch über Glutrinnen hinweg | zur Seite treten, sobald er sich duckt: er fliegt vorbei und braucht einen Moment, um sich zu fangen. Im eigenen Sprung ist man durch ihn hindurch |
 | Marodeur | 4 | ein Landsknecht mit Hörnern und Huf (siehe unten). Er hält Abstand, stützt die Muskete auf eine Gabel und zielt eine knappe Sekunde. Dann zischt das Pulver auf der Pfanne: Von da an steht fest, wohin er schießt (16 Leben). Danach muss er laden, und dabei steht er still. Fällt er, zerbricht die Flasche auf seinem Rücken, und zwei Flaschenteufel sind frei: klein, schnell, sie stechen im Sprung (8 Leben) und purzeln wieder weg | beim Zischen einen Haken schlagen, dann hat man gut vier Sekunden. Oder sich hinter die Brut stellen: Seine Kugel trifft auch die. Rückt man ihm auf den Leib, kann er nicht laden, schlägt aber mit dem Kolben zu und tritt. Am besten zündet man ihn an: An seinem Bandelier hängen zwölf Ladungen Pulver |
-| Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`AUSGEZEHRT!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
+| Schemen | 5 | ein leeres Harlekinskostüm, das immer noch tanzt; schwebt langsam, aber geradewegs heran – durch jede Mauer und jedes Gitter. Alle paar Sekunden löst er sich auf und erscheint ein Stück näher. Seine Berührung kostet Leben *und* Rausch (`DRAINED!`) | früh erledigen. Solange er in einer Mauer steckt oder sich gerade auflöst, ist er nicht zu treffen – dann greift er aber auch nicht an |
 | Unke | 6 | eine Brunnenkröte mit angewachsener Krone; hält Abstand und speit Galle im hohen Bogen, auch über Glut, Wasser und Kanten hinweg. Ein Ring am Boden zeigt, wo sie aufschlägt; dort bleibt gut fünf Sekunden eine ätzende Pfütze | aus dem Ring laufen und die Pfütze meiden (rund 8 Leben pro Sekunde). Im Sprung kommt man trocken hinüber; in Glut und Wasser verzischt die Galle |
 | Gerippe | 6 | ein Skelett mit Maschinengewehr, schnell und dünn (siehe unten). Es rennt im Bogen, bremst, spannt durch und schießt zehn Kugeln in einem Zug (je 7 Leben, aber mehr als zwei, drei treffen nie). Danach wirft es sich zur Seite, aus dem Fadenkreuz heraus, und rennt weiter | wenn es klackt und die Augen aufglühen: laufen, und zwar weiter in dieselbe Richtung. Der Feuerstoß setzt hinter einem an und holt einen nicht ein – wer umkehrt, läuft hinein. Nach einer Rolle kann es gut vier Sekunden keine zweite: Nach dem nächsten Feuerstoß steht es still, und der Lauf raucht. Dann ist es dran |
 | Glöckner | 7 | ein stummer Mönch mit einem halben Glockenturm auf dem Buckel; greift nie selbst an. Er hält sich im Hintergrund und läutet: ein Ring aus Bronze rollt durch den Raum, und alles, was ihn hört, rennt und schlägt für ein paar Sekunden schneller (es flackert bronzen) | zuerst erledigen – ohne Zuhörer läutet er nicht |
-| Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`EIN LANGFINGER!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
+| Langfinger | 4 | kein Gegner, sondern eine Gelegenheit: alle paar Wellen schleicht ein Kobold mit einem Sack voll Beute herein (`A CUTPURSE!`, auf dem Radar blinkt er golden). Wird er bemerkt, rennt er – immer dorthin, wo man nicht ist – und entwischt nach gut zehn Sekunden | erlegen, bevor er im Boden verschwindet: der Sack gibt einen Kern, ein Herz, oft eine Kraftgabe und reichlich Punkte. Zum Blutmond kommt er nie |
 
 Ab Welle 5 steigt dazu **das Grauen** aus der Gruft – fünf Arten, die weniger
 durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
@@ -690,7 +690,7 @@ durch Masse drohen als dadurch, dass man sie nicht einfach wegschießen kann:
 | Alb | 7 | so gut wie unsichtbar: ein Flirren im Raster, zwei glimmende Augen, ein Atmen, aus der Nähe ein tickender Wecker – und auf dem Radar fehlt er. Schaut man in seine Richtung, schlägt er einen Bogen: er will einem in den Rücken. Zum Hieb muss er sich zeigen – er faucht, die Augen glühen auf | hinhören, und beim Fauchen einen Schritt weg: der Hieb braucht eine halbe Sekunde. Jeder Treffer enttarnt ihn für gut eine Sekunde, ebenso Feuer, Frost, Benommenheit und Wasser. Das Fadenkreuz erfasst ihn erst auf drei Schritt |
 | Basilisk | 8 | hält Abstand und starrt: eine Linie aus Glut zeigt von seinen Augen auf den Spieler, ein Ton schwillt an, und nach knapp anderthalb Sekunden brennt der Blick (18 Leben) – ohne Geschoss, dem man ausweichen könnte. Steht er außerhalb des Bildes, blinkt ein orangefarbener Pfeil in seine Richtung | die Sicht brechen (eine Drittelsekunde hinter einer Mauer genügt), ihn vorher fällen oder betäuben – oder springen, sobald die Linie flackert. Steht etwas Dickes dazwischen, trifft der Blick das (siehe unten) |
 | Klageweib | 9 | schwebt auf Abstand, holt Luft und schreit. Der Schrei – ihr eigenes heulendes Gesicht – folgt dem Spieler gut fünf Sekunden lang, wendet aber träge. Solange er jagt, schweigt sie | den Schrei abschießen (ein Treffer genügt, er fängt die Kugel ab), ihn gegen eine Mauer laufen lassen oder mit einem Haken ins Leere schicken. Explosionen bringen ihn zum Schweigen – und fällt sie, verstummt er |
-| Schinder | 10 | ein Abdecker ohne eigene Haut, mit Beil, Haken und einem Balg aus fremden Häuten auf dem Buckel: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne lässt er den Haken an der Kette über dem Kopf kreisen, dreht sich einmal mit ihm herum und wirft ihn dorthin, wo man steht. Sitzt der Haken (`AM HAKEN!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`LOSGERISSEN!`), und er setzt sich auf den Hosenboden. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
+| Schinder | 10 | ein Abdecker ohne eigene Haut, mit Beil, Haken und einem Balg aus fremden Häuten auf dem Buckel: zäh, langsam, sein Hieb kostet 22 Leben. Aus der Ferne lässt er den Haken an der Kette über dem Kopf kreisen, dreht sich einmal mit ihm herum und wirft ihn dorthin, wo man steht. Sitzt der Haken (`HOOKED!`), zieht die Kette einen zu ihm – wer ankommt, bekommt das Beil | dem Haken seitlich ausweichen (er fliegt gerade) oder durch ihn hindurchspringen. Hängt man fest: springen – das reißt die Kette (`TORN FREE!`), und er setzt sich auf den Hosenboden. Um eine Mauerecke hält sie auch nicht. Er lässt ein Herz fallen |
 
 Und zwischen allem wuseln **die Wichte** – das Kanonenfutter der Gruft, und
 die, die ihm aus der zweiten Reihe Feuer geben:
@@ -705,7 +705,7 @@ oben kommt:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
-| Blutschwinge | 3 | eine ausgehungerte Fledermaus der Hölle mit blutroten Schwingen (siehe unten). Sie kommt zu fünft und aus keiner Pforte – der Schwarm senkt sich flatternd vom Himmel herab, am liebsten vor den eigenen Augen, und kreist dann gut zwei Schritt über dem Boden um den Spieler, jede auf ihrer eigenen Bahn. Reihum bleibt eine in der Luft stehen, reißt die Schwingen auf und schreit (ihr Rachen glüht auf) – eine halbe Sekunde später stößt sie in gerader Linie herab, dorthin, wo man gleich steht (9,5 Schritt je Sekunde; man selbst läuft 5,4). Ihr Biss kostet 8 Leben. Schreit oder stößt eine außerhalb des Bildes oder über dem Bildrand, blinkt ein blutroter Pfeil in ihre Richtung | beim Schrei die Richtung wechseln oder springen: sie schießt vorbei und flattert danach gut eine Sekunde benommen in Kopfhöhe – leichte Beute. Besser noch: sie im Sturz abschießen (`ABGEFANGEN!`, doppelte Punkte). Ein Treffer genügt, auch solange sie kreist |
+| Blutschwinge | 3 | eine ausgehungerte Fledermaus der Hölle mit blutroten Schwingen (siehe unten). Sie kommt zu fünft und aus keiner Pforte – der Schwarm senkt sich flatternd vom Himmel herab, am liebsten vor den eigenen Augen, und kreist dann gut zwei Schritt über dem Boden um den Spieler, jede auf ihrer eigenen Bahn. Reihum bleibt eine in der Luft stehen, reißt die Schwingen auf und schreit (ihr Rachen glüht auf) – eine halbe Sekunde später stößt sie in gerader Linie herab, dorthin, wo man gleich steht (9,5 Schritt je Sekunde; man selbst läuft 5,4). Ihr Biss kostet 8 Leben. Schreit oder stößt eine außerhalb des Bildes oder über dem Bildrand, blinkt ein blutroter Pfeil in ihre Richtung | beim Schrei die Richtung wechseln oder springen: sie schießt vorbei und flattert danach gut eine Sekunde benommen in Kopfhöhe – leichte Beute. Besser noch: sie im Sturz abschießen (`SHOT DOWN!`, doppelte Punkte). Ein Treffer genügt, auch solange sie kreist |
 
 - **Sie fliegen wirklich.** Blutschwingen ziehen über Mäuerchen, Altar und
   Kisten, über Glut und Wasser hinweg, halten sich über dem Kopf dessen, der
@@ -1167,7 +1167,7 @@ Der zwanzigste ist **das Rippenmaul**:
 
 | Monster | ab Welle | Eigenheit | Antwort |
 | --- | --- | --- | --- |
-| Rippenmaul | 5 | ein buckliger, petrolblauer Dämon mit Büffelhörnern, langen Armen und einer Knochenmaske ohne Mund: der sitzt in der Brust, und die Rippen sind die Zähne. Auf acht Schritt umkreist es den Spieler, dann bäumt es sich auf, die Rippen knacken auseinander, dahinter glüht es schwefelgelb – knapp eine Sekunde später speit es Schlacke: drei Brocken im Fächer, einen Atemzug danach zwei in die Lücken (10 Leben je Brocken). Aus der Nähe schlägt es mit den Krallen zu, abwechselnd von oben und quer (16 Leben) | hineinschießen, solange die Brust klafft: dort trifft alles doppelt. Drei Kugeln, ehe es speit, und es verschluckt sich (`VERSCHLUCKT!`) – kein Schuss, dafür würgt es anderthalb Sekunden lang mit offener Brust. Fällt es so, zerreißt es sie (`ZERRISSEN!`). Wer nicht hineinschießen kann: erst in eine Lücke des Fächers, dann einen Schritt weiter, oder springen |
+| Rippenmaul | 5 | ein buckliger, petrolblauer Dämon mit Büffelhörnern, langen Armen und einer Knochenmaske ohne Mund: der sitzt in der Brust, und die Rippen sind die Zähne. Auf acht Schritt umkreist es den Spieler, dann bäumt es sich auf, die Rippen knacken auseinander, dahinter glüht es schwefelgelb – knapp eine Sekunde später speit es Schlacke: drei Brocken im Fächer, einen Atemzug danach zwei in die Lücken (10 Leben je Brocken). Aus der Nähe schlägt es mit den Krallen zu, abwechselnd von oben und quer (16 Leben) | hineinschießen, solange die Brust klafft: dort trifft alles doppelt. Drei Kugeln, ehe es speit, und es verschluckt sich (`CHOKED!`) – kein Schuss, dafür würgt es anderthalb Sekunden lang mit offener Brust. Fällt es so, zerreißt es sie (`TORN APART!`). Wer nicht hineinschießen kann: erst in eine Lücke des Fächers, dann einen Schritt weiter, oder springen |
 
 - **Man sieht ihm an, wie es um es steht:** Ist die Hälfte seiner 20 Leben weg,
   ist ein Horn abgebrochen und die Maske gesprungen.
@@ -1190,7 +1190,7 @@ höchstens sieben. Unter den Vorzeichen Schwarm und Pulverfass bleiben sie alle
 aus.
 
 Taucht eine dieser Arten zum ersten Mal in einer Partie auf, stellt sie sich
-mit einer Zeile vor (`NEU: UNKE` und ein Rat darunter). Das geschieht nur die
+mit einer Zeile vor (`NEW: PLAGUE TOAD` und ein Rat darunter). Das geschieht nur die
 ersten beiden Male je Art – danach kennt man sich.
 
 ### Die Brut steht sich selbst im Weg
@@ -1215,7 +1215,7 @@ Monster einen Teil der Arbeit tun:
   Feuerteufel, der danebenwirft, ein Blähling, der neben ihm platzt, die Glut, ein Blitz: Alles davon genügt.
 - **Der Glöckner verstummt.** Fällt er, bricht sein Bann: wen er aufgepeitscht
   hat, der taumelt knapp zwei Sekunden benommen (Sterne über dem Kopf).
-  Erwischt man ihn mitten im Ausholen (`VERSTUMMT!`), bleibt der Schlag aus und
+  Erwischt man ihn mitten im Ausholen (`SILENCED!`), bleibt der Schlag aus und
   es taumelt alles, was ihm gerade zuhörte – gut zweieinhalb Sekunden, in denen
   niemand zuschlägt, springt oder platzt.
 - **Der Blick trifft, was im Weg steht.** Schiebt sich etwas Dickes zwischen
@@ -1233,16 +1233,16 @@ Monster einen Teil der Arbeit tun:
 Stirbt ein Monster an der Galle, unter einem Häscher, im Blick eines
 Basilisken, am Feuerball eines Feuerteufels oder an der Kugel eines Marodeurs (ebenso unter
 einem Glutbrocken der Hölle), ist das ein
-`EIGENTOR`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
+`FRIENDLY FIRE`: der Kill zählt für den Spieler, mit doppelten Punkten. Geschieht
 etwas davon zum ersten Mal vor den eigenen Augen, steht einmal auf der
-Karte links, was da gerade passiert ist (`GALLE ÄTZT AUCH DIE BRUT`) – wie
+Karte links, was da gerade passiert ist (`BILE EATS THE HORDE TOO`) – wie
 die Ersthinweise nur die ersten beiden Male.
 
 ### Rotten
 
 Ab Welle 5 zieht in jeder Welle eine Rotte ein: ein fester Trupp, der gemeinsam
 an einer Stelle aus dem Licht tritt, angekündigt von zwei Hornstößen und einer
-Zeile (`ROTTE: LEIBWACHE`). Ab Welle 9 sind es zwei je Welle, ab Welle 14 drei.
+Zeile (`WARBAND: DEATH GUARD`). Ab Welle 9 sind es zwei je Welle, ab Welle 14 drei.
 Solange ein Fürst wütet und unter den Vorzeichen Schwarm und Pulverfass bleiben
 sie aus. Eine Rotte zieht nur ein, wenn sie ganz in die Arena passt, und ihr Preis
 geht vom Kontingent der Welle ab – es kommen nicht mehr Monster, sie
@@ -1282,6 +1282,22 @@ holt, hat es danach leicht – muss dafür aber an einem Tross vorbei, der beim
 ersten Schuss losstürmt. Bei der Grabwache genügt es nicht, den Bannerträger
 zu fällen: sackt er nur zusammen, weht das Banner über seinem Gebein weiter –
 zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
+
+## Sprache
+
+**Alles, was man im Spiel liest, ist Englisch**, eine andere Sprache gibt es nicht. Kommentare, Kennungen und diese Seiten bleiben Deutsch und
+benutzen die deutschen Arbeitsnamen. Wie etwas auf dem Bildschirm heißt, steht hier. Neue Texte sollen kurz und hart klingen, wie auf einer
+Plattenhülle; die Schriften kennen nur Großbuchstaben und wenige Zeichen (`art/font.ts`, `art/lettering.ts` – die großen Lettern haben weder Apostroph noch Komma).
+
+| | deutscher Arbeitsname = Text im Spiel |
+| --- | --- |
+| Grundbegriffe | Brut = `THE HORDE`, Fürst = `LORD`, Relikt = `RELIC`, Stufe = `TIER`, Rausch = `FRENZY`, Kern = `CORE`, Entladung = `NOVA`, Zweitschuss = `ALT-FIRE`, Schub = `DASH`, Segen = `BOON`, Seelenschale = `SOUL CHALICE`, Pakt = `PACT`, Lebenslicht = `LIFELIGHT`, Ampullen = `VIALS`, Rotte = `WARBAND`, Gnadenstoß = `MERCY KILL`, Eigentor = `FRIENDLY FIRE`, Zorn = `WRATH`, Blutmond = `BLOOD MOON` |
+| Gefahren | Glut = `LAVA`, Funkensturm = `CINDERSTORM`, Nebelflut = `MIST TIDE`, Sog = `THE PULL` |
+| Kerne | Blitz = `LIGHTNING`, Spreng = `BLAST`, Plasma = `PLASMA`, Säge = `SAW`, Brand = `HELLFIRE`, Blei = `LEAD` |
+| Arenen | Der Klosterhof = `THE CLOISTER`, Die Glutkrypta = `THE EMBER CRYPT`, Das Beinhaus = `THE OSSUARY`, Der Rabenstein = `THE RAVENSTONE`, Die Hölle = `HELL`, Die Nebelklamm = `THE MIST GORGE`, Das Sonnengrab = `THE SUNGRAVE`, Der Abstieg = `THE DESCENT`, Die Zwingburg = `THE DREADKEEP`, Die Katakomben = `THE CATACOMBS` |
+| Stufen | Novize = `NOVICE`, Pilger = `PILGRIM`, Templer = `TEMPLAR`, Märtyrer = `MARTYR`; im Deathmatch Kanonenfutter = `CANNON FODDER`, Söldner = `MERCENARY`, Veteran = `VETERAN`, Henker = `EXECUTIONER` |
+| Gegner | Ghul = `GHOUL`, Irrlicht = `CORPSE CANDLE`, Wicht = `IMP`, Speier = `GARGOYLE`, Häscher = `HELLHOUND`, Blutschwinge = `BLOODWING`, Blähling = `BLOATER`, Marodeur = `MARAUDER`, Flaschenteufel = `BOTTLE FIEND`, Feuerteufel = `PYREFIEND`, Langfinger = `CUTPURSE`, Schemen = `WRAITH`, Wiedergänger = `REVENANT`, Rippenmaul = `RIBMAW`, Koloss = `COLOSSUS`, Unke = `PLAGUE TOAD`, Gerippe = `RATTLEBONES`, Glöckner = `BELLRINGER`, Alb = `NIGHTMARE`, Basilisk = `BASILISK`, Klageweib = `BANSHEE`, Schinder = `FLAYER`, Gruftfürst = `CRYPT LORD`, Aschefürst = `ASH LORD`, Gebeinfürst = `BONE LORD`, Rabenfürst = `RAVEN LORD`, Höllenfürst = `HELL LORD`, Nebelfürst = `MIST LORD`, Sonnenfresser = `SUN EATER` |
+| Segen, Vorzeichen | Blutdurst = `BLOODTHIRST`, Eisenherz = `IRON HEART`, Langer Atem = `SLOW BURN`, Windläufer = `WIND RUNNER`, Nachhall = `FEEDBACK`, Vergeltung = `VENGEANCE`, Schweres Kaliber = `HEAVY METAL`, Schutzsiegel = `WARDING SEAL`, Gier = `GREED`, Phönix = `PHOENIX`, Seelensog = `SOUL MAGNET`, Glutsprung = `SCORCHED EARTH`, Steinhaut = `STONESKIN`, Grabräuber = `GRAVE ROBBER`, Frosthauch = `FROSTBITE`, Doppelschub = `DOUBLE DASH`, Rammbock = `BATTERING RAM`, Einschlag = `IMPACT`, Domino = `DOMINO`, Schwung = `MOMENTUM`, Henker = `EXECUTIONER`, Schlachtfest = `BLOOD FEAST`, Zwilling = `EVIL TWIN`, Goldrausch = `BLOOD MONEY`, Schwarm = `SWARM`, Finsternis = `PITCH BLACK`, Morsch = `BRITTLE BONES`, Fieber = `FEVER`, Hetzjagd = `WILD HUNT`, Pulverfass = `POWDER KEG`, Gezeichnete = `THE MARKED` |
 
 ## Arenen
 
@@ -1406,7 +1422,7 @@ unter freiem Himmel der Chor mit Knochenorgel und Leuchter. Ringsum hat jede Kam
 - Erst sind zwei Gitter unten, ab der zweiten Welle drei, ab der vierten vier.
   Eingesperrt ist man nie: von jeder Kammer führt immer ein Weg in jede andere
   (auch zum Altar, wo der Kern wartet) – nur nicht unbedingt der kurze.
-- Drei Sekunden vor dem Wechsel kündigt er sich an: `GITTERWECHSEL IN 3`, die
+- Drei Sekunden vor dem Wechsel kündigt er sich an: `GATES SHIFT IN 3`, die
   betroffenen Gitter rasseln, und die Augen des Schädels über dem Durchgang
   blinken gelb. Sonst glühen sie rot (versperrt) oder grün (frei). Auf dem
   Radar sind versperrte Durchgänge rote Marken.
@@ -1438,7 +1454,7 @@ in die Halle des Blutgerichts. Was dahinter liegt, hängt in zwei Ringen zusamme
 | Kerker (Osten) | unten | zwei Gänge zwischen Zellen, im Süden die Folterkammer, im Norden die Treppe hinauf zur Terrasse |
 
 - **Der Blitz** schlägt in die vier Räder. Erst lädt sich eines auf: Es knistert, und die Lache leuchtet bis an ihren
-  Rand. Nach zweieinhalb Sekunden (`BLITZ IN 2 - WEG VON DEN RÄDERN`) schlägt er ein, und das Wasser gibt ihn weiter. Wer
+  Rand. Nach zweieinhalb Sekunden (`LIGHTNING IN 2 - AWAY FROM THE WHEELS`) schlägt er ein, und das Wasser gibt ihn weiter. Wer
   darin steht, verliert 18 Leben (vor dem Schwierigkeitsgrad); im Schub kommt man heil hindurch.
 - **Die Brut trifft er auch:** 6 Schaden für alles, was am Boden in der Lache steht, Schilde zerspringen, und was es überlebt,
   taumelt knapp zwei Sekunden. Wer sie hineinlockt, spart sich die Schüsse. Wer fliegt, bleibt trocken.
@@ -1478,20 +1494,20 @@ Pyramide sind von weitem zu sehen – verlaufen kann man sich trotzdem.
   nimmt Glut mit (siehe unten); im Sprung kommt man heil hinüber. In Glut und
   Wasser bleibt kein Brandherd zurück.
 - **Der Glutbrocken trifft auch die Brut.** Kleines Volk erschlägt er
-  (`EIGENTOR!`, doppelte Punkte), alles andere brennt und taumelt, Schilde
+  (`FRIENDLY FIRE!`, doppelte Punkte), alles andere brennt und taumelt, Schilde
   zerspringen. Läufer, die durch einen Brandherd rennen, fangen Feuer. Unter
   Dach sind auch die Monster sicher – wer sie erschlagen sehen will, lockt sie
   ins Freie.
 - **Der Funkensturm:** Ab der zweiten Welle bricht immer wieder der
   Funkensturm los – dazwischen liegt etwa eine Dreiviertelminute Ruhe. Fünf
-  Sekunden Vorwarnung (`FUNKENSTURM IN 5 - UNTER EIN DACH`: der Himmel glüht
+  Sekunden Vorwarnung (`CINDERSTORM IN 5 - GET UNDER A ROOF`: der Himmel glüht
   auf, die Vulkane brechen aus, der Wind dreht auf), dann jagen die Funken gut
   neun Sekunden lang (mit den Wellen bis zu vierzehn) als Striche quer durchs
   Bild, Glut fegt über den Boden, und es hagelt Glutbrocken – die Hälfte davon
   dicht bei dem, der noch im Freien steht, und mit kürzerer Vorwarnung.
 - **Glut auf der Haut:** Wer im Funkensturm unter freiem Himmel steht, wird
   heiß – die Glut-Anzeige (Flamme, links unten über dem Sprung) füllt sich in
-  gut drei Sekunden. Ist sie voll, **brennt man** (`DU BRENNST!`, Flammen
+  gut drei Sekunden. Ist sie voll, **brennt man** (`YOU'RE BURNING!`, Flammen
   züngeln vom unteren Bildrand herauf): rund 8 Leben pro Sekunde, bis die
   Anzeige unter ihre Marke gefallen ist. Unter einem Dach kühlt man in einer
   knappen Sekunde ab, im Freien erst, wenn der Sturm vorbei ist. Auch sonst
@@ -1567,7 +1583,7 @@ sind es hier mehr (erst drei, dann fünf, zuletzt sechs zugleich unten).
 
 - **Die Taschenlampe:** In Tropfsteinhöhle, Mausoleum und Finstergängen ist es
   stockfinster. Dort geht die Lampe von selbst an (ein Klicken, unten links
-  steht `LAMPE`), und nur was sie streift, ist zu sehen. Es sind drei Köpfe: ein
+  steht `LAMP`), und nur was sie streift, ist zu sehen. Es sind drei Köpfe: ein
   Strahler, schmal, sehr hell und gut zwanzig Schritt weit, links davon ein kühles, rechts
   ein warmes Seitenlicht. Jeder hängt an seiner eigenen Feder – beim Drehen
   bleiben sie zurück und schwingen nach, im Gehen pendeln sie, Schübe,
@@ -1619,14 +1635,14 @@ Galaxien und alle Lichter stehen darin kopf. Acht Obelisken in acht Farben stehe
 - **Die Wurfkreise:** Sechzehn Runenringe an den Rändern schleudern einen in hohem Bogen auf die nächste Insel, je zwei
   gehören zusammen. Im Flug zielt und schießt man weiter, und wo man aufschlägt, stößt es die Brut zurück. Sie nimmt die Kreise auch,
   wenn der Weg zu einem dadurch kürzer wird. Zu Fuß kommt man über Brücken ebenfalls überallhin.
-- **Der Sog:** Ab und zu atmet das Loch ein (`DER SOG IN 3 - HINTER EINE MAUER, WEG VOM RAND`), etwa alle halbe Minute. Dann zieht es fünf Sekunden lang alles
+- **Der Sog:** Ab und zu atmet das Loch ein (`THE PULL IN 3 - BEHIND A WALL, AWAY FROM THE EDGE`), etwa alle halbe Minute. Dann zieht es fünf Sekunden lang alles
   nach Norden, was im Freien steht, den Spieler wie die Brut, und auch über den Rand. Schutz bieten ein Dach oder eine Mauer im Norden. Wer die
   Brut an den Nordrand lockt, lässt ziehen. Einen Sturz verursacht ein Sog höchstens: Danach lässt er einen los, bis er vorbei ist.
 - **Der Sonnenfresser** ruft statt des Fluchrings den Sog, mit weniger Vorwarnung, und er hält länger an.
 
 **Der Abstieg:** Kein großer Platz, sondern ein Level (72 x 102 Felder): sechs Orte hintereinander, jeder etwa so groß wie der
 Klosterhof, jeder mit eigenem Altar, eigener Farbstimmung und eigenem Himmel. An jedem muss man zwei Wellen überstehen. Erst dann
-geht das Fallgitter zum nächsten auf (`DAS GITTER IST OFFEN`), es leuchtet golden und steht auf dem Radar. Die Uhr bleibt so lange
+geht das Fallgitter zum nächsten auf (`THE GATE IS OPEN`), es leuchtet golden und steht auf dem Radar. Die Uhr bleibt so lange
 stehen: Man kann in Ruhe Segen und Kerne holen und geht, wann man will. Ist man drüben, fällt das Gitter hinter einem, und nach
 sieben Sekunden kommt die nächste Welle. Zurück geht es nicht mehr, und wer stirbt, beginnt wieder oben.
 
@@ -1639,7 +1655,7 @@ sieben Sekunden kommt die nächste Welle. Zurück geht es nicht mehr, und wer st
 | 5 Der Marterkeller | der einzige Ort ohne Himmel: Halle mit Pfeilern, Zellen an den Seiten, Glut in den Ecken |
 | 6 Das Höllentor | offener Krater mit Funkenflug und Funkensturm, Schutz unter der Torhalle und zwei Baldachinen – **der Höllenfürst** |
 
-Oben im Bild steht, wo man ist (`STATION 2/6 - WELLE 1/2`). Gebaut ist der Abstieg ganz aus Kacheln und Bildern der übrigen Arenen.
+Oben im Bild steht, wo man ist (`STATION 2/6 - WAVE 1/2`). Gebaut ist der Abstieg ganz aus Kacheln und Bildern der übrigen Arenen.
 
 **Die Zwingburg:** Das zweite Level (82 x 77 Felder), nach denselben Regeln wie der Abstieg, aber mit mehr und kleineren Orten: neun
 Stationen, jede nur etwa halb so groß wie dort, und die meisten nach einer einzigen Welle überstanden. So geht es rasch weiter. Jeder
@@ -2385,7 +2401,7 @@ jedes kurz vor dem Zeichnen ab: Von weitem hat das Licht auf ihm eine Untergrenz
 legt einen ein Pixel breiten Saum um den Umriss – im Dunkeln hell, kühl in den heißen Arenen und warm in den
 kalten (`rimColor()`), an hellen Orten dunkel; im Glutlicht der Hölle bleibt er hell. Gezeichnet ist dafür nichts neu, es gilt für alle, auch für künftige.
 Aus der Nähe nimmt beides ab. Der verborgene Alb, Sterbende und Taumelnde bekommen nichts davon, und in der
-Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstellung `GEGNERKONTRAST` (gemerkt unter `kontrast`: 0 bis 2) in `LEVELS`.
+Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstellung `ENEMY CONTRAST` (gemerkt unter `kontrast`: 0 bis 2) in `LEVELS`.
 
 ### Hilfen zum Testen (URL-Parameter)
 
@@ -2432,7 +2448,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
-- `?brut` – führt gleich in den Raum der Brut; `?brut=koloss`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
+- `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
   davon als Haufen Gebein –, Alb (enttarnt), Basilisk, Klageweib und Schinder; `?zoo=wichte`: ein

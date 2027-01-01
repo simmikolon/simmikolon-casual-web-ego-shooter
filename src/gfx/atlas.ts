@@ -33,7 +33,7 @@ export function buildAtlas(sets: Record<string, Pix>[], gaps: Record<string, Pix
     const atlas = pack(sets, gaps, size);
     if (atlas) return atlas;
   }
-  throw new Error('Atlas zu klein');
+  throw new Error('Atlas too small');
 }
 
 function pack(sets: Record<string, Pix>[], gaps: Record<string, Pix>[], size: number): Atlas | null {

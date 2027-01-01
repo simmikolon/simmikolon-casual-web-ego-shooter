@@ -255,7 +255,7 @@ export function drawRelicPanel(f: Frame): void {
 
   // ---- Kern: Zeichen und Name
   const ky = ay - 22;
-  const name = relic.master ? MASTER[g.core!].name : g.core ? CORES[g.core].name : 'RELIKT';
+  const name = relic.master ? MASTER[g.core!].name : g.core ? CORES[g.core].name : 'RELIC';
   hud.text(name, x1, ky, 1, col, 1, 0.35);
   if (g.core) hud.sprite2d('core_' + g.core + (Math.floor(ui.clock * 6) & 1), x1 - hud.textWidth(name) - 20, ky - 5, 1, WHITE);
 
@@ -263,13 +263,13 @@ export function drawRelicPanel(f: Frame): void {
   const gy = ay - 11;
   const fresh = up >= 0 && up < 0.25;
   hud.text(ROMAN[relic.stufe], x1, gy, 1, fades ? OFF : fresh ? WHITE : now.col, 1, fresh ? 1 : 0.5);
-  hud.text('STUFE', x1 - hud.textWidth(ROMAN[relic.stufe]) - 5, gy, 1, LAV, 1, 0);
+  hud.text('TIER', x1 - hud.textWidth(ROMAN[relic.stufe]) - 5, gy, 1, LAV, 1, 0);
 
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ky - 12, 1, tint, 1, glow);
-  if (loading) say(relic.pieces.every((w) => w.poor) ? 'SAMMELT SICH ...' : 'LÄDT ...', blink ? col : DIM);
-  else if (relic.low && spare < relic.size && !ui.touch) say('HOL AMPULLEN', blink ? [1, 0.62, 0.3] : LAV);
-  else if (low && relic.canLoad && !ui.touch && !ui.pad && relic.pieces.length === 1) say('R: LADEN', blink ? col : LAV, 0.2);
+  if (loading) say(relic.pieces.every((w) => w.poor) ? 'GATHERING ...' : 'RELOADING ...', blink ? col : DIM);
+  else if (relic.low && spare < relic.size && !ui.touch) say('GRAB VIALS', blink ? [1, 0.62, 0.3] : LAV);
+  else if (low && relic.canLoad && !ui.touch && !ui.pad && relic.pieces.length === 1) say('R: RELOAD', blink ? col : LAV, 0.2);
 
   calls(f, up, od, ready, now.col);
 }
@@ -301,10 +301,10 @@ function calls({ g, r, ui, cx, H }: Frame, up: number, od: boolean, ready: boole
   const { cry } = g.notes;
   if (cry.t < cry.time) return;
   if (g.dash.tipT > 0 && g.dash.count === 0) {
-    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
+    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'BOTTOM RIGHT BUTTON: DASH!' : ui.pad ? 'A: DASH!' : 'SHIFT: DASH!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
   } else if (g.discharge.tipT > 0 && ready && !called && Math.floor(ui.clock * 3) % 3 !== 0) {
     // (erst, wenn der Ruf der neuen Stufe verklungen ist, er steht auf derselben Zeile)
-    hud.text(ui.touch ? 'KNOPF RECHTS: ENTLADUNG' : ui.pad ? 'B: ENTLADUNG' : 'RECHTSKLICK: ENTLADUNG', cx, H / 2 + 24, 1, od ? YELLOW : col, 0.5, 0.6);
+    hud.text(ui.touch ? 'RIGHT BUTTON: NOVA' : ui.pad ? 'B: NOVA' : 'RIGHT-CLICK: NOVA', cx, H / 2 + 24, 1, od ? YELLOW : col, 0.5, 0.6);
   }
 }
 
@@ -322,8 +322,8 @@ export function coreCards(relic: Relic, core: CoreKind | null, owned: Record<str
     };
   });
   return [...cards, {
-    name: core ? 'BEHALTEN' : 'OHNE KERN',
-    desc: 'DAFÜR SIND ALLE MAGAZINE VOLL',
+    name: core ? 'KEEP IT' : 'NO CORE',
+    desc: 'FILLS ALL MAGAZINES INSTEAD',
     col: LAV,
     icon: 'corn_vial',
   } as (typeof cards)[0]];

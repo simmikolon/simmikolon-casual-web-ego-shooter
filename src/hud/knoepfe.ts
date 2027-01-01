@@ -25,24 +25,24 @@ export function cap(r: Renderer, text: string, x: number, y: number): number {
 
 /** Was die Knöpfe im Spiel tun – links und rechts vom Controller. Was dasselbe tut, steht in einer Zeile */
 const LEFT: readonly (readonly [string, readonly Key[]])[] = [
-  ['ENTLADUNG', ['LT', 'RB', 'B']],
-  ['SCHUB', ['LB', 'A']],
-  ['LAUFEN', ['L']],
-  ['MENÜ', ['KREUZ']],
+  ['NOVA', ['LT', 'RB', 'B']],
+  ['DASH', ['LB', 'A']],
+  ['MOVE', ['L']],
+  ['MENU', ['KREUZ']],
 ];
 const RIGHT: readonly (readonly [string, readonly Key[]])[] = [
-  ['FEUERN', ['RT', 'X']],
-  ['ZIELEN', ['R']],
+  ['FIRE', ['RT', 'X']],
+  ['AIM', ['R']],
   ['PAUSE', ['START']],
-  ['EINSTELLUNGEN', ['Y']],
+  ['SETTINGS', ['Y']],
 ];
 /** ... und mit den klassischen Waffen in der Hand */
-const LEFT_ARSENAL: typeof LEFT = [['ZWEITSCHUSS', LEFT[0][1]], ...LEFT.slice(1, 3), ['WAFFE, MUNITION', ['KREUZ']]];
+const LEFT_ARSENAL: typeof LEFT = [['ALT-FIRE', LEFT[0][1]], ...LEFT.slice(1, 3), ['WEAPON, AMMO', ['KREUZ']]];
 const RIGHT_ARSENAL: typeof RIGHT = [
-  ['FEUERN', ['RT']],
-  ['ZIELEN', ['R']],
-  ['LADEN', ['X']],
-  ['NÄCHSTE WAFFE', ['Y']],
+  ['FIRE', ['RT']],
+  ['AIM', ['R']],
+  ['RELOAD', ['X']],
+  ['NEXT WEAPON', ['Y']],
 ];
 const STEP = 17;
 

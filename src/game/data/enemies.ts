@@ -93,22 +93,22 @@ export const GLARE: RGB = [1, 0.12, 0.05];
  * in einer Partie auftaucht – und das nur die ersten paar Partien, danach kennt man sich.
  */
 export const INTROS: Partial<Record<EType, readonly [string, string, RGB]>> = {
-  leaper: ['HÄSCHER', 'DUCKT ER SICH: ZUR SEITE!', [1, 0.5, 0.34]],
-  marauder: ['MARODEUR', 'ZISCHT SEIN PULVER, SCHLAG EINEN HAKEN!', MUSTER],
-  wraith: ['SCHEMEN', 'GEHT DURCH MAUERN, ZEHRT AM RAUSCH', WISP],
-  toad: ['UNKE', 'SPEIT GALLE IM BOGEN - RAUS AUS DEM RING!', BILE],
-  ringer: ['GLÖCKNER', 'SEIN GELÄUT MACHT DIE BRUT RASEND', BRASS],
-  thief: ['LANGFINGER', 'ERLEG IHN, EHE ER ENTWISCHT', GOLD],
-  revenant: ['WIEDERGÄNGER', 'ZERSCHLAG SEIN GEBEIN - SONST STEHT ER WIEDER AUF', GRAVE],
-  alb: ['ALB', 'FAST UNSICHTBAR - NUR SEINE AUGEN GLIMMEN IM DUNKEL', NIGHT],
-  basilisk: ['BASILISK', 'SEIN BLICK BRENNT - BRICH DIE SICHT ODER SPRING!', GAZE],
-  banshee: ['KLAGEWEIB', 'IHR SCHREI FOLGT DIR - SCHIESS IHN AB', KEEN],
-  flayer: ['SCHINDER', 'SEIN HAKEN ZIEHT DICH HERAN - SPRING DICH FREI!', GORY],
-  imp: ['WICHT', 'KANONENFUTTER - ABER SIE KOMMEN IM RUDEL', CLAY],
-  pyro: ['FEUERTEUFEL', 'WEICH AUS - SEIN FEUERBALL VERBRENNT AUCH DIE BRUT', BLAZE],
-  bat: ['BLUTSCHWINGE', 'STÖSST VON OBEN HERAB - FANG SIE IM STURZ AB', WINE],
-  maw: ['RIPPENMAUL', 'KLAPPT SEINE BRUST AUF, SCHIESS HINEIN!', SULFUR],
-  rattler: ['GERIPPE', 'SPANNT ES DURCH, LAUF - UND KEHR NICHT UM!', GLARE],
+  leaper: ['HELLHOUND', 'IF IT CROUCHES: SIDESTEP!', [1, 0.5, 0.34]],
+  marauder: ['MARAUDER', 'WHEN HIS POWDER HISSES, SWERVE!', MUSTER],
+  wraith: ['WRAITH', 'WALKS THROUGH WALLS, FEEDS ON YOUR FRENZY', WISP],
+  toad: ['PLAGUE TOAD', 'LOBS BILE - GET OUT OF THE RING!', BILE],
+  ringer: ['BELLRINGER', 'HIS BELL DRIVES THE HORDE MAD', BRASS],
+  thief: ['CUTPURSE', 'KILL HIM BEFORE HE SLIPS AWAY', GOLD],
+  revenant: ['REVENANT', 'SMASH HIS BONES - OR HE RISES AGAIN', GRAVE],
+  alb: ['NIGHTMARE', 'ALMOST INVISIBLE - ONLY ITS EYES GLOW IN THE DARK', NIGHT],
+  basilisk: ['BASILISK', 'ITS GAZE BURNS - BREAK LINE OF SIGHT OR DASH!', GAZE],
+  banshee: ['BANSHEE', 'HER SCREAM HUNTS YOU - SHOOT IT DOWN', KEEN],
+  flayer: ['FLAYER', 'HIS HOOK REELS YOU IN - DASH TO BREAK FREE!', GORY],
+  imp: ['IMP', 'CANNON FODDER - BUT THEY COME IN PACKS', CLAY],
+  pyro: ['PYREFIEND', 'DODGE - HIS FIREBALL BURNS THE HORDE TOO', BLAZE],
+  bat: ['BLOODWING', 'STRIKES FROM ABOVE - SHOOT IT DOWN MID-DIVE', WINE],
+  maw: ['RIBMAW', 'WHEN ITS CHEST GAPES OPEN, SHOOT INSIDE!', SULFUR],
+  rattler: ['RATTLEBONES', "WHEN IT RACKS THE BOLT, RUN - AND DON'T TURN BACK!", GLARE],
 };
 export const INTRO_ORDER: EType[] = ['leaper', 'marauder', 'wraith', 'toad', 'ringer', 'thief'];
 /**
@@ -134,26 +134,26 @@ interface Squad {
   clump?: number;
 }
 export const SQUADS: Record<string, Squad> = {
-  meute: { name: 'MEUTE', desc: 'DREI HÄSCHER AUF EINMAL', col: [1, 0.5, 0.34], from: 5, who: ['leaper', 'leaper', 'leaper'] },
-  wache: { name: 'LEIBWACHE', desc: 'EINE UNKE, ZWEI HÄSCHER', col: BILE, from: 6, who: ['toad', 'leaper', 'leaper'] },
-  spuk: { name: 'SPUK', desc: 'DREI SCHEMEN VON DREI SEITEN', col: WISP, from: 6, who: ['wraith', 'wraith', 'wraith'], spread: true },
-  gelaeut: { name: 'GELÄUT', desc: 'EIN GLÖCKNER MIT GEFOLGE', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
-  haufen: { name: 'VERLORENER HAUFEN', desc: 'ZWEI MARODEURE UND EIN GHUL', col: MUSTER, from: 8, who: ['marauder', 'marauder', 'grunt'] },
-  zug: { name: 'PROZESSION', desc: 'EIN KOLOSS, VOM GLÖCKNER GETRIEBEN', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
+  meute: { name: 'WOLFPACK', desc: 'THREE HELLHOUNDS AT ONCE', col: [1, 0.5, 0.34], from: 5, who: ['leaper', 'leaper', 'leaper'] },
+  wache: { name: 'DEATH GUARD', desc: 'ONE PLAGUE TOAD, TWO HELLHOUNDS', col: BILE, from: 6, who: ['toad', 'leaper', 'leaper'] },
+  spuk: { name: 'HAUNTING', desc: 'THREE WRAITHS FROM THREE SIDES', col: WISP, from: 6, who: ['wraith', 'wraith', 'wraith'], spread: true },
+  gelaeut: { name: 'HELLS BELLS', desc: 'A BELLRINGER AND HIS FLOCK', col: BRASS, from: 7, who: ['ringer', 'grunt', 'grunt', 'grunt', 'grunt'] },
+  haufen: { name: 'FORLORN HOPE', desc: 'TWO MARAUDERS AND A GHOUL', col: MUSTER, from: 8, who: ['marauder', 'marauder', 'grunt'] },
+  zug: { name: 'BLACK PROCESSION', desc: 'A COLOSSUS, DRIVEN BY THE BELLRINGER', col: BRASS, from: 10, who: ['brute', 'ringer', 'grunt', 'grunt'] },
   // das Grauen
-  grab: { name: 'GRABWACHE', desc: 'VIER WIEDERGÄNGER - ZERSCHLAG IHR GEBEIN', col: GRAVE, from: 6, who: ['revenant', 'revenant', 'revenant', 'revenant'] },
-  albdruck: { name: 'ALBDRUCK', desc: 'DREI ALBE - HÖRST DU SIE ATMEN?', col: NIGHT, from: 9, who: ['alb', 'alb', 'alb'], spread: true },
-  tanz: { name: 'TOTENTANZ', desc: 'EIN KLAGEWEIB FÜHRT DIE GEFALLENEN', col: KEEN, from: 10, who: ['banshee', 'revenant', 'revenant', 'revenant'] },
-  gericht: { name: 'HOCHGERICHT', desc: 'EIN SCHINDER UND ZWEI BASILISKEN', col: GORY, from: 13, who: ['flayer', 'basilisk', 'basilisk'] },
+  grab: { name: 'GRAVE WATCH', desc: 'FOUR REVENANTS - SMASH THEIR BONES', col: GRAVE, from: 6, who: ['revenant', 'revenant', 'revenant', 'revenant'] },
+  albdruck: { name: 'NIGHT TERROR', desc: 'THREE NIGHTMARES - CAN YOU HEAR THEM BREATHE?', col: NIGHT, from: 9, who: ['alb', 'alb', 'alb'], spread: true },
+  tanz: { name: 'DANCE OF DEATH', desc: 'A BANSHEE LEADS THE FALLEN', col: KEEN, from: 10, who: ['banshee', 'revenant', 'revenant', 'revenant'] },
+  gericht: { name: 'BLOOD COURT', desc: 'A FLAYER AND TWO BASILISKS', col: GORY, from: 13, who: ['flayer', 'basilisk', 'basilisk'] },
   // die Wichte
-  gewimmel: { name: 'GEWIMMEL', desc: 'ACHT WICHTE VON ALLEN SEITEN', col: CLAY, from: 5, who: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp'], spread: true },
-  brand: { name: 'BRANDSTIFTER', desc: 'ZWEI FEUERTEUFEL UND IHRE WICHTE', col: BLAZE, from: 7, who: ['pyro', 'pyro', 'imp', 'imp', 'imp', 'imp'] },
+  gewimmel: { name: 'VERMIN', desc: 'EIGHT IMPS FROM ALL SIDES', col: CLAY, from: 5, who: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp', 'imp'], spread: true },
+  brand: { name: 'FIRESTARTERS', desc: 'TWO PYREFIENDS AND THEIR IMPS', col: BLAZE, from: 7, who: ['pyro', 'pyro', 'imp', 'imp', 'imp', 'imp'] },
   // der Schwarm
-  schwarm: { name: 'HÖLLENSCHWARM', desc: 'NEUN BLUTSCHWINGEN - SIE KOMMEN VON OBEN', col: WINE, from: 6, who: ['bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat'], spread: true, clump: 3 },
+  schwarm: { name: 'HELLSWARM', desc: 'NINE BLOODWINGS - THEY COME FROM ABOVE', col: WINE, from: 6, who: ['bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat', 'bat'], spread: true, clump: 3 },
   // die Rippenmäuler
-  schlachtbank: { name: 'SCHLACHTBANK', desc: 'ZWEI RIPPENMÄULER UND IHRE WICHTE', col: SULFUR, from: 9, who: ['maw', 'maw', 'imp', 'imp', 'imp', 'imp'] },
+  schlachtbank: { name: 'SLAUGHTERHOUSE', desc: 'TWO RIBMAWS AND THEIR IMPS', col: SULFUR, from: 9, who: ['maw', 'maw', 'imp', 'imp', 'imp', 'imp'] },
   // die Gerippe
-  trommel: { name: 'TROMMELFEUER', desc: 'DREI GERIPPE - LAUF WEITER!', col: GLARE, from: 9, who: ['rattler', 'rattler', 'rattler'] },
+  trommel: { name: 'DRUMFIRE', desc: 'THREE RATTLEBONES - KEEP RUNNING!', col: GLARE, from: 9, who: ['rattler', 'rattler', 'rattler'] },
 };
 
 export const ENEMIES: Record<EType, EnemyDef> = {
@@ -737,13 +737,13 @@ export const HELL_LORD: EnemyDef = { ...ENEMIES.lord, gore: [1, 0.36, 0.08], w: 
 export type Mark = 'shield' | 'haste' | 'brood' | 'hex';
 export const MARKS: Record<Mark, { name: string; col: RGB; tint: RGB }> = {
   // fängt Schüsse ab, bis er bricht – Druckwellen und Explosionen zerschlagen ihn sofort
-  shield: { name: 'SCHILD', col: [0.45, 0.9, 1], tint: [0.82, 0.96, 1] },
+  shield: { name: 'SHIELD', col: [0.45, 0.9, 1], tint: [0.82, 0.96, 1] },
   // rennt und schlägt schneller
-  haste: { name: 'HAST', col: [1, 0.25, 0.2], tint: [1, 0.6, 0.52] },
+  haste: { name: 'HASTE', col: [1, 0.25, 0.2], tint: [1, 0.6, 0.52] },
   // zerfällt in Irrlichter
-  brood: { name: 'BRUT', col: [0.5, 1, 0.4], tint: [0.72, 1, 0.68] },
+  brood: { name: 'SWARM', col: [0.5, 1, 0.4], tint: [0.72, 1, 0.68] },
   // stirbt mit einem Ring aus Flüchen
-  hex: { name: 'FLUCH', col: [1, 0.3, 0.92], tint: [1, 0.68, 1] },
+  hex: { name: 'CURSE', col: [1, 0.3, 0.92], tint: [1, 0.68, 1] },
 };
 export const MARK_IDS = Object.keys(MARKS) as Mark[];
 export const SOUL_OF: Record<EType, number> = {

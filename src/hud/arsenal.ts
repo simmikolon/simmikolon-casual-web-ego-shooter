@@ -404,7 +404,7 @@ export function drawArsenalPanel(f: Frame): void {
   // ---- was zu tun ist
   const say = (s: string, tint: RGB, glow = 0.3): void => hud.text(s, x1, ty, 1, tint, 1, glow);
   if (a.got.t < 1.2 && a.got.cal && a.got.n > 0) say('+' + a.got.n + ' ' + KALIBER[a.got.cal].name, KALIBER[a.got.cal].col, 0.6);
-  else if (low && a.canLoad && !ui.touch && !kipp) say(ui.pad ? 'X: LADEN' : 'R: LADEN', blink ? col : LAV, 0.2);
+  else if (low && a.canLoad && !ui.touch && !kipp) say(ui.pad ? 'X: RELOAD' : 'R: RELOAD', blink ? col : LAV, 0.2);
   calls(f, a);
 }
 
@@ -562,10 +562,10 @@ function calls({ g, r, ui, cx, H }: Frame, a: Arsenal): void {
   const { cry } = g.notes;
   if (cry.t < cry.time) return;
   if (g.dash.tipT > 0 && g.dash.count === 0) {
-    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'KNOPF RECHTS UNTEN: SCHUB!' : ui.pad ? 'A: SCHUB!' : 'SHIFT: SCHUB!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
+    if (Math.floor(ui.clock * 5) & 1) hud.text(ui.touch ? 'BOTTOM RIGHT BUTTON: DASH!' : ui.pad ? 'A: DASH!' : 'SHIFT: DASH!', cx, H / 2 + 24, 1, CYAN, 0.5, 0.8);
   }
   // (über dem Fadenkreuz: Darunter läge er halb hinter der Waffe)
-  else if (a.tipT > 0 && a.zweit) hud.text((ui.touch ? 'KNOPF RECHTS ' : ui.pad ? 'LT ' : 'RECHTSKLICK ') + a.zweit.sagt, cx, H / 2 - 34, 1, a.color, 0.5, 0.5 * Math.min(1, a.tipT * 2));
+  else if (a.tipT > 0 && a.zweit) hud.text((ui.touch ? 'RIGHT BUTTON ' : ui.pad ? 'LT ' : 'RIGHT-CLICK ') + a.zweit.sagt, cx, H / 2 - 34, 1, a.color, 0.5, 0.5 * Math.min(1, a.tipT * 2));
 }
 
 const spot = { x: 0, y: 0 };

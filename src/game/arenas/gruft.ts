@@ -596,8 +596,8 @@ const RAVENS: [number, number, number][] = [
 
 export const GRUFT: ArenaDef = {
   id: 'gruft',
-  name: 'DER KLOSTERHOF',
-  where: 'IM KLOSTERHOF',
+  name: 'THE CLOISTER',
+  where: 'IN THE CLOISTER',
   fein: true,
   himmel: 'kloster',
   unlockWave: 0,

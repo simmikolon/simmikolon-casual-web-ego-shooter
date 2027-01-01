@@ -220,25 +220,25 @@ const gitter = (p: Platz, x: number, z: number): [number, number] => [x + p.x, z
 
 const STATIONEN: StationDef[] = [
   // auf dem Grund der Grube: über den Altar hinweg liest man die Inschrift
-  { name: 'DIE LEICHENGRUBE', waves: 1, start: { ...ort(GRUBEP, 13, 21.5), yaw: NORDEN }, altar: ort(GRUBEP, 13, 13), forth: gitter(GRUBEP, 12, 0), theme: STIMMUNG.grube },
-  { name: 'DIE GRABGÄNGE', waves: 1, start: { ...ort(GAENGEP, 13, 19), yaw: NORDEN }, altar: ort(GAENGEP, 13, 11), back: gitter(GAENGEP, 12, 21), forth: gitter(GAENGEP, 12, 0), theme: STIMMUNG.gaenge },
-  { name: 'DER BEINBAUM', waves: 2, start: { ...ort(BAUMP, 15, 22.5), yaw: NORDEN }, altar: ort(BAUMP, 15, 14), back: gitter(BAUMP, 14, 25), forth: gitter(BAUMP, 27, 12), theme: STIMMUNG.baum, boss: 'DER GRUFTFÜRST' },
-  { name: 'DIE ZISTERNE', waves: 1, start: { ...ort(WASSERP, 3, 11), yaw: OSTEN }, altar: ort(WASSERP, 15, 11), back: gitter(WASSERP, 0, 10), forth: gitter(WASSERP, 14, 21), theme: STIMMUNG.wasser },
-  { name: 'DIE LICHTLOSEN', waves: 1, start: { ...ort(LICHTLOSP, 13, 3), yaw: SUEDEN }, altar: ort(LICHTLOSP, 13, 11), back: gitter(LICHTLOSP, 12, 0), forth: gitter(LICHTLOSP, 12, 21), theme: STIMMUNG.lichtlos, tip: 'HIER BRENNT NUR DEINE LAMPE' },
-  { name: 'DAS RIESENGRAB', waves: 2, start: { ...ort(RIESEP, 13, 2.6), yaw: SUEDEN }, altar: ort(RIESEP, 13, 11), back: gitter(RIESEP, 12, 0), forth: gitter(RIESEP, 24, 12), theme: STIMMUNG.riese, boss: 'DER GEBEINFÜRST', bossKind: 'bone' },
-  { name: 'DIE ASCHEKAMMER', waves: 2, start: { ...ort(ASCHEP, 3, 11), yaw: OSTEN }, altar: ort(ASCHEP, 15, 11), back: gitter(ASCHEP, 0, 10), forth: gitter(ASCHEP, 14, 0), theme: STIMMUNG.asche },
+  { name: 'THE CORPSE PIT', waves: 1, start: { ...ort(GRUBEP, 13, 21.5), yaw: NORDEN }, altar: ort(GRUBEP, 13, 13), forth: gitter(GRUBEP, 12, 0), theme: STIMMUNG.grube },
+  { name: 'THE TOMBWAYS', waves: 1, start: { ...ort(GAENGEP, 13, 19), yaw: NORDEN }, altar: ort(GAENGEP, 13, 11), back: gitter(GAENGEP, 12, 21), forth: gitter(GAENGEP, 12, 0), theme: STIMMUNG.gaenge },
+  { name: 'THE BONE TREE', waves: 2, start: { ...ort(BAUMP, 15, 22.5), yaw: NORDEN }, altar: ort(BAUMP, 15, 14), back: gitter(BAUMP, 14, 25), forth: gitter(BAUMP, 27, 12), theme: STIMMUNG.baum, boss: 'THE CRYPT LORD' },
+  { name: 'THE CISTERN', waves: 1, start: { ...ort(WASSERP, 3, 11), yaw: OSTEN }, altar: ort(WASSERP, 15, 11), back: gitter(WASSERP, 0, 10), forth: gitter(WASSERP, 14, 21), theme: STIMMUNG.wasser },
+  { name: 'THE LIGHTLESS', waves: 1, start: { ...ort(LICHTLOSP, 13, 3), yaw: SUEDEN }, altar: ort(LICHTLOSP, 13, 11), back: gitter(LICHTLOSP, 12, 0), forth: gitter(LICHTLOSP, 12, 21), theme: STIMMUNG.lichtlos, tip: 'NOTHING BURNS HERE BUT YOUR LAMP' },
+  { name: 'THE GIANT GRAVE', waves: 2, start: { ...ort(RIESEP, 13, 2.6), yaw: SUEDEN }, altar: ort(RIESEP, 13, 11), back: gitter(RIESEP, 12, 0), forth: gitter(RIESEP, 24, 12), theme: STIMMUNG.riese, boss: 'THE BONE LORD', bossKind: 'bone' },
+  { name: 'THE ASH CHAMBER', waves: 2, start: { ...ort(ASCHEP, 3, 11), yaw: OSTEN }, altar: ort(ASCHEP, 15, 11), back: gitter(ASCHEP, 0, 10), forth: gitter(ASCHEP, 14, 0), theme: STIMMUNG.asche },
   {
-    name: 'DER ABGRUND',
+    name: 'THE ABYSS',
     waves: 2,
     start: { ...ort(ABGRUNDP, 15, 49), yaw: NORDEN },
     altar: ort(ABGRUNDP, 15, 38),
     back: gitter(ABGRUNDP, 14, 52),
     theme: STIMMUNG.abgrund,
     himmel: 'sonnengrab',
-    boss: 'DER SONNENFRESSER',
+    boss: 'THE SUN EATER',
     bossKind: 'sun',
     pull: true,
-    tip: 'ATMET DAS LOCH EIN, HINTER EINE MAUER! WEG VOM RAND!',
+    tip: 'WHEN THE HOLE INHALES, GET BEHIND A WALL! AWAY FROM THE EDGE!',
   },
 ];
 
@@ -251,8 +251,8 @@ const spiegel = (p: Platz, k: number, sky = false, { n = 0, w = 0, s = 0 } = {})
 
 export const KATAKOMBEN: ArenaDef = {
   id: 'katakomben',
-  name: 'DIE KATAKOMBEN',
-  where: 'IN DEN KATAKOMBEN',
+  name: 'THE CATACOMBS',
+  where: 'IN THE CATACOMBS',
   fein: true,
   himmel: 'kloster',
   unlockWave: UNLOCK_WAVE,
@@ -260,7 +260,7 @@ export const KATAKOMBEN: ArenaDef = {
   start: STATIONEN[0].start,
   altar: STATIONEN[0].altar,
   theme: STIMMUNG.grube,
-  tip: 'ACHT STATIONEN HINAB - BIS NICHTS MEHR DARUNTER IST',
+  tip: 'EIGHT STATIONS DOWN - UNTIL THERE IS NOTHING BELOW',
   tipCol: [0.9, 0.84, 0.66],
   map,
   heights,
@@ -277,7 +277,7 @@ export const KATAKOMBEN: ArenaDef = {
   falls: ZISTERNE_FAELLE.map(([x, z]) => ({ ...ort(WASSERP, x, z), y: WASSERP.y / 4, dx: -1, dz: 0, w: 4 })),
   gazers: [...gaffer(GAENGEP, GAENGE_GAFFER), ...gaffer(LICHTLOSP, LICHTLOS_GAFFER), ...gaffer(RIESEP, RIESE_GAFFER)],
   musicKey: -5,
-  boss: 'DREI FÜRSTEN',
+  boss: 'THREE LORDS',
   wet: (x, z) => zisterneNass(x - WASSERP.x, z - WASSERP.z) || PFUETZEN.some((f) => f(x, z)),
   // Spiegel: der blanke Stein um die Altäre, die Pfützen, das Wasser der Zisterne, das Glas der Aschekammer, der Marmor über dem Abgrund
   mirrors: [

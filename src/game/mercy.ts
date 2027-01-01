@@ -245,7 +245,7 @@ export class Mercy {
     }
     g.shake = Math.min(2.2, g.shake + (big ? 0.7 : 0.4));
     g.sfx.play(reap(big));
-    g.notes.tick('GNADENSTOSS', MERCY_TEXT);
+    g.notes.tick('MERCY KILL', MERCY_TEXT);
   }
 
   // ---------------------------------------------------------------- Das Schlachtfest

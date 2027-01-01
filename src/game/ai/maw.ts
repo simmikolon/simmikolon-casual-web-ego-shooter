@@ -184,7 +184,7 @@ export class Maw {
     g.parts.burst(e.x, y, e.z, 18, SULFUR, 3.6, 0.6, 0.06, 2.2);
     g.flashes.push({ x: e.x, y, z: e.z, radius: 4.5, col: SULFUR, t: 0, life: 0.25, ball: 0.3 });
     g.sfx.play(choke(g.volAt(e.x, e.z)));
-    this.shout('VERSCHLUCKT');
+    this.shout('CHOKED');
   }
 
   /** Es fällt. burst: mit offener Brust – was es speien wollte, zerreißt sie. */
@@ -198,7 +198,7 @@ export class Maw {
     g.parts.burst(e.x, y, e.z, 16, e.def.gore, 4, 1, 0.08, 2.8);
     g.flashes.push({ x: e.x, y, z: e.z, radius: 6, col: SULFUR, t: 0, life: 0.35, ball: 0.5 });
     g.shake = Math.min(2.5, g.shake + 0.35 * g.volAt(e.x, e.z));
-    this.shout('ZERRISSEN');
+    this.shout('TORN APART');
   }
 
   private shout(text: string): void {

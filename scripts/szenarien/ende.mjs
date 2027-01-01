@@ -33,7 +33,7 @@ export default [
     watch,
     steps: [
       START, zaeh, ist(`g.rules.waves === ${n}`), welle(n), ['update', 5, 1],
-      ist("g.rules.last && !g.rules.won && [g.notes.title.text, g.notes.title.over].includes('LETZTE WELLE')", '[g.notes.title.text, g.notes.title.over]'),
+      ist("g.rules.last && !g.rules.won && [g.notes.title.text, g.notes.title.over].includes('FINAL WAVE')", '[g.notes.title.text, g.notes.title.over]'),
       raeume('g.boss && g.boss.state === 1'), tu('g.owed = 1; g.score = 10000;'), raeume('g.rules.won'),
       ist(`g.cleared === ${n} && g.wave === ${n} && !g.choice && g.choiceT === 0 && g.owed === 0 && !g.pickups.some((p) => p.orbit) && g.score === 11000`, 'g.score'),
       // es kommt keine Welle mehr, und die Uhr steht
@@ -101,7 +101,7 @@ export default [
       ist("h.stored('abest@pilger') === '44000' && h.stored('atime@pilger') === '700' && h.stored('open.krypta') === '1' && h.mode() === 'playing'", "[h.stored('abest@pilger'), h.stored('atime@pilger')]"),
       ['frames', 270, 90], vor(3), ['eval', bis('g.rules.done', 120, 'mz: 1')], ['frames', 3, 1], ist("h.mode() === 'dead' && h.stored('wahl') === '1'"), ['frames', 90, 30], ['shot'],
       // die Marke auf die Arena, eine zurück und wieder vor
-      t('KeyS'), t('KeyA'), ist("h.stored('wahl') === '0' && h.reads('DER KLOSTERHOF')", "h.stored('wahl')"), ...BILD, t('KeyD'), ist("h.stored('wahl') === '1'"), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
+      t('KeyS'), t('KeyA'), ist("h.stored('wahl') === '0' && h.reads('THE CLOISTER')", "h.stored('wahl')"), ...BILD, t('KeyD'), ist("h.stored('wahl') === '1'"), t('KeyR'), ist("h.mode() === 'playing' && g.arena.def.id === 'krypta' && g.wave === 0 && !g.rules.won && g.perkList.length === 0"),
     ],
   },
   // die Bestzeit ist die kürzeste; langsamer, aber mit mehr Punkten zählt nur der Bestwert – und die alten Werte bleiben liegen

@@ -264,29 +264,29 @@ const station = (p: Platz, name: string, rein: number, altar: number, raus: numb
 const DACHRAEDER = raeder(DACHP.x, DACHP.y / 4, DACHP.z);
 
 const STATIONEN: StationDef[] = [
-  station(MOORP, 'DAS GALGENMOOR', 20, 10, 0, STIMMUNG.moor, { back: undefined }),
-  station(GROTTEP, 'DIE PILZGROTTE', 19, 10, 0, STIMMUNG.grotte),
-  station(SCHLUCHTP, 'DIE KOLOSSSCHLUCHT', 21, 11, 0, STIMMUNG.schlucht, { waves: 2, himmel: 'krypta', boss: 'DER NEBELFÜRST', bossKind: 'mist' }),
-  station(KUECHEP, 'DIE HEXENKÜCHE', 0, 10, 18, STIMMUNG.kueche),
-  station(SCHMIEDEP, 'DIE SEELENSCHMIEDE', 0, 9, 18, STIMMUNG.schmiede),
-  station(ORGELP, 'DER ORGELSAAL', 0, 10, 20, STIMMUNG.orgel, { waves: 2, boss: 'DER GEBEINFÜRST', bossKind: 'bone' }),
-  station(THRONP, 'DER THRONSAAL', 19, 11, 0, STIMMUNG.thron),
-  station(GARTENP, 'DER MONDGARTEN', 19, 9, 0, STIMMUNG.garten),
-  station(DACHP, 'DER RABENTURM', 22, 11, 0, STIMMUNG.dach, {
+  station(MOORP, 'THE GALLOWS MIRE', 20, 10, 0, STIMMUNG.moor, { back: undefined }),
+  station(GROTTEP, 'THE SPORE GROTTO', 19, 10, 0, STIMMUNG.grotte),
+  station(SCHLUCHTP, 'THE COLOSSUS GORGE', 21, 11, 0, STIMMUNG.schlucht, { waves: 2, himmel: 'krypta', boss: 'THE MIST LORD', bossKind: 'mist' }),
+  station(KUECHEP, 'THE WITCH KITCHEN', 0, 10, 18, STIMMUNG.kueche),
+  station(SCHMIEDEP, 'THE SOUL FORGE', 0, 9, 18, STIMMUNG.schmiede),
+  station(ORGELP, 'THE ORGAN HALL', 0, 10, 20, STIMMUNG.orgel, { waves: 2, boss: 'THE BONE LORD', bossKind: 'bone' }),
+  station(THRONP, 'THE THRONE HALL', 19, 11, 0, STIMMUNG.thron),
+  station(GARTENP, 'THE MOON GARDEN', 19, 9, 0, STIMMUNG.garten),
+  station(DACHP, 'THE RAVEN TOWER', 22, 11, 0, STIMMUNG.dach, {
     forth: undefined,
     waves: 2,
     himmel: 'rabenstein',
-    boss: 'DER RABENFÜRST',
+    boss: 'THE RAVEN LORD',
     bossKind: 'storm',
     rods: DACHRAEDER,
-    tip: 'KNISTERT EIN RAD, SCHLÄGT DER BLITZ IN SEIN WASSER',
+    tip: 'WHEN A WHEEL CRACKLES, LIGHTNING HITS ITS WATER',
   }),
 ];
 
 export const ZWINGBURG: ArenaDef = {
   id: 'zwingburg',
-  name: 'DIE ZWINGBURG',
-  where: 'IN DER ZWINGBURG',
+  name: 'THE DREADKEEP',
+  where: 'IN THE DREADKEEP',
   fein: true,
   himmel: 'kloster',
   unlockWave: UNLOCK_WAVE,
@@ -294,7 +294,7 @@ export const ZWINGBURG: ArenaDef = {
   start: STATIONEN[0].start,
   altar: STATIONEN[0].altar,
   theme: STIMMUNG.moor,
-  tip: 'NEUN KLEINE STATIONEN HINAUF - OBEN WARTET DAS GEWITTER',
+  tip: 'NINE SMALL STATIONS UP - THE STORM WAITS AT THE TOP',
   tipCol: [0.62, 0.8, 1],
   map,
   heights,
@@ -309,7 +309,7 @@ export const ZWINGBURG: ArenaDef = {
   lightReach: 26,
   falls: FAELLE.map(([x, z]) => ({ x: SCHLUCHTP.x + x, z: SCHLUCHTP.z + z, y: SCHLUCHTP.y / 4 - WATER_DEPTH, dx: 0, dz: 1, w: 2 })),
   musicKey: -1,
-  boss: 'DREI FÜRSTEN',
+  boss: 'THREE LORDS',
   wet: (x, z) => dachNass(x - DACHP.x, z - DACHP.z),
   // Spiegel: der schwarze Boden des Thronsaals, die Lachen auf dem Dach
   mirrors: [

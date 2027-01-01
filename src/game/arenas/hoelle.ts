@@ -498,8 +498,8 @@ const NEWTS: [number, number][] = [
 
 export const HOELLE: ArenaDef = {
   id: 'hoelle',
-  name: 'DIE HÖLLE',
-  where: 'IN DER HÖLLE',
+  name: 'HELL',
+  where: 'IN HELL',
   fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: HELL_CELLS,
@@ -515,12 +515,12 @@ export const HOELLE: ArenaDef = {
   // in der Torhalle vor dem Höllentor: der Blick geht über das Knochenfeld und den Südsteg zur Pyramide
   start: { x: 52, z: 87, yaw: -Math.PI / 2 },
   altar: { x: 52, z: 44 },
-  tip: 'IM FUNKENSTURM BRENNT, WER KEIN DACH FINDET - GLUT VERBRENNT',
+  tip: 'NO ROOF IN THE CINDERSTORM? YOU BURN - AND SO YOU DO IN LAVA',
   tipCol: [1, 0.62, 0.22],
   spawnPath: 44,
   mix: { skull: 1.3, bloater: 1.2, brute: 1.12, spitter: 1.1, toad: 1.1, basilisk: 1.15, flayer: 1.25, imp: 1.3, pyro: 1.5, bat: 1.6, maw: 1.5 },
   musicKey: -5,
-  boss: 'DER HÖLLENFÜRST',
+  boss: 'THE HELL LORD',
   bossKind: 'hell',
   newts: NEWTS.flatMap(([x, z]): [number, number][] => [[x, z], [HELL_MAP[0].length - x, z]]),
   theme: {

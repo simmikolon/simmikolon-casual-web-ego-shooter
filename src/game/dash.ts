@@ -432,7 +432,7 @@ export class Dash {
     g.screenFlash = Math.max(g.screenFlash, 0.12);
     this.stop += STOP_BOOM;
     g.sfx.play(burstUp(n));
-    g.notes.tick('EINSCHLAG', col);
+    g.notes.tick('IMPACT', col);
   }
 
   // ---------------------------------------------------------------- Domino

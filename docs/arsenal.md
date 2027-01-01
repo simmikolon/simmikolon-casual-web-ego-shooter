@@ -111,7 +111,7 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
   Entladung (`AFTER_ARSENAL` in `game/dash.ts`; mit dem Relikt ist es eine Achtelsekunde). Gemessen mit dem Autopiloten ist es damit etwa so schwer wie vorher.
 - **Segen** gelten wie sonst, nur drei gibt es nicht zu wählen: den Zwilling, denn die zweite Waffe findet man, und Nachhall und Frosthauch, die nur
   die Entladung verändern (`Rules.perks`).
-- **Raum der Brut:** Unter `KÄMPFEN` hängt alles am Gürtel, und nichts geht aus – ein Schießstand.
+- **Raum der Brut:** Unter `FIGHT` hängt alles am Gürtel, und nichts geht aus – ein Schießstand.
 - **Bestwerte** stehen auf einer eigenen Tafel, Arenen schaltet man mit beidem frei.
 
 **Am Sonnengrab** gähnt zwischen den Inseln die Leere. Kein Rückstoß und kein Riss bringt den Spieler dort über den Rand, Munition und Waffen treiben ans

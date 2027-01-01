@@ -51,7 +51,7 @@ export default [
     steps: [
       START, ['eval', zaeh], ['eval', welle(5)], ['update', 5, 1],
       ['eval', raeume("g.director.phase === 'rest'")],
-      ['eval', gilt("g.cleared === 5 && g.wave === 5 && g.director.alive === 0 && g.director.left === 0 && (g.notes?.title.text ?? g.banner) === 'GESCHAFFT!' && g.director.restT === 30")],
+      ['eval', gilt("g.cleared === 5 && g.wave === 5 && g.director.alive === 0 && g.director.left === 0 && (g.notes?.title.text ?? g.banner) === 'CRUSHED!' && g.director.restT === 30")],
       ['eval', gilt("g.pickups.some((p) => p.orbit && p.kind === 'core')")],
       ['eval', weg], ['update', 1740, 60],
       ['eval', gilt("g.wave === 5 && g.director.restT > 0 && !g.enemies.length")],

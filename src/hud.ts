@@ -235,7 +235,7 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   // zweimal: das Spiel tritt weiter zurück als im Titel
   dim(r);
   dim(r);
-  title(r, 'PAUSE', 23);
+  title(r, 'PAUSED', 23);
   tagline(r, [[ui.trial?.name ?? g.arena.def.name, BONE], ['-', ASH], [g.diff.name, g.diff.col]], 51);
   // Weiterspielen (ein Klick irgendwohin genügt), Einstellungen, Hauptmenü – die markierte Zeile leuchtet
   for (let i = 0; i < PAUSE_ROWS; i++) {
@@ -246,12 +246,12 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
     bar(r, x0, y, COL_W, h, on, ui.clock);
     if (i === PAUSE_RESUME) {
       if (on) pointers(r, x0, y, COL_W, h, ui.clock);
-      word(hud, 'WEITER', cx, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0);
+      word(hud, 'RESUME', cx, y + 3, on ? HOT_INK : STEEL_INK, on ? 0.35 : 0);
       if (ui.pad) badge(r, on ? 'A' : 'START', x1 - 4, y + h / 2);
       continue;
     }
     if (on) ticks(r, x0, y, COL_W, h, ui.clock);
-    hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : ui.trial ? 'ZUR TAFEL' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
+    hud.text(i === PAUSE_SETTINGS ? 'SETTINGS' : ui.trial ? 'BACK TO THE HORDE' : 'MAIN MENU', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     if (ui.pad && (on || i === PAUSE_SETTINGS)) badge(r, on ? 'A' : 'Y', x1 - 4, y + h / 2);
   }
   // (im Raum der Brut und im Deathmatch gibt es keine Segen)
@@ -262,8 +262,8 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const rows = Math.ceil(n / 2);
   const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
   plate(r, x0, cy, COL_W, ch);
-  cardTab(r, cx, cy, n > 0 ? [['SEGEN', ASH], ['' + n, BONE]] : [['SEGEN', ASH]]);
-  if (n === 0) hud.text('KILLS FÜLLEN DIE SEELENSCHALE', cx, cy + 9, 1, ASH, 0.5);
+  cardTab(r, cx, cy, n > 0 ? [['BOONS', ASH], ['' + n, BONE]] : [['BOONS', ASH]]);
+  if (n === 0) hud.text('KILLS FILL THE SOUL CHALICE', cx, cy + 9, 1, ASH, 0.5);
   else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {
@@ -332,10 +332,10 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[]): number {
 function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
   dim(r);
   dim(r);
-  title(r, 'PAKT', 16, [0.6, 0.3, 0.05]);
+  title(r, 'PACT', 16, [0.6, 0.3, 0.05]);
   const wave = g.wave + 1;
-  tagline(r, lordWave(wave) ? [['WELLE ' + wave, BONE], ['MIT FÜRST', BLOOD]] : [['WELLE ' + wave + ' IST GERUFEN', BONE]], 48);
-  const cards: Pick[] = [{ name: 'OHNE PAKT', desc: 'DIE WELLE KOMMT, WIE SIE IST', col: CYAN }];
+  tagline(r, lordWave(wave) ? [['WAVE ' + wave, BONE], ['WITH A LORD', BLOOD]] : [['WAVE ' + wave + ' HAS BEEN CALLED', BONE]], 48);
+  const cards: Pick[] = [{ name: 'NO PACT', desc: 'THE WAVE COMES AS IT IS', col: CYAN }];
   for (const d of offer) {
     const p = PACTS[d.id];
     cards.push({ name: p.name, desc: p.desc, col: p.col, note: '+ ' + Pact.wage(d), noteCol: YELLOW });
@@ -347,10 +347,10 @@ function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
 function drawCores(r: Renderer, g: Game, ui: Ui): void {
   dim(r);
   dim(r);
-  title(r, 'KERN', 16, [0.08, 0.26, 0.55]);
+  title(r, 'CORE', 16, [0.08, 0.26, 0.55]);
   // (wer den Zwilling hat und Plasma trägt, soll wissen, wie er wieder zwei in die Hände bekommt)
   const split = g.perks.twin > 0 && g.core === 'plasma';
-  tagline(r, split ? [['MIT JEDEM ANDEREN KERN WIEDER', BONE], ['LINKS UND RECHTS', WHITE]] : g.core ? [['DER ALTE GEHT VERLOREN', BONE]] : [['ER FORMT DEIN RELIKT', BONE]], 48);
+  tagline(r, split ? [['ANY OTHER CORE BRINGS BACK', BONE], ['THE TWINS', WHITE]] : g.core ? [['THE OLD ONE IS LOST', BONE]] : [['IT SHAPES YOUR RELIC', BONE]], 48);
   pickCards(r, ui, coreCards(g.rules.relic, g.core, g.perks));
 }
 
@@ -363,7 +363,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   const x0 = Math.round(cx - PICK_W / 2);
   dim(r);
   dim(r);
-  title(r, 'SEGEN', 16, [0.45, 0.08, 0.42]);
+  title(r, 'BOON', 16, [0.45, 0.08, 0.42]);
   tagline(r, arena.boonFrom(g), 48);
   const cards = choice.map((id): Pick => {
     const p = PERKS[id];
@@ -376,7 +376,7 @@ function drawChoice(r: Renderer, g: Game, ui: Ui, choice: readonly PerkId[]): vo
   if (g.perkList.length > 0) {
     const cy = foot + 18;
     plate(r, x0, cy, PICK_W, 24);
-    cardTab(r, cx, cy, [['BISHER', ASH], ['' + g.perkList.length, BONE]]);
+    cardTab(r, cx, cy, [['SO FAR', ASH], ['' + g.perkList.length, BONE]]);
     perkRow(r, g, cx, cy + 8, 16, true);
   }
 }
@@ -432,40 +432,40 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
   if (t > 0.5) {
     dim(r);
     // die Lettern schlagen eine nach der anderen ein; wer gefallen ist, von dessen Namen tropft es
-    if (won) drawWord(hud, 'GESCHAFFT!', cx, top, inkOf(GOLD), t - 0.5, 9, 1, 8);
-    else drawWord(hud, 'ERWISCHT!', cx, top, inkOf(PINK, true), t - 0.5, 9, 1, 9);
+    if (won) drawWord(hud, 'SURVIVED!', cx, top, inkOf(GOLD), t - 0.5, 9, 1, 8);
+    else drawWord(hud, 'BUTCHERED!', cx, top, inkOf(PINK, true), t - 0.5, 9, 1, 9);
   }
   if (t > 0.8) {
     const y = top + DEAD_WORD + 14;
     plate(r, x0, y, COL_W, ch);
-    cardTab(r, cx, y, [['PUNKTE', ASH], [g.diff.name, g.diff.col]]);
+    cardTab(r, cx, y, [['SCORE', ASH], [g.diff.name, g.diff.col]]);
     hud.text(String(g.score), cx, y + 9, 3, WHITE, 0.5, 0.3);
     if (ui.newBest || ui.newTime) {
-      const what = ui.newBest && ui.newTime ? 'NEUER BESTWERT UND BESTZEIT!' : ui.newTime ? 'NEUE BESTZEIT!' : 'NEUER BESTWERT!';
+      const what = ui.newBest && ui.newTime ? 'NEW BEST SCORE AND BEST TIME!' : ui.newTime ? 'NEW BEST TIME!' : 'NEW BEST SCORE!';
       if (Math.floor(ui.clock * 5) & 1) hud.text(what, cx, y + L.best, 1, YELLOW, 0.5, 0.8);
-    } else if (L.best >= 0) keyLine(r, [['BESTWERT', '' + ui.best], ...(ui.bestTime > 0 ? [['BESTZEIT', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, ASH, BONE);
+    } else if (L.best >= 0) keyLine(r, [['BEST SCORE', '' + ui.best], ...(ui.bestTime > 0 ? [['BEST TIME', mmss(ui.bestTime)] as const] : [])], cx, y + L.best, ASH, BONE);
     hud.fill(x0 + 16, y + L.rule, COL_W - 32, 1, IRON);
     let cy = y + L.stats;
-    keyLine(r, [['ZEIT', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WELLE', g.wave + '/' + g.rules.waves]], cx, cy, ASH, BONE);
+    keyLine(r, [['TIME', mmss(g.rules.clock)], ['KILLS', '' + g.kills], ['WAVE', g.wave + '/' + g.rules.waves]], cx, cy, ASH, BONE);
     // der größte Multikill und die gestürzten Fürsten stehen dabei, sobald es sie gab
     const best = stageAt(g.bestLevel);
-    const rausch: [string, string, RGB][] = [g.rules.arsenal ? ['RAUSCH BIS', 'X' + best.level, best.col] : ['RELIKT BIS', best.name, best.col]];
+    const rausch: [string, string, RGB][] = [g.rules.arsenal ? ['PEAK FRENZY', 'X' + best.level, best.col] : ['RELIC PEAK', best.name, best.col]];
     if (g.bestMulti >= 3) rausch.push(['MULTIKILL', 'x' + g.bestMulti, BONE]);
     keyLine(r, rausch, cx, (cy += 10), ASH, BONE);
     const more: [string, string, RGB][] = [
-      g.rules.arsenal ? ['SCHÜSSE', '' + g.rules.arsenal.log.shots, BONE] : ['KERNE', '' + g.corePicks, BONE],
-      g.rules.arsenal ? ['ZWEITSCHÜSSE', '' + g.rules.arsenal.log.zweit, BONE] : ['ENTLADUNGEN', '' + g.discharge.count, BONE],
+      g.rules.arsenal ? ['SHOTS', '' + g.rules.arsenal.log.shots, BONE] : ['CORES', '' + g.corePicks, BONE],
+      g.rules.arsenal ? ['ALT-FIRES', '' + g.rules.arsenal.log.zweit, BONE] : ['NOVAS', '' + g.discharge.count, BONE],
     ];
-    if (g.lord.kills > 0) more.push(['FÜRSTEN', '' + g.lord.kills, CURSE]);
+    if (g.lord.kills > 0) more.push(['LORDS', '' + g.lord.kills, CURSE]);
     keyLine(r, more, cx, (cy += 10), ASH, BONE);
     if (L.perks >= 0) perkRow(r, g, cx, y + L.perks, 16, true);
     // Freischaltung: geschafft – oder wie viel noch fehlt
     if (ui.earned) {
-      if (Math.floor(ui.clock * 5) & 1) hud.text('FREIGESCHALTET: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
-    } else if (won) hud.text(g.arena.def.name + ' IST BEZWUNGEN', cx, y + L.unlock, 1, GOLD, 0.5, 0.4);
+      if (Math.floor(ui.clock * 5) & 1) hud.text('UNLOCKED: ' + ui.earned, cx, y + L.unlock, 1, YELLOW, 0.5, 0.8);
+    } else if (won) hud.text(g.arena.def.name + ' CONQUERED', cx, y + L.unlock, 1, GOLD, 0.5, 0.4);
     else if (ui.goal > 0) {
       const n = Math.max(1, ui.goal - g.cleared);
-      hud.text('NOCH ' + (n === 1 ? 'EINE WELLE' : n + ' WELLEN') + ' FÜR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
+      hud.text((n === 1 ? 'ONE MORE WAVE' : n + ' MORE WAVES') + ' FOR ' + ui.goalName, cx, y + L.unlock, 1, EMBER, 0.5, 0.3);
     }
   }
   if (t <= 1.1) return;
@@ -480,13 +480,13 @@ function drawDead(r: Renderer, g: Game, ui: Ui): void {
       const hot = on && !locked;
       bar(r, x0, y, COL_W, h, hot, ui.clock);
       if (on) pointers(r, x0, y, COL_W, h, ui.clock);
-      word(hud, locked ? 'GESPERRT' : ui.onward ? 'WEITER' : 'NOCHMAL', cx, y + 3, hot ? HOT_INK : locked && !warn ? DULL_INK : STEEL_INK, hot ? 0.35 : 0);
+      word(hud, locked ? 'LOCKED' : ui.onward ? 'ONWARD' : 'RISE AGAIN', cx, y + 3, hot ? HOT_INK : locked && !warn ? DULL_INK : STEEL_INK, hot ? 0.35 : 0);
       if (ui.pad && hot) badge(r, 'A', x1 - 4, y + h / 2);
       continue;
     }
     bar(r, x0, y, COL_W, h, on, ui.clock);
     if (on) ticks(r, x0, y, COL_W, h, ui.clock);
-    hud.text(i === DEAD_ARENA ? 'ARENA' : i === DEAD_DIFF ? 'SCHWIERIGKEIT' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
+    hud.text(i === DEAD_ARENA ? 'ARENA' : i === DEAD_DIFF ? 'DIFFICULTY' : 'MAIN MENU', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     if (i === DEAD_QUIT) {
       // (Bestwert und Freischaltungen sind da schon gemerkt)
       if (ui.pad) badge(r, on ? 'A' : 'B', x1 - 4, y + h / 2);
@@ -522,16 +522,16 @@ function warning(g: Game, clock: number): { text: string; col: RGB; on: boolean 
   // (ist die Arena bezwungen, tut nichts mehr weh)
   if (g.rules.won) return null;
   const { hell, mist, gewitter, sog } = g;
-  if (hell.dueIn > 0) return say('FUNKENSTURM IN ' + Math.ceil(hell.dueIn) + ' - UNTER EIN DACH', CINDER_DUE, 6);
-  if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? 'DU BRENNST! UNTER EIN DACH' : 'FUNKENSTURM! UNTER EIN DACH', BLOOD, 8);
-  if (mist.dueIn > 0) return say('NEBELFLUT IN ' + Math.ceil(mist.dueIn) + ' - AN DER GLUT BLEIBT ES KLAR', MIST_DUE, 6);
+  if (hell.dueIn > 0) return say('CINDERSTORM IN ' + Math.ceil(hell.dueIn) + ' - GET UNDER A ROOF', CINDER_DUE, 6);
+  if ((hell.left > 0 || hell.ablaze) && g.exposed) return say(hell.ablaze ? "YOU'RE BURNING! GET UNDER A ROOF" : 'CINDERSTORM! GET UNDER A ROOF', BLOOD, 8);
+  if (mist.dueIn > 0) return say('MIST TIDE IN ' + Math.ceil(mist.dueIn) + ' - THE LAVA KEEPS IT AWAY', MIST_DUE, 6);
   if (gewitter.dueIn > 0 || gewitter.danger(g.x, g.z)) {
     const wet = !!gewitter.danger(g.x, g.z, 0.3);
-    return say(wet ? 'RAUS AUS DEM WASSER!' : 'BLITZ IN ' + Math.ceil(gewitter.dueIn) + ' - WEG VON DEN RÄDERN', BLITZ_COL, wet ? 9 : 6);
+    return say(wet ? 'GET OUT OF THE WATER!' : 'LIGHTNING IN ' + Math.ceil(gewitter.dueIn) + ' - AWAY FROM THE WHEELS', BLITZ_COL, wet ? 9 : 6);
   }
-  if (sog.dueIn > 0) return say('DER SOG IN ' + Math.ceil(sog.dueIn) + ' - HINTER EINE MAUER, WEG VOM RAND', SOG_COL, 6);
-  if (sog.left > 0 && sog.grip(g.x, g.z) > 0.3) return say('DER SOG! NACH SÜDEN', SOG_COL, 8);
-  if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GITTERWECHSEL IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
+  if (sog.dueIn > 0) return say('THE PULL IN ' + Math.ceil(sog.dueIn) + ' - BEHIND A WALL, AWAY FROM THE EDGE', SOG_COL, 6);
+  if (sog.left > 0 && sog.grip(g.x, g.z) > 0.3) return say('THE PULL! RUN SOUTH', SOG_COL, 8);
+  if (g.gates.shiftIn > 0 && g.arena.gates.some((gt) => g.gates.due(gt))) return say('GATES SHIFT IN ' + Math.ceil(g.gates.shiftIn), GATE_DUE, 5);
   return null;
 }
 
@@ -735,7 +735,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       hud.sprite2d('lampicon', 9, ly, 1, lc, 0.8 * g.torch.glow);
       // drei kurze Strahlen, für jeden Kopf einer (der Strahler in der Mitte): sie gehen mit ihnen an und aus
       g.torch.lamps.forEach((l, i) => l.on && hud.fill(18, ly + 3 + [0, -2, 2][i], i ? 2 : 3, 1, lc, 0.7 * l.glow));
-      hud.text('LAMPE', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
+      hud.text('LAMP', 24, ly + 1, 1, lc, 0, 0.3 * g.torch.glow);
     }
 
     if (g.rules.arsenal) drawArsenalPanel(f);
@@ -776,7 +776,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     // ---- Kopfzeile (oben Mitte): wo man ist, das Vorzeichen (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const wTxt = arena.where(g),
       mTxt = g.mutator ? '  ' + MUTATORS[g.mutator].name : '',
-      zTxt = g.lord.kills > 0 ? '   ZORN ' + g.lord.kills : '';
+      zTxt = g.lord.kills > 0 ? '   WRATH ' + g.lord.kills : '';
     const wx0 = Math.round(cx - hud.textWidth(wTxt + mTxt + zTxt) / 2);
     hud.text(wTxt, wx0, 7, 1, LAV);
     if (g.mutator) hud.text(mTxt, wx0 + hud.textWidth(wTxt), 7, 1, MUTATORS[g.mutator].col, 0, 0.4);

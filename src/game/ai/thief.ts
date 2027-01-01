@@ -44,7 +44,7 @@ export class Thief {
     e.spawnT = 0.7;
     this.seen++;
     this.due = 0;
-    g.notes.tick('EIN LANGFINGER', GOLD, 3.2);
+    g.notes.tick('A CUTPURSE', GOLD, 3.2);
     g.flashes.push({ x: p.x, y: e.y + 0.5, z: p.z, radius: 7, col: GOLD, t: 0, life: 0.6, ball: 0.5 });
     g.parts.burst(p.x, e.y + 0.4, p.z, 20, GOLD, 3, 0.8, 0.05, 3);
     g.sfx.thief();
@@ -127,7 +127,7 @@ export class Thief {
     e.dieT = 0.45;
     e.struck = true;
     g.parts.burst(e.x, e.y + 0.15, e.z, 18, DUST, 2.6, 0.6, 0.06, 2, 0.2);
-    g.notes.tick('ENTWISCHT', [0.8, 0.68, 0.4]);
+    g.notes.tick('GOT AWAY', [0.8, 0.68, 0.4]);
     g.sfx.thiefGone();
   }
 }

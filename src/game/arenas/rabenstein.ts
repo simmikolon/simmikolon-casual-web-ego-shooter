@@ -765,8 +765,8 @@ const RAVENS: [number, number, number][] = [
 
 export const RABENSTEIN: ArenaDef = {
   id: 'rabenstein',
-  name: 'DER RABENSTEIN',
-  where: 'AM RABENSTEIN',
+  name: 'THE RAVENSTONE',
+  where: 'AT THE RAVENSTONE',
   fein: true,
   himmel: 'rabenstein',
   unlockWave: UNLOCK_WAVE,
@@ -792,10 +792,10 @@ export const RABENSTEIN: ArenaDef = {
     { y: TOP, x0: 21, z0: 2, x1: 47, z1: 15, k: 0.95 },
   ],
   musicKey: -2,
-  boss: 'DER RABENFÜRST',
+  boss: 'THE RAVEN LORD',
   bossKind: 'storm',
   rods: RODS,
-  tip: 'KNISTERT EIN RAD, SCHLÄGT DER BLITZ IN SEIN WASSER',
+  tip: 'WHEN A WHEEL CRACKLES, LIGHTNING HITS ITS WATER',
   tipCol: STEEL,
   theme: {
     fog: [0.028, 0.042, 0.075],

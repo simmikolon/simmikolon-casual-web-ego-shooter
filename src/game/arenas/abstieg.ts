@@ -170,18 +170,18 @@ const gitter = (p: Platz, x: number, z: number): [number, number] => [x + p.x, z
 
 const STATIONEN: StationDef[] = [
   // am verschlossenen Tor des Friedhofs: der Blick geht über Altar und Freitreppe zur Kirche
-  { name: 'DER TOTENACKER', waves: 2, start: { ...ort(ACKER, 17, 28), yaw: NORDEN }, altar: ort(ACKER, 17, 18), forth: gitter(ACKER, 16, 0), theme: STIMMUNG.acker },
-  { name: 'DIE KLOSTERKIRCHE', waves: 2, start: { ...ort(SCHIFF, 17, 26), yaw: NORDEN }, altar: ort(SCHIFF, 17, 15), back: gitter(SCHIFF, 16, 28), forth: gitter(SCHIFF, 16, 0), theme: STIMMUNG.schiff, boss: 'DER GRUFTFÜRST' },
-  { name: 'DAS TOTENWASSER', waves: 2, start: { ...ort(WASSER, 17, 26), yaw: NORDEN }, altar: ort(WASSER, 17, 14), back: gitter(WASSER, 16, 28), forth: gitter(WASSER, 16, 0), theme: STIMMUNG.wasser, himmel: 'krypta' },
-  { name: 'DIE GLUTGRUFT', waves: 2, start: { ...ort(GLUT, 17, 3), yaw: SUEDEN }, altar: ort(GLUT, 17, 13), back: gitter(GLUT, 16, 0), forth: gitter(GLUT, 16, 26), theme: STIMMUNG.glut, himmel: 'krypta', boss: 'DER ASCHEFÜRST', bossKind: 'ash' },
-  { name: 'DER MARTERKELLER', waves: 2, start: { ...ort(KELLER, 17, 3), yaw: SUEDEN }, altar: ort(KELLER, 17, 13), back: gitter(KELLER, 16, 0), forth: gitter(KELLER, 16, 24), theme: STIMMUNG.keller },
-  { name: 'DAS HÖLLENTOR', waves: 2, start: { ...ort(TOR, 17, 3), yaw: SUEDEN }, altar: ort(TOR, 17, 16), back: gitter(TOR, 16, 0), theme: STIMMUNG.tor, himmel: null, boss: 'DER HÖLLENFÜRST', bossKind: 'hell', embers: true, tip: 'IM FUNKENSTURM BRENNT, WER KEIN DACH FINDET' },
+  { name: 'THE BONEYARD', waves: 2, start: { ...ort(ACKER, 17, 28), yaw: NORDEN }, altar: ort(ACKER, 17, 18), forth: gitter(ACKER, 16, 0), theme: STIMMUNG.acker },
+  { name: 'THE ABBEY CHURCH', waves: 2, start: { ...ort(SCHIFF, 17, 26), yaw: NORDEN }, altar: ort(SCHIFF, 17, 15), back: gitter(SCHIFF, 16, 28), forth: gitter(SCHIFF, 16, 0), theme: STIMMUNG.schiff, boss: 'THE CRYPT LORD' },
+  { name: 'THE DEADWATER', waves: 2, start: { ...ort(WASSER, 17, 26), yaw: NORDEN }, altar: ort(WASSER, 17, 14), back: gitter(WASSER, 16, 28), forth: gitter(WASSER, 16, 0), theme: STIMMUNG.wasser, himmel: 'krypta' },
+  { name: 'THE LAVA TOMB', waves: 2, start: { ...ort(GLUT, 17, 3), yaw: SUEDEN }, altar: ort(GLUT, 17, 13), back: gitter(GLUT, 16, 0), forth: gitter(GLUT, 16, 26), theme: STIMMUNG.glut, himmel: 'krypta', boss: 'THE ASH LORD', bossKind: 'ash' },
+  { name: 'THE TORTURE CELLAR', waves: 2, start: { ...ort(KELLER, 17, 3), yaw: SUEDEN }, altar: ort(KELLER, 17, 13), back: gitter(KELLER, 16, 0), forth: gitter(KELLER, 16, 24), theme: STIMMUNG.keller },
+  { name: 'THE HELLGATE', waves: 2, start: { ...ort(TOR, 17, 3), yaw: SUEDEN }, altar: ort(TOR, 17, 16), back: gitter(TOR, 16, 0), theme: STIMMUNG.tor, himmel: null, boss: 'THE HELL LORD', bossKind: 'hell', embers: true, tip: 'NO ROOF IN THE CINDERSTORM? YOU BURN' },
 ];
 
 export const ABSTIEG: ArenaDef = {
   id: 'abstieg',
-  name: 'DER ABSTIEG',
-  where: 'IM ABSTIEG',
+  name: 'THE DESCENT',
+  where: 'IN THE DESCENT',
   fein: true,
   himmel: 'kloster',
   unlockWave: UNLOCK_WAVE,
@@ -189,7 +189,7 @@ export const ABSTIEG: ArenaDef = {
   start: STATIONEN[0].start,
   altar: STATIONEN[0].altar,
   theme: STIMMUNG.acker,
-  tip: 'SECHS STATIONEN - ERST WENN DIE WELLEN VORBEI SIND, GEHT DAS GITTER AUF',
+  tip: 'SIX STATIONS - THE GATE OPENS ONLY WHEN THE WAVES ARE DONE',
   tipCol: [1, 0.82, 0.3],
   map,
   heights,
@@ -202,7 +202,7 @@ export const ABSTIEG: ArenaDef = {
   lightBudget: 38,
   lightReach: 28,
   musicKey: -2,
-  boss: 'DREI FÜRSTEN',
+  boss: 'THREE LORDS',
   wet: (x, z) => friedhofNass(x - ACKER.x, z - ACKER.z) || gebeinNass(x - WASSER.x, z - WASSER.z),
   newts: ECHSEN.map(([x, z]) => gitter(GLUT, x, z)),
   // Spiegel, mit Bedacht: Pfützen auf dem Totenacker, der Marmor der Kirche, das Totenwasser, der Obsidian der Insel

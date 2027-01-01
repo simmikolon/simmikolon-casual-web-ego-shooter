@@ -489,7 +489,7 @@ export class Hell {
         this.ablaze = true;
         this.searT = SEAR_TICK * 0.5;
         this.ignitions++;
-        g.notes.shout('DU BRENNST!', INFERNO, 1.4);
+        g.notes.shout("YOU'RE BURNING!", INFERNO, 1.4);
         g.sfx.ignite();
       }
       return;

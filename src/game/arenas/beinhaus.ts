@@ -766,8 +766,8 @@ const GAZERS: NonNullable<ArenaDef['gazers']> = [
 
 export const BEINHAUS: ArenaDef = {
   id: 'beinhaus',
-  name: 'DAS BEINHAUS',
-  where: 'IM BEINHAUS',
+  name: 'THE OSSUARY',
+  where: 'IN THE OSSUARY',
   fein: true,
   unlockWave: UNLOCK_WAVE,
   cells: CELLS,
@@ -781,7 +781,7 @@ export const BEINHAUS: ArenaDef = {
   // in der Vorhalle: durch das Tor geht der Blick über den Altar die Freitreppe hinauf zur Rose, durch die der Mond scheint
   start: { x: C, z: 39.4, yaw: -Math.PI / 2 },
   altar: { x: C, z: CZ },
-  tip: 'DIE ROSE ZEIGT DIE GITTER - JEDE WELLE FALLEN ANDERE',
+  tip: 'THE ROSE SHOWS THE GATES - EACH WAVE, OTHERS DROP',
   tipCol: [0.6, 1, 0.8],
   spawnPath: 34,
   lightBudget: 40,
@@ -809,7 +809,7 @@ export const BEINHAUS: ArenaDef = {
   ],
   mix: { skull: 1.3, wraith: 1.3, revenant: 1.4 },
   musicKey: 2,
-  boss: 'DER GEBEINFÜRST',
+  boss: 'THE BONE LORD',
   bossKind: 'bone',
   // blankes Gebein in engen Gängen: hier blendet es schneller als anderswo
   flare: 0.8,

@@ -26,8 +26,8 @@ const map = Array.from({ length: SIZE }, (_, z) => Array.from({ length: SIZE }, 
 /** Der Raum, frisch gebaut: Wer darin herrscht, wechselt mit dem Fürsten, den man sich ansieht (ArenaDef.bossKind). Im Kampf ist die Schwärze dünner: Man muss sehen, was kommt */
 export const schauDef = (bossKind?: ArenaDef['bossKind'], boss?: string, fogDensity = 0.13): ArenaDef => ({
   id: 'schau',
-  name: 'DIE BRUT',
-  where: 'IM RAUM DER BRUT',
+  name: 'THE HORDE',
+  where: 'IN THE HORDE ROOM',
   unlockWave: 0,
   map,
   cells: {

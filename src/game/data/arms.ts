@@ -15,10 +15,10 @@ export interface Stage {
 }
 /** Es sind vier, und sie sind die Stufen I bis IV des Relikts */
 export const STAGES: readonly Stage[] = [
-  { level: 1, at: 0, name: 'STUFE I', col: [1, 0.85, 0.45] },
-  { level: 2, at: 0.12, name: 'STUFE II', col: [1, 0.72, 0.22] },
-  { level: 4, at: 0.32, name: 'STUFE III', col: [1, 0.94, 0.74] },
-  { level: 6, at: 0.76, name: 'STUFE IV', col: [0.7, 0.4, 1] },
+  { level: 1, at: 0, name: 'TIER I', col: [1, 0.85, 0.45] },
+  { level: 2, at: 0.12, name: 'TIER II', col: [1, 0.72, 0.22] },
+  { level: 4, at: 0.32, name: 'TIER III', col: [1, 0.94, 0.74] },
+  { level: 6, at: 0.76, name: 'TIER IV', col: [0.7, 0.4, 1] },
 ];
 /** Die Stufe zu dieser Hitze */
 export const stageOf = (heat: number): Stage => STAGES.reduce((a, s) => (heat >= s.at ? s : a));
@@ -36,11 +36,11 @@ export type CoreKind = 'arc' | 'blast' | 'plasma' | 'saw' | 'burn' | 'lead';
  * geladen ist (siehe Discharge.nova).
  */
 export const CORES: Record<CoreKind, { name: string; desc: string; col: RGB; nova: string }> = {
-  arc: { name: 'BLITZ', desc: 'SPRINGT VON GEGNER ZU GEGNER', col: [0.3, 0.88, 1], nova: 'GEWITTER' },
-  blast: { name: 'SPRENG', desc: 'SCHWER: JEDER SCHUSS EXPLODIERT', col: [1, 0.9, 0.3], nova: 'SPERRFEUER' },
-  plasma: { name: 'PLASMA', desc: 'DAUERFEUER, DAS SCHILDE BRICHT', col: [1, 0.36, 0.9], nova: 'PLASMASTURM' },
-  saw: { name: 'SÄGE', desc: 'DURCHSCHLÄGT ALLES, PRALLT AB', col: [1, 0.22, 0.26], nova: 'SÄGENKRANZ' },
-  burn: { name: 'BRAND', desc: 'FÜR NAH: SETZT ALLES IN BRAND', col: [1, 0.52, 0.14], nova: 'FEUERSTURM' },
-  lead: { name: 'BLEI', desc: 'MG: SCHNELL, GENAU, WEIT', col: [0.66, 1, 0.26], nova: 'KUGELHAGEL' },
+  arc: { name: 'LIGHTNING', desc: 'LEAPS FROM ENEMY TO ENEMY', col: [0.3, 0.88, 1], nova: 'THUNDERSTORM' },
+  blast: { name: 'BLAST', desc: 'HEAVY: EVERY SHOT EXPLODES', col: [1, 0.9, 0.3], nova: 'BARRAGE' },
+  plasma: { name: 'PLASMA', desc: 'RAPID FIRE THAT BREAKS SHIELDS', col: [1, 0.36, 0.9], nova: 'PLASMA STORM' },
+  saw: { name: 'SAW', desc: 'CUTS THROUGH ALL, RICOCHETS', col: [1, 0.22, 0.26], nova: 'SAW HALO' },
+  burn: { name: 'HELLFIRE', desc: 'CLOSE RANGE: SETS ALL ABLAZE', col: [1, 0.52, 0.14], nova: 'FIRESTORM' },
+  lead: { name: 'LEAD', desc: 'MACHINE GUN: FAST, TRUE, FAR', col: [0.66, 1, 0.26], nova: 'BULLET HELL' },
 };
 export const CORE_KINDS = Object.keys(CORES) as CoreKind[];

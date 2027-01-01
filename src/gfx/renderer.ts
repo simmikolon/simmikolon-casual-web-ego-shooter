@@ -548,7 +548,7 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
   gl.compileShader(sh);
   if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(sh);
-    throw new Error('Shader-Fehler: ' + log + '\n' + src.split('\n').slice(0, 12).join('\n'));
+    throw new Error('Shader error: ' + log + '\n' + src.split('\n').slice(0, 12).join('\n'));
   }
   return sh;
 }
@@ -566,7 +566,7 @@ class Program {
     gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
     gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link-Fehler: ' + gl.getProgramInfoLog(p));
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link error: ' + gl.getProgramInfoLog(p));
     this.prog = p;
   }
 
@@ -913,7 +913,7 @@ export class Renderer {
       stencil: false,
       powerPreference: 'high-performance',
     });
-    if (!gl) throw new NoWebGL2('WebGL2 nicht verfügbar');
+    if (!gl) throw new NoWebGL2('WebGL2 is not available');
     this.gl = gl;
 
     this.pSky = new Program(gl, S.FULLSCREEN_VS, S.SKY_FS);

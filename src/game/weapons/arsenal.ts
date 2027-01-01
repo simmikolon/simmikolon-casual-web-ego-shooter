@@ -824,7 +824,7 @@ export class Arsenal {
     const zwei = !!da;
     // (im Deathmatch hebt er alle paar Sekunden etwas auf: Da genügt eine Zeile am Rand)
     if (g.match) g.notes.tick(this.werte(id).name, d.col, 2);
-    else g.notes.stage(this.werte(id).name, 2.4, { look: 'glow', col: d.col, sub: zwei ? 'EINE IN JEDER HAND' : d.sagt, subCol: d.col, slight: true });
+    else g.notes.stage(this.werte(id).name, 2.4, { look: 'glow', col: d.col, sub: zwei ? 'ONE IN EACH HAND' : d.sagt, subCol: d.col, slight: true });
     g.sfx.play(klang.gefunden);
     g.screenFlash = Math.max(g.screenFlash, 0.14);
     g.flashes.push({ x: g.x, y: g.y + 0.7, z: g.z, radius: 7, col: d.col, t: 0, life: 0.4, ball: 0 });
@@ -892,13 +892,13 @@ export class Arsenal {
     const al = this.g.altar;
     this.kaliber.forEach((k, i) => this.lege({ cal: k, zahl: KALIBER[k].altar }, al.x + 0.3 + i * 0.4, al.z, true));
     const id = this.gift(this.g.wave);
-    if (!id) return { text: this.kaliber.length ? 'DER ALTAR FÜLLT DEINE TASCHEN' : 'VERSCHNAUF', col: [0.95, 0.85, 0.6] };
+    if (!id) return { text: this.kaliber.length ? 'THE ALTAR FILLS YOUR POCKETS' : 'CATCH YOUR BREATH', col: [0.95, 0.85, 0.6] };
     return { text: this.ansage(id), col: WAFFEN[id].col };
   }
 
   /** Was am Altar schwebt */
   ansage(id: WaffenId): string {
-    return (this.besitz.has(id) ? 'EINE ZWEITE ' : '') + WAFFEN[id].eine.name + ' AM ALTAR';
+    return (this.besitz.has(id) ? 'A SECOND ' : '') + WAFFEN[id].eine.name + ' AT THE ALTAR';
   }
 
   /** Nach so vielen Wellen (GABEN): Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */

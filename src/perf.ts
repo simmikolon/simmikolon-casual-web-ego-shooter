@@ -127,17 +127,17 @@ export class Perf {
     const k = r.resScale;
     const rows: [string, string][] = [
       ['FPS', Math.round(s.fps).toString().padStart(5)],
-      ['Bild', f(s.dt) + ' ms'],
+      ['Frame', f(s.dt) + ' ms'],
       ['max', f(s.max) + ' ms'],
       ['CPU', f(s.cpu) + ' ms'],
       ['GPU', s.gpu < 0 ? '    –' : f(s.gpu) + ' ms'],
-      ['Welt', r.W * k + '×' + r.H * k],
-      ['Lichter', r.stats.lights + '/' + r.stats.lightsAll],
-      ['Dreiecke', r.stats.tris >= 10000 ? Math.round(r.stats.tris / 1000) + 'k' : String(r.stats.tris)],
+      ['World', r.W * k + '×' + r.H * k],
+      ['Lights', r.stats.lights + '/' + r.stats.lightsAll],
+      ['Tris', r.stats.tris >= 10000 ? Math.round(r.stats.tris / 1000) + 'k' : String(r.stats.tris)],
     ];
     const lines = rows.map(([a, b]) => a.padEnd(9) + b);
-    if (!r.depthPrepass) lines.push('Vorab    AUS');
-    if (!r.cullLights) lines.push('Culling  AUS');
+    if (!r.depthPrepass) lines.push('Prepass  OFF');
+    if (!r.cullLights) lines.push('Culling  OFF');
     this.el.textContent = lines.join('\n');
     this.el.style.display = '';
   }

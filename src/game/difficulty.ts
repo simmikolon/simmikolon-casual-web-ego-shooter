@@ -37,8 +37,8 @@ export interface Difficulty {
 export const DIFFICULTIES: Difficulty[] = [
   {
     id: 'novize',
-    name: 'NOVIZE',
-    desc: 'GNÄDIGE GRUFT: 150 LEBEN, 2 LEBENSLICHTER',
+    name: 'NOVICE',
+    desc: 'MERCIFUL CRYPT: 150 HEALTH, 2 LIFELIGHTS',
     col: [0.45, 1, 0.5],
     hp: 150,
     lives: 2,
@@ -54,8 +54,8 @@ export const DIFFICULTIES: Difficulty[] = [
   },
   {
     id: 'pilger',
-    name: 'PILGER',
-    desc: 'FAIRER KAMPF: 120 LEBEN, 1 LEBENSLICHT',
+    name: 'PILGRIM',
+    desc: 'FAIR FIGHT: 120 HEALTH, 1 LIFELIGHT',
     col: [0.55, 0.95, 1],
     hp: 120,
     lives: 1,
@@ -71,8 +71,8 @@ export const DIFFICULTIES: Difficulty[] = [
   },
   {
     id: 'templer',
-    name: 'TEMPLER',
-    desc: 'OHNE NETZ: 100 LEBEN, KEIN LEBENSLICHT',
+    name: 'TEMPLAR',
+    desc: 'NO SAFETY NET: 100 HEALTH, NO LIFELIGHT',
     col: [1, 0.72, 0.3],
     hp: 100,
     lives: 0,
@@ -88,8 +88,8 @@ export const DIFFICULTIES: Difficulty[] = [
   },
   {
     id: 'maertyrer',
-    name: 'MÄRTYRER',
-    desc: 'GNADENLOS: MEHR BRUT, HÄRTERE TREFFER',
+    name: 'MARTYR',
+    desc: 'MERCILESS: BIGGER HORDE, HARDER HITS',
     col: [1, 0.25, 0.3],
     hp: 100,
     lives: 0,
