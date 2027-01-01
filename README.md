@@ -1243,7 +1243,7 @@ Brunnenhof, und von beiden führt noch eine Treppe auf die Terrasse.
   steht der Mond, und wer länger hinsieht, erkennt in seinen Kratern einen Schädel. Im Blutmond
   reißt er auf, und in den Augenhöhlen glüht es. Auch das ist nur Kulisse.
 
-**Der Mahlstrom:** Das Schwesterkloster des Klosterhofs (57 x 59 Felder). Ein Strudel hat es verschlungen, seitdem steht es am Grund
+**Der Mahlstrom:** Das Schwesterkloster des Klosterhofs (53 x 50 Felder). Ein Strudel hat es verschlungen, seitdem steht es am Grund
 des Meeres. Links und rechts des Portals bricht das Wasser aus der Kirche, läuft über die Terrasse und stürzt neben der Freitreppe in den
 Hof. Dort liegt es als Ring um die Insel mit dem Altar, und die Kirche mit Rose, Türmen und Feuerbecken steht darin kopf.
 
@@ -1981,7 +1981,7 @@ was den späteren ganz oder zum Teil fehlt:
 2. **Eine Steinfamilie.** Rund 45 Kachelarten je Karte, für sie gemalt (`KH_`, `KR_`, `BH_`). Wer aus sechs bis zwölf Familien mischt, bekommt einen Flickenteppich.
 3. **Dunkel, und darin viele verschiedene Lichter.** Eine Grundfarbe, dagegen eine warme oder kalte: Feuer, Fenster, Kerzen, Kristalle, dazu ihr Spiegel im Boden.
 4. **Klein.** 1442, 1583 und 1766 begehbare Felder; die späteren haben 2914 (Rabenstein) bis 8416 (Hölle). Der Mahlstrom hatte erst 2594, und
-   seine Nebenräume wirkten lieblos: große leere Böden vor kahlen Mauern. Heute sind es 2013. Gänge zwischen Mauern sind rund sechs Felder breit.
+   seine Nebenräume wirkten lieblos: große leere Böden vor kahlen Mauern. Heute sind es 1495. Gänge zwischen Mauern sind rund sechs Felder breit.
 5. **Ein Blickfang je Nebenraum.** Am Ende seiner Achse steht genau ein großes Bild (Brunnen, Altarfenster, Thron, Knochenorgel), und alles andere führt
    darauf hin: Der Eingang rahmt es, Lichter säumen den Weg, der Boden spiegelt es. Zwei Lichtfarben je Raum, eine warm, eine kalt. Den Reichtum tragen
    Mauer und Boden (Nischen, Regale, Fenster, in denen Licht brennt); verstreuter Kleinkram ersetzt ihn nicht.

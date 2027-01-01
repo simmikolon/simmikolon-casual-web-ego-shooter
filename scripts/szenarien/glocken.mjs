@@ -11,7 +11,7 @@ const BILD = [['frames', 2, 1], ['shot']];
 const hier = (x, z, grad) => `(g) => { g.enemies.length = 0; g.hp = g.maxHp = 1e6; g.place(${x}, ${z}, ${grad} * Math.PI / 180); if (g.arena.collides(g.x, g.z, 0.3)) throw new Error('hier kann keiner stehen'); return 0; }`;
 /** ... und eines aus der Brut dort, wach und zäh */
 const dort = (art, x, z, mehr = '') => `(g) => { const e = g.brood.spawn('${art}', ${x}, ${z}); e.state = 1; e.hp = e.maxHp = 50; ${mehr} if (g.arena.collides(${x}, ${z}, 0.3)) throw new Error('dort kann keiner stehen'); return 0; }`;
-/** Eine Glocke hängt am Turm im Südwesten (21, 40): von hier sieht man ihn genau im Westen */
+/** Eine Glocke hängt am Turm im Südwesten (20, 34): von hier sieht man ihn genau im Westen */
 const SCHUSS = '(g) => { g.glocken.shot(); return 0; }';
 // (abgehängte Brut holt die Gruft sonst zurück und schickt sie neu: hier soll sie den ganzen Weg laufen)
 const kommtAn = (art, von, bis, sek) => ({
@@ -30,7 +30,7 @@ export default [
     url,
     watch: W,
     steps: [
-      START, ['eval', ruhe], ['eval', hier(29.5, 40, 180)], ['eval', dort('grunt', 24.5, 38)], ['eval', dort('brute', 25.5, 41.5, 'e.ward = 9;')], ['eval', dort('grunt', 38, 28)],
+      START, ['eval', ruhe], ['eval', hier(27.5, 34, 180)], ['eval', dort('grunt', 23.5, 33)], ['eval', dort('brute', 25.2, 35.5, 'e.ward = 9;')], ['eval', dort('grunt', 34, 24.5)],
       ['eval', SCHUSS], ['update', 20, 5], ...BILD, ['update', 40, 10],
       ['eval', gilt('g.glocken.tolls === 1 && g.glocken.stunned === 2 && g.enemies[0].daze > 0 && g.enemies[1].daze > 0 && g.enemies[1].ward === 0 && g.enemies[2].daze <= 0', 'g.glocken.stunned')],
       // zu früh: sie schweigt noch
@@ -41,35 +41,35 @@ export default [
     name: 'glocken: niemand da, sie klirrt nur',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', hier(29.5, 40, 180)], ['eval', SCHUSS], ['update', 40, 10], ['eval', gilt('g.glocken.tolls === 0 && g.glocken.bells.every((b) => b.rest === 0)', 'g.glocken.tolls')], ['eval', dort('grunt', 24.5, 40)], ['eval', SCHUSS], ['update', 40, 10], ['eval', gilt('g.glocken.tolls === 0', 'g.glocken.tolls')]],
+    steps: [START, ['eval', ruhe], ['eval', hier(27.5, 34, 180)], ['eval', SCHUSS], ['update', 40, 10], ['eval', gilt('g.glocken.tolls === 0 && g.glocken.bells.every((b) => b.rest === 0)', 'g.glocken.tolls')], ['eval', dort('grunt', 23.5, 34)], ['eval', SCHUSS], ['update', 40, 10], ['eval', gilt('g.glocken.tolls === 0', 'g.glocken.tolls')]],
   },
   {
     name: 'glocken: die Waffe trifft sie von selbst',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', hier(29.5, 40, 180)], ['eval', dort('brute', 22.5, 44)], ['eval', '(g) => { for (let k = 0; k < 60; k++) g.update(1 / 60, { mx: 0, mz: 0, turn: 0, fire: true, alt: false, dash: false }); return 0; }'], ['eval', gilt('g.glocken.tolls === 1', 'g.glocken.tolls')]],
+    steps: [START, ['eval', ruhe], ['eval', hier(27.5, 34, 180)], ['eval', dort('brute', 21.5, 36)], ['eval', '(g) => { for (let k = 0; k < 60; k++) g.update(1 / 60, { mx: 0, mz: 0, turn: 0, fire: true, alt: false, dash: false }); return 0; }'], ['eval', gilt('g.glocken.tolls === 1', 'g.glocken.tolls')]],
   },
   {
     name: 'glocken: der Abt läutet, im Freien trifft es',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', hier(30, 38.5, 180)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 120, 30], ...BILD, ['update', 120, 30], ...BILD, ['update', 300, 30], ['eval', gilt('g.glocken.hits >= 2 && g.hp < 1e6 && g.glocken.waves.length === 0', 'g.glocken.hits')]],
+    steps: [START, ['eval', ruhe], ['eval', hier(28, 33, 180)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 120, 30], ...BILD, ['update', 120, 30], ...BILD, ['update', 300, 30], ['eval', gilt('g.glocken.hits >= 2 && g.hp < 1e6 && g.glocken.waves.length === 0', 'g.glocken.hits')]],
   },
   {
     name: 'glocken: der Abt läutet, hinter der Mauer nicht',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', hier(7, 30, 0)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 540, 60], ['eval', gilt('g.glocken.hits === 0 && g.hp === 1e6 && g.glocken.waves.length === 0', 'g.glocken.hits')]],
+    steps: [START, ['eval', ruhe], ['eval', hier(7, 25, 0)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 540, 60], ['eval', gilt('g.glocken.hits === 0 && g.hp === 1e6 && g.glocken.waves.length === 0', 'g.glocken.hits')]],
   },
   {
     name: 'glocken: dem Abt entrissen',
     url,
     watch: W,
-    steps: [START, ['eval', ruhe], ['eval', hier(29.5, 40, 180)], ['eval', dort('grunt', 24.5, 38)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 60, 30], ['eval', SCHUSS], ['update', 50, 10], ...BILD, ['eval', gilt('g.glocken.stolen === 1 && g.glocken.stunned === 1 && g.glocken.bells.filter((b) => b.armed > 0).length === 3', 'g.glocken.stolen')], ['eval', '(g) => { g.settleArena(); return 0; }'], ['update', 60, 30], ['eval', gilt('g.glocken.hits === 0 && g.glocken.dueIn === 0', 'g.glocken.hits')]],
+    steps: [START, ['eval', ruhe], ['eval', hier(27.5, 34, 180)], ['eval', dort('grunt', 23.5, 33)], ['eval', '(g) => { g.glocken.lordCall(); return 0; }'], ['update', 60, 30], ['eval', SCHUSS], ['update', 50, 10], ...BILD, ['eval', gilt('g.glocken.stolen === 1 && g.glocken.stunned === 1 && g.glocken.bells.filter((b) => b.armed > 0).length === 3', 'g.glocken.stolen')], ['eval', '(g) => { g.settleArena(); return 0; }'], ['update', 60, 30], ['eval', gilt('g.glocken.hits === 0 && g.glocken.dueIn === 0', 'g.glocken.hits')]],
   },
-  kommtAn('brute', [53.5, 36.5], [30, 8], 60),
-  kommtAn('grunt', [6.5, 42.5], [48, 6], 60),
-  kommtAn('brute', [9.5, 3], [24.5, 53], 70),
-  kommtAn('grunt', [30, 53.5], [50.5, 41.5], 50),
+  kommtAn('brute', [49.5, 31.5], [28, 6], 60),
+  kommtAn('grunt', [6.5, 35], [44, 5], 60),
+  kommtAn('brute', [9.5, 2.5], [23.5, 45], 70),
+  kommtAn('grunt', [28, 45], [46.5, 35], 50),
   { name: 'glocken: der Abt kämpft, der Bot auch', url: `${url}&bot&boss&t=5&glocken=abt`, watch: W, steps: [['frames', 400, 40], ['shot'], ['frames', 300, 30], ['shot']] },
 ];

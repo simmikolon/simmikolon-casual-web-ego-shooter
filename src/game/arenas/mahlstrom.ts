@@ -28,130 +28,112 @@ import { AMBER, AQUA, CYAN, GHOST, MAGENTA, ORANGE, VIOLET, torch } from './comm
  *   i Kai   = Hafenbecken   u Steg   N Schiff   Y Sockel   f der Saal, überflutet   1 sein Dammweg   6 Estrade   z Tafel   I A seine Türen
  */
 const MAP = [
-  '#################HHHHHH54322222222345HHHHHH##############',
-  '#################HmmmmmCcccckkkkccccCmmmmmH##############',
-  '####ssRRsssRRss##HmmqmmoccccccccccccommqmmH####ggggggg###',
-  '####ssRRsssRRss##HmmqmmCccccccccccccCmmqmmH##gggggggLLLg#',
-  '####MMMMMMMMMMM##HmmmmmooooorrrrooooommmmmH##ggggggLLLLL#',
-  '####MMMMMMMMMMMvvvmmmmmooooorrrrooooommmmmvvvggggggLLLEE#',
-  '####MMMMMMMMMMMvvvmmmmmCopporrrroppoCmmmmmvvvggggggLLLEE#',
-  '####MMMMMMMMMMM##HmmmmmooooorrrrooooommmmmH##ggggggLLLLL#',
-  '####ssRRsssRRss##HmmmmmoopporrrroppoommmmmH##gggggggLLLg#',
-  '####ssRRsssRRss##HmmmmmCoooorrrrooooCmmmmmH###ggggggggg##',
-  '########vvv######HmmmmmooooorrrrooooommmmmH######vvv#####',
-  '########vvv##TTTTTmmmmmooooorrrrooooommmmmTTTTT##vvv#####',
-  '########vvv##TTTTTGGeeGVVJUddddddUJVVGeeGGTTTTT##vvv#####',
-  '########vvv##TTTTTGGeeGVVJUddddddUJVVGeeGGTTTTT##vvv#####',
-  '#####ttttttttTTTTTtttttxxttttttttttxxtttttTTTTTtttttttt##',
-  '#####ttttttttttttttttttxxttttttttttxxtttttttttttttttxxx##',
-  '#####ttttttttttttttttttxxttttttttttxxtttttttttttttttxYx##',
-  '#####ttttttttttttttttttxxttttttttttxxtttttttttttttttxxx##',
-  '#####ttttttttttttttttttxxtSttttttStxxtttttttttttttttttt##',
-  '#####w^^^^wbbbbbbbbbbbwXX^^^^^^^^^^XXwbbbbbbbbbbb%^^^^%%%',
-  '#####w^^^^w##,,,......wXX^^^^^^^^^^XXw......,,,%%%^^^^%%%',
-  '#####w^^^^w##,,P......wXX^^^^^^^^^^XXw......P,,%%%^^^^%%%',
-  '#####ll..ll##,,,.......xx..........xx.......,,,%%%^^^^%%%',
-  '#####ll..ll##,,,...llll..WW......WW..llll...,,,%%%^^^^%%%',
-  '#####nl..ll##,,P..llllll............llllll..P,,%%iiiiii%%',
-  '#####ll..llaa,,,..llOOll............llOOll..,,,%%iii===%%',
-  '#####ll..llaa,,,..llOOl..............lOOll..,,,%%iii===%%',
-  '#####ll..ll##,,P..llll................llll..P,,%%iii===%%',
-  '#####ll..ln##,,,...ll........yy........ll...,,,<<iii==N%%',
-  '#####QjjjjQ##,,,...........yyyyyy...........,,,<<iii=NN%%',
-  '#####qjjjjq##,,P..........y::::::y..........P,,%%iii=NN%%',
-  '#####qjjjjq##,,,..........y:yyyy:y..........,,,%%iii=NN%%',
-  '#####QjjjjQ##,,,...W.....yy:yBBy:yy.....W...,,,%%iii==N%%',
-  '#####ll..ll##,,P...W.....yy:yBBy:yy.....W...P,,%%iiiuu=%%',
-  '#####ll..ll##,,,..........y:yyyy:y..........,,,%%iiiuu=%%',
-  '#####ll..ln##,,,..........y::::::y..........,,,%%iii===%%',
-  '#####ll..ll##,,P...........yyyyyy...........P,,%%iii===%%',
-  '#####llllll##,,,...ll........yy........ll...,,,%%iii===%%',
-  '#####nlllllaa,,,..llll................llll..,,,<<iii===%%',
-  '#####llllllaa,,P..llOOl..............lOOll..P,,<<iii===%%',
-  '#####l~~~~l##,,,..llOOll............llOOll..,,,%%======%%',
-  '#####~~~~~~##,,,..llllll............llllll..,,,%%======%%',
-  '#####~~~~~~##,,P...llll..............llll...P,,%%======%%',
-  '#####~~ZZ~~##,,,........WW........WW........,,,%%======%%',
-  '#####~~ZZ~~##,,,............................,,,%%==YY==%%',
-  '#####~~~~~~##,,P,,P,,P,,P,,P....P,,P,,P,,P,,P,,%%======%%',
-  '#############,,,,,,,,,,,,,,,....,,,,,,,,,,,,,,,%%FFFFFF%%',
-  '#############,,,,,,,,,,,,,,,....,,,,,,,,,,,,,,,%%%%%%%%%%',
-  '#####################HHAAHHHIIIIHHHAAHH##################',
-  '#####################Hffffff1111ffffffH##################',
-  '#####################Hffffff1111ffffffH##################',
-  '#####################HfCffzf1111fzffCfH##################',
-  '#####################Hffffzf1111fzffffH##################',
-  '#####################Hffffzf1111fzffffH##################',
-  '#####################HfCffzf1111fzffCfH##################',
-  '#####################Hffffff1111ffffffH##################',
-  '#####################Hff666666666666ffH##################',
-  '#####################Hff666666666666ffH##################',
-  '#####################HHHHHHHHHHHHHHHHHH##################',
+  '#################HHHHH542222222245HHHHH##############',
+  '#################HmmmmCccckkkkcccCmmmmH##############',
+  '####ssRRsssRRss##HmqmmoccccccccccommqmH##gggggggLLLg#',
+  '####MMMMMMMMMMM##HmqmmoooorrrroooommqmH##ggggggLLLLL#',
+  '####MMMMMMMMMMMvvvmmmmCooorrrroooCmmmmvvvggggggLLLEE#',
+  '####MMMMMMMMMMMvvvmmmmooporrrropoommmmvvvggggggLLLEE#',
+  '####MMMMMMMMMMM##HmmmmoooorrrroooommmmH##ggggggLLLLL#',
+  '####ssRRsssRRss##HmmmmCoporrrropoCmmmmH##gggggggLLLg#',
+  '########vvv######HmmmmoooorrrroooommmmH######vvv#####',
+  '########vvv##TTTTTmmmmoooorrrroooommmmTTTTT##vvv#####',
+  '########vvv##TTTTTGeeGVVUddddddUVVGeeGTTTTT##vvv#####',
+  '########vvv##TTTTTGeeGVVUddddddUVVGeeGTTTTT##vvv#####',
+  '#####ttttttttTTTTTttttxxttttttttxxttttTTTTTtttttxxx##',
+  '#####tttttttttttttttttxxttttttttxxttttttttttttttxYx##',
+  '#####tttttttttttttttttxxttttttttxxttttttttttttttxxx##',
+  '#####tttttttttttttttttxxSttttttSxxttttttttttttttttt##',
+  '#####w^^^^wbbbbbbbbbbwXX^^^^^^^^XXwbbbbbbbbbb%^^^^%%%',
+  '#####w^^^^w##,,,.....wXX^^^^^^^^XXw.....,,,%%%^^^^%%%',
+  '#####w^^^^w##,,,.....wXX^^^^^^^^XXw.....,,,%%%^^^^%%%',
+  '#####ll..ll##,,P......xx........xx......P,,%%%^^^^%%%',
+  '#####ll..ll##,,,..llll..W......W..llll..,,,%%%^^^^%%%',
+  '#####nl..llaa,,,..lOOll..........llOOl..,,,%%iii===%%',
+  '#####ll..llaa,,P..lOOl............lOOl..P,,%%iii===%%',
+  '#####ll..ln##,,,..ll.......yy.......ll..,,,<<iii==N%%',
+  '#####QjjjjQ##,,,.........yyyyyy.........,,,<<iii=NN%%',
+  '#####qjjjjq##,,P........y::::::y........P,,%%iii=NN%%',
+  '#####qjjjjq##,,,........y:yyyy:y........,,,%%iii=NN%%',
+  '#####QjjjjQ##,,,..W.....y:yBBy:y.....W..,,,%%iii==N%%',
+  '#####ll..ll##,,P..W.....y:yBBy:y.....W..P,,%%iiiuu=%%',
+  '#####ll..ll##,,,........y:yyyy:y........,,,%%iiiuu=%%',
+  '#####ll..ln##,,,........y::::::y........,,,%%iii===%%',
+  '#####ll..ll##,,P.........yyyyyy.........P,,%%iii===%%',
+  '#####llllllaa,,,..ll.......yy.......ll..,,,<<iii===%%',
+  '#####nlllllaa,,,..lOOl............lOOl..,,,<<iii===%%',
+  '#####l~~~~l##,,P..lOOll..........llOOl..P,,%%======%%',
+  '#####~~ZZ~~##,,,..llll.W........W.llll..,,,%%======%%',
+  '#####~~ZZ~~##,,,........................,,,%%==YY==%%',
+  '#####~~~~~~##,,P,,P,,P,,P,....,P,,P,,P,,P,,%%======%%',
+  '#############,,,,,,,,,,,,,....,,,,,,,,,,,,,%%FFFFFF%%',
+  '#############,,,,,,,,,,,,,....,,,,,,,,,,,,,%%%%%%%%%%',
+  '####################HHAAHHIIIIHHAAHH#################',
+  '####################Hfffff1111fffffH#################',
+  '####################Hfffff1111fffffH#################',
+  '####################HfCfzf1111fzfCfH#################',
+  '####################Hfffzf1111fzfffH#################',
+  '####################HfCfzf1111fzfCfH#################',
+  '####################Hfffff1111fffffH#################',
+  '####################Hff6666666666ffH#################',
+  '####################Hff6666666666ffH#################',
+  '####################HHHHHHHHHHHHHHHH#################',
 ];
 /** Höhen dazu, in Viertelschritten (nach 9 geht es mit : ; weiter): Hafen 0, Hof 4, Terrasse und Kirche 10, der Chor eine Stufe darüber */
 const HEIGHTS = [
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  '::::::::::::::::::::::::;;;;;;;;;;;;:::::::::::::::::::::',
-  '::::::::::::::::::::::::;;;;;;;;;;;;:::::::::::::::::::::',
-  '::::::::::::::::::::::::;;;;;;;;;;;;::::::::::::::::999::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::99999:',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::99999:',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::99999:',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::99999:',
-  '::::::::::::::::::::::::::::::::::::::::::::::::::::999::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::::::::::::::::::::::::::::::::::::::::::::::::::::::',
-  ':::::488884:::::::::::4448888888888444:::::::::::08888000',
-  '444444666644444444444444466666666664444444444440006666000',
-  '444444444444444444444444444444444444444444444440004444000',
-  '444444444444444444444444444444444444444444444440002222000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444445544444444444444442000000000',
-  '444444444444444444444444444555555444444444444442000000000',
-  '444444444444444444444444445555555544444444444440000000000',
-  '444444444444444444444444445555555544444444444440000000000',
-  '444444444444444444444444455555555554444444444440000000000',
-  '444444444444444444444444455555555554444444444440000000000',
-  '444444444444444444444444445555555544444444444440000000000',
-  '444444444444444444444444445555555544444444444440000000000',
-  '444444444444444444444444444555555444444444444440000000000',
-  '444444444444444444444444444445544444444444444440000000000',
-  '444444444444444444444444444444444444444444444442000000000',
-  '444444444444444444444444444444444444444444444442000000000',
-  '444444333344444444444444444444444444444444444440000000000',
-  '444443222234444444444444444444444444444444444440000000000',
-  '444442222224444444444444444444444444444444444440000000000',
-  '444442222224444444444444444444444444444444444440000000000',
-  '444442222224444444444444444444444444444444444440000000000',
-  '444442222224444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444440000000000',
-  '444444444444444444444444444444444444444444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433333344443333334444444444444444444',
-  '444444444444444444444433555555555555334444444444444444444',
-  '444444444444444444444433555555555555334444444444444444444',
-  '444444444444444444444444444444444444444444444444444444444',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::;;;;;;;;;;::::::::::::::::::::',
+  ':::::::::::::::::::::::;;;;;;;;;;:::::::::::::::999::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::99999:',
+  ':::::::::::::::::::::::::::::::::::::::::::::::99999:',
+  ':::::::::::::::::::::::::::::::::::::::::::::::99999:',
+  ':::::::::::::::::::::::::::::::::::::::::::::::99999:',
+  '::::::::::::::::::::::::::::::::::::::::::::::::999::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::::::::::::::::::::::::::::::::::::::::::::::::::',
+  ':::::488884::::::::::44488888888444::::::::::08888000',
+  '44444466664444444444444466666666444444444440006666000',
+  '44444444444444444444444444444444444444444440004444000',
+  '44444444444444444444444444444444444444444440002222000',
+  '44444444444444444444444444444444444444444440000000000',
+  '44444444444444444444444444444444444444444440000000000',
+  '44444444444444444444444444444444444444444440000000000',
+  '44444444444444444444444444455444444444444442000000000',
+  '44444444444444444444444445555554444444444442000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444455555555444444444440000000000',
+  '44444444444444444444444445555554444444444440000000000',
+  '44444444444444444444444444455444444444444442000000000',
+  '44444444444444444444444444444444444444444442000000000',
+  '44444433334444444444444444444444444444444440000000000',
+  '44444222222444444444444444444444444444444440000000000',
+  '44444222222444444444444444444444444444444440000000000',
+  '44444222222444444444444444444444444444444440000000000',
+  '44444444444444444444444444444444444444444440000000000',
+  '44444444444444444444444444444444444444444440000000000',
+  '44444444444444444444444444444444444444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433333444433333444444444444444444',
+  '44444444444444444444433555555555533444444444444444444',
+  '44444444444444444444433555555555533444444444444444444',
+  '44444444444444444444444444444444444444444444444444444',
 ];
 /** Mittelachse: Hof und Kirche sind spiegelgleich */
-const C = 30;
+const C = 28;
 /** Der Hof mit allem, was ihn umgibt; die Terrasse mit der Kirche. Der Hafen liegt auf null */
 const MID = 1,
   TOP = 2.5;
@@ -163,18 +145,18 @@ const ground = (x: number, z: number): number => (HEIGHTS[Math.floor(z)].charCod
 // ---------------------------------------------------------------- Wasser und Böden
 
 /** Der Ring aus Wasser um die Insel: Mitte und Halbachsen */
-const RING = { x: C, z: 33, rx: 10, rz: 8.6 };
+const RING = { x: C, z: 28, rx: 9, rz: 7 };
 /** Wo es sonst steht: Mitte und Halbmesser je Pfütze */
 const PUDDLES: [number, number, number, number][] = [
   // vor den beiden Fällen neben der Treppe: von hier läuft es in den Ring
-  [24, 23.8, 1.7, 2.4],
-  [36, 23.8, 1.7, 2.4],
+  [23, 20.8, 1.7, 2.4],
+  [33, 20.8, 1.7, 2.4],
   // im eingestürzten Joch, auf dem Weg über den Friedhof, am Kai
-  [30, 46.2, 1.8, 1.7],
-  [8, 26.6, 0.95, 2.6],
-  [8, 34.8, 0.95, 1.9],
-  [50.4, 25.4, 1.3, 1.9],
-  [50.6, 36, 1.2, 2.2],
+  [28, 38.2, 1.8, 1.7],
+  [8, 22.6, 0.95, 2.6],
+  [8, 29.8, 0.95, 1.9],
+  [46.4, 21.4, 1.3, 1.9],
+  [46.6, 31, 1.2, 2.2],
 ];
 const puddle = (x: number, z: number): boolean => ((x - RING.x) / RING.rx) ** 2 + ((z - RING.z) / RING.rz) ** 2 < 1 || PUDDLES.some(([px, pz, rx, rz]) => ((x - px) / rx) ** 2 + ((z - pz) / rz) ** 2 < 1);
 /** Ringe zieht nur, wer im Wasser steht */
@@ -259,9 +241,9 @@ const front = (h: number, from = 0): Seg[] => {
       y1: Math.min(h, y + 1),
       tex: (x, _z, dx, dz) => {
         if (dz === 1) return inner(y);
-        const a = Math.min(x, 59 - x);
+        const a = Math.min(x, 55 - x);
         if (y >= h - 1) return T.KH_FRIES;
-        if (dx === 0 && (a === 13 || a === 17 || a === 18 || a === 25 || a === 26)) return T.KH_LISENE;
+        if (dx === 0 && (a === 13 || a === 17 || a === 18 || a === 24)) return T.KH_LISENE;
         return y & 1 ? T.KH_FACE2 : T.KH_FACE;
       },
     });
@@ -418,10 +400,10 @@ const CELLS: Record<string, CellType> = {
 
 /** Die vier Glockentürme im Hof: Mitte und Halbmesser, so weit trägt ihr Schlag */
 const BELLS: BellDef[] = [
-  { x: 21, z: 26, half: 1, h: 1.4 },
-  { x: 39, z: 26, half: 1, h: 1.4 },
-  { x: 21, z: 40, half: 1, h: 1.4 },
-  { x: 39, z: 40, half: 1, h: 1.4 },
+  { x: 20, z: 22, half: 1, h: 1.4 },
+  { x: 36, z: 22, half: 1, h: 1.4 },
+  { x: 20, z: 34, half: 1, h: 1.4 },
+  { x: 36, z: 34, half: 1, h: 1.4 },
 ];
 
 // ---------------------------------------------------------------- Licht
@@ -439,45 +421,45 @@ const seele = (x: number, y: number, z: number, col: RGB): LightDef => ({ x, y: 
 /** Glutschalen: Ort und Farbe (h = heiß, k = kalt). Die heißen stehen dort, wo gekämpft wird, die kalten, wo die Toten liegen */
 const SCHALEN: [x: number, z: number, art: 'h' | 'k'][] = [
   // rings um die Insel im Wasser
-  [24.6, 29.4, 'h'],
-  [35.4, 29.4, 'h'],
-  [24.6, 36.6, 'h'],
-  [35.4, 36.6, 'h'],
+  [23.6, 24.4, 'h'],
+  [32.4, 24.4, 'h'],
+  [23.4, 31, 'h'],
+  [32.6, 31, 'h'],
   // vor den Seitentüren der Kirche
-  [19, 15.2, 'k'],
-  [41, 15.2, 'k'],
+  [18, 13, 'k'],
+  [38, 13, 'k'],
   // Terrasse: vor dem Engel im Westen
-  [5.6, 14.5, 'h'],
+  [5.6, 12.5, 'h'],
   // am Kai, neben dem König
-  [49.7, 26.6, 'h'],
-  [49.7, 36.4, 'h'],
-  [26.4, 57.2, 'k'],
-  [33.6, 57.2, 'k'],
+  [45.7, 22.6, 'h'],
+  [45.7, 31.4, 'h'],
+  [24.4, 48.2, 'k'],
+  [31.6, 48.2, 'k'],
 ];
 /** Hängeampeln: im Kreuzgang und wo sonst eine Decke ist (Höhe der Decke über null) */
 const AMPELN: [x: number, y: number, z: number][] = [
-  [14, MID + CEIL_H, 23.5],
-  [46, MID + CEIL_H, 23.5],
-  [14, MID + CEIL_H, 42.5],
-  [46, MID + CEIL_H, 42.5],
-  [21.5, MID + CEIL_H, 46.5],
-  [38.5, MID + CEIL_H, 46.5],
+  [14, MID + CEIL_H, 20.5],
+  [42, MID + CEIL_H, 20.5],
+  [14, MID + CEIL_H, 35],
+  [42, MID + CEIL_H, 35],
+  [20.5, MID + CEIL_H, 38.5],
+  [35.5, MID + CEIL_H, 38.5],
 ];
 /** Drusen: was im Dunkeln violett und türkis glüht */
 const DRUSEN: [x: number, z: number, w: number, art: 0 | 1, col: RGB][] = [
-  [23.4, 27.8, 46, 0, VIOLET],
-  [36.6, 27.8, 46, 1, VIOLET],
-  [23.4, 38.2, 46, 1, CYAN],
-  [36.6, 38.2, 46, 0, CYAN],
+  [22.4, 23, 46, 0, VIOLET],
+  [33.6, 23, 46, 1, VIOLET],
+  [22.4, 33, 46, 1, CYAN],
+  [33.6, 33, 46, 0, CYAN],
 ];
 
 /** Lichter, die niemand trägt: Sie ziehen über dem Ring aus Wasser um den Altar, über dem Friedhof, durchs Hafenbecken und über dem See in der Grotte, und im Wasser zieht ihr Spiegel mit */
 const STARS: StarDef[] = [
-  ...([CYAN, MAGENTA, AMBER, GHOST, VIOLET] as RGB[]).map((col, k): StarDef => ({ x: C, z: 33, r: 7.4, y: MID + 2.3 + 0.3 * (k & 1), col, turn: 0.16, phase: (k / 5) * Math.PI * 2, bob: 0.45 })),
-  { x: 8, z: 35.6, r: 1.9, y: 2.6, col: [0.12, 0.4, 0.3], turn: -0.4, phase: 0, bob: 0.35 },
-  { x: 52, z: 42, r: 2.1, y: 1.5, col: AMBER, turn: 0.36, phase: 1, bob: 0.4 },
-  { x: 52.6, z: 6, r: 2.2, y: TOP + 1.6, col: AQUA, turn: -0.3, phase: 1, bob: 0.3 },
-  { x: C, z: 7, r: 4.2, y: TOP + 3, col: VIOLET, turn: 0.3, phase: 2, bob: 0.5 },
+  ...([CYAN, MAGENTA, AMBER, GHOST, VIOLET] as RGB[]).map((col, k): StarDef => ({ x: C, z: 28, r: 6.6, y: MID + 2.3 + 0.3 * (k & 1), col, turn: 0.16, phase: (k / 5) * Math.PI * 2, bob: 0.45 })),
+  { x: 8, z: 30.6, r: 1.9, y: 2.6, col: [0.12, 0.4, 0.3], turn: -0.4, phase: 0, bob: 0.35 },
+  { x: 48, z: 35, r: 2.1, y: 1.5, col: AMBER, turn: 0.36, phase: 1, bob: 0.4 },
+  { x: 48.6, z: 5, r: 2.2, y: TOP + 1.6, col: AQUA, turn: -0.3, phase: 1, bob: 0.3 },
+  { x: C, z: 6, r: 4.2, y: TOP + 3, col: VIOLET, turn: 0.3, phase: 2, bob: 0.5 },
 ];
 
 function lights(): LightDef[] {
@@ -488,62 +470,62 @@ function lights(): LightDef[] {
     L.push(torch(2 * C - x, z, -dx, dz, kind === 'm' ? 'c' : kind === 'c' ? 'm' : kind, y));
   };
   // Kristall über dem Altar
-  L.push({ x: C, y: MID + 1.75, z: 33, radius: 9, col: VIOLET, sprite: 'crystal', sx: C, sy: MID + 0.97, sz: 33, phase: 0 });
+  L.push({ x: C, y: MID + 1.75, z: 28, radius: 9, col: VIOLET, sprite: 'crystal', sx: C, sy: MID + 0.97, sz: 28, phase: 0 });
   // die großen Feuerbecken oben an der Treppe: das wärmste und hellste Licht der Karte, von überall zu sehen
-  for (const s of [-1, 1]) L.push(shine(C + s * 3.5, TOP + 1.7, 19.4, 7.5, ORANGE, 1.7, { far: true }));
+  for (const s of [-1, 1]) L.push(shine(C + s * 3.5, TOP + 1.7, 16.4, 7.5, ORANGE, 1.7, { far: true }));
   // Schalen, Ampeln, Drusen
   for (const [x, z, k] of SCHALEN) L.push(shine(x, ground(x, z) + 1.4, z, k === 'h' ? 7 : 6.2, k === 'h' ? ORANGE : CYAN, k === 'h' ? 1.35 : 1.15));
   for (const [x, y, z] of AMPELN) L.push(shine(x, y - 0.9, z, 6, AMBER, 1.1));
   for (const [x, z, , , col] of DRUSEN) L.push(glimm(x, ground(x, z) + 0.9, z, 5.4, col, 0.85));
   // Fackeln am Kreuzgang, dem Hof zugewandt
-  pair(16, 21.5, 1, 0, 'm');
-  pair(16, 30.5, 1, 0, 'c');
-  pair(16, 36.5, 1, 0, 'm');
-  pair(16, 42.5, 1, 0, 'c');
-  pair(21.5, 45, 0, -1, 'm');
-  pair(27.5, 45, 0, -1, 'c');
+  pair(16, 18.5, 1, 0, 'm');
+  pair(16, 25.5, 1, 0, 'c');
+  pair(16, 31.5, 1, 0, 'm');
+  pair(16, 35, 1, 0, 'c');
+  pair(20.5, 37, 0, -1, 'm');
+  pair(25.5, 37, 0, -1, 'c');
   // am Portal, an den Türmen und auf der Terrasse
-  pair(26, 14, 0, 1, 'o', TOP + 1);
-  pair(15.5, 15, 0, 1, 'm', TOP + 0.9);
-  L.push(torch(7.3, 14, 0, 1, 'c', TOP + 0.82), torch(11.7, 14, 0, 1, 'o', TOP + 0.82), torch(48.2, 14, 0, 1, 'm', TOP + 0.82), torch(52.6, 14, 0, 1, 'o', TOP + 0.82));
+  pair(24, 12, 0, 1, 'o', TOP + 1);
+  pair(15.5, 13, 0, 1, 'm', TOP + 0.9);
+  L.push(torch(7.3, 12, 0, 1, 'c', TOP + 0.82), torch(11.7, 12, 0, 1, 'o', TOP + 0.82), torch(44.2, 12, 0, 1, 'm', TOP + 0.82), torch(48.6, 12, 0, 1, 'o', TOP + 0.82));
   // der Brunnen am Ende der Terrasse leuchtet von unten
-  L.push(shine(52.9, TOP + 1.3, 16.5, 6, CYAN, 1.2));
+  L.push(shine(48.9, TOP + 1.3, 13.5, 6, CYAN, 1.2));
   // die beiden Mönche im Süden des Hofs tragen Laternen
-  L.push(shine(25, MID + 1.8, 43.9, 5, AMBER, 0.95), shine(35, MID + 1.8, 43.9, 5, AMBER, 0.95));
+  L.push(shine(23.5, MID + 1.8, 35.9, 5, AMBER, 0.95), shine(32.5, MID + 1.8, 35.9, 5, AMBER, 0.95));
   // die blühenden Bäume
-  L.push(glimm(22.4, MID + 2.3, 24.4, 5.2, MAGENTA, 0.8), glimm(37.6, MID + 2.3, 24.4, 5.2, MAGENTA, 0.8), glimm(18.6, MID + 2.2, 41.4, 4.8, VIOLET, 0.75), glimm(41.4, MID + 2.2, 41.4, 4.8, VIOLET, 0.75));
+  L.push(glimm(21.4, MID + 2.3, 21, 5.2, MAGENTA, 0.8), glimm(34.6, MID + 2.3, 21, 5.2, MAGENTA, 0.8), glimm(18.6, MID + 2.2, 35.4, 4.8, VIOLET, 0.75), glimm(37.4, MID + 2.2, 35.4, 4.8, VIOLET, 0.75));
   // die Kirche: Leuchter am Hochaltar, Kronleuchter in Mittel- und Seitenschiff, Kerzen an den Pfeilern
-  L.push(shine(26.4, TOP + 1.8, 1.9, 5, AMBER, 0.9), shine(33.6, TOP + 1.8, 1.9, 5, AMBER, 0.9), shine(C, TOP + 1.3, 2.4, 4.6, AMBER, 0.7));
-  L.push(shine(20.5, TOP + 1.7, 3.6, 7, AMBER, 1.05), shine(39.5, TOP + 1.7, 3.6, 7, AMBER, 1.05), shine(20.5, TOP + 1.7, 9, 7, AMBER, 0.95), shine(39.5, TOP + 1.7, 9, 7, AMBER, 0.95));
+  L.push(shine(24.4, TOP + 1.8, 1.9, 5, AMBER, 0.9), shine(31.6, TOP + 1.8, 1.9, 5, AMBER, 0.9), shine(C, TOP + 1.3, 2, 4.6, AMBER, 0.7));
+  L.push(shine(19.5, TOP + 1.7, 3, 7, AMBER, 1.05), shine(36.5, TOP + 1.7, 3, 7, AMBER, 1.05), shine(19.5, TOP + 1.7, 7, 7, AMBER, 0.95), shine(36.5, TOP + 1.7, 7, 7, AMBER, 0.95));
   // Schreibstube: Das Fenster wirft Violett in den Gang, an den Regalen brennen Kerzen
-  L.push(shine(5, TOP + 1.9, 6, 7, MAGENTA, 0.9), shine(12.6, TOP + 2, 6, 6.5, AMBER, 1.1), shine(5.6, TOP + 0.8, 4.4, 4, AMBER, 0.8), shine(5.6, TOP + 0.8, 7.6, 4, AMBER, 0.8), shine(13.8, TOP + 0.8, 3, 4, AMBER, 0.8), shine(9.4, TOP + 0.8, 2.8, 3.6, AMBER, 0.7));
+  L.push(shine(5, TOP + 1.9, 5, 7, MAGENTA, 0.9), shine(12.6, TOP + 2, 5, 6.5, AMBER, 1.1), shine(5.6, TOP + 0.8, 3.4, 4, AMBER, 0.8), shine(5.6, TOP + 0.8, 6.6, 4, AMBER, 0.8), shine(13.8, TOP + 0.8, 2.7, 4, AMBER, 0.8), shine(9.4, TOP + 0.8, 2.6, 3.6, AMBER, 0.7));
   // Grotte: der Kristall im See, die Pilze am Ufer
-  L.push(glimm(53.6, TOP + 1.4, 6, 8.5, VIOLET, 1.5), glimm(54.6, TOP + 0.9, 3.8, 5, CYAN, 1.1), glimm(54.6, TOP + 0.9, 8.2, 5, MAGENTA, 0.95), glimm(47.6, TOP + 0.5, 3.6, 5, CYAN, 0.6), glimm(48.4, TOP + 0.5, 8.4, 5, GHOST, 0.55));
+  L.push(glimm(49.6, TOP + 1.4, 5, 8.5, VIOLET, 1.5), glimm(50.6, TOP + 0.9, 2.8, 5, CYAN, 1.1), glimm(50.6, TOP + 0.9, 7.2, 5, MAGENTA, 0.95), glimm(43.6, TOP + 0.5, 2.6, 5, CYAN, 0.6), glimm(44.4, TOP + 0.5, 7.4, 5, GHOST, 0.55));
   // Seitenschiffe: Kerzen an den Gräbern der Äbte
-  L.push(shine(20.5, TOP + 1, 1.5, 4.5, AMBER, 0.85), shine(39.5, TOP + 1, 1.5, 4.5, AMBER, 0.85));
+  L.push(shine(19.5, TOP + 1, 1.5, 4.5, AMBER, 0.85), shine(36.5, TOP + 1, 1.5, 4.5, AMBER, 0.85));
   // Kreuzgang: an den vier Enden brennt es, im Westen und Osten über Kreuz warm und kalt
-  L.push(shine(13.9, MID + 0.9, 47, 5.4, AMBER, 1.15), shine(46.1, MID + 0.9, 47, 5.4, CYAN, 1.1), shine(14, MID + 0.9, 20.8, 5, CYAN, 1), shine(46, MID + 0.9, 20.8, 5, AMBER, 1));
+  L.push(shine(13.9, MID + 0.9, 39, 5.4, AMBER, 1.15), shine(42.1, MID + 0.9, 39, 5.4, CYAN, 1.1), shine(14, MID + 0.9, 17.8, 5, CYAN, 1), shine(42, MID + 0.9, 17.8, 5, AMBER, 1));
   // Friedhof: Seelenlaternen links und rechts des Wegs, Kerzen in der Torkapelle, am Ende das Leuchten aus dem Flutgrab
-  L.push(seele(6.2, MID + 0.5, 23.6, GHOST), seele(9.8, MID + 0.6, 27.2, AMBER), seele(6.2, MID + 0.5, 34.2, AMBER), seele(10.5, MID + 0.6, 37.4, GHOST));
-  L.push(torch(5, 26.5, 1, 0, 'm', MID + 0.82), torch(11, 35.5, -1, 0, 'v', MID + 0.82));
-  L.push(shine(6.3, MID + 1.2, 31, 5, AMBER, 1), shine(9.7, MID + 1.2, 31, 5, AMBER, 1), glimm(6, 0.8, 40.6, 4.4, GHOST, 0.5), glimm(10, 0.8, 40.6, 4.4, CYAN, 0.45));
+  L.push(seele(6.2, MID + 0.5, 20.6, GHOST), seele(9.8, MID + 0.6, 23, AMBER), seele(6.2, MID + 0.5, 29.2, AMBER), seele(10.5, MID + 0.6, 32.4, GHOST));
+  L.push(torch(5, 22.5, 1, 0, 'm', MID + 0.82), torch(11, 30.5, -1, 0, 'v', MID + 0.82));
+  L.push(shine(6.3, MID + 1.2, 26, 5, AMBER, 1), shine(9.7, MID + 1.2, 26, 5, AMBER, 1), glimm(6, 0.8, 34.6, 4, GHOST, 0.3), glimm(10, 0.8, 34.6, 4, CYAN, 0.25));
   // Hafen: Am Ende leuchtet der Sturz, davor steht der Engel als Schattenriss; an der Mauer über dem Wasser Laternen, am Bug des Wracks noch eine
-  L.push(shine(50, 1.5, 45.3, 7, CYAN, 1.3), shine(54, 1.5, 45.3, 7, CYAN, 1.3));
-  L.push(torch(49, 31.5, 1, 0, 'o'), torch(49, 41.6, 1, 0, 'm'), seele(54.5, 0.3, 26.2, AMBER), seele(54.5, 0.3, 36.4, AMBER), shine(53.6, 1.7, 27.4, 5.6, GHOST, 1.1));
+  L.push(shine(46, 1.5, 37.3, 7, CYAN, 1.3), shine(50, 1.5, 37.3, 7, CYAN, 1.3));
+  L.push(torch(45, 26.5, 1, 0, 'o'), torch(45, 35, 1, 0, 'm'), seele(50.5, 0.3, 22.2, AMBER), seele(50.5, 0.3, 31.4, AMBER), shine(49.6, 1.7, 23, 5.6, GHOST, 1.1));
   // Saal: die Kerzen der Tafeln, die Leuchter darüber, vorn das kalte Feuer am König und die Rose hinter ihm
-  L.push(shine(26.5, MID + 1.1, 51.8, 5.5, AMBER, 1), shine(33.5, MID + 1.1, 51.8, 5.5, AMBER, 1), shine(26.5, MID + 1.1, 54, 5.5, AMBER, 1), shine(33.5, MID + 1.1, 54, 5.5, AMBER, 1), shine(C, MID + 2.6, 57, 7, VIOLET, 1.3));
-  L.push(torch(25.5, 49, 0, 1, 'o', MID + 0.9), torch(34.5, 49, 0, 1, 'o', MID + 0.9));
+  L.push(shine(24.5, MID + 1.1, 43.8, 5.5, AMBER, 1), shine(31.5, MID + 1.1, 43.8, 5.5, AMBER, 1), shine(24.5, MID + 1.1, 45, 5.5, AMBER, 1), shine(31.5, MID + 1.1, 45, 5.5, AMBER, 1), shine(C, MID + 2.6, 48, 7, VIOLET, 1.3));
+  L.push(torch(24, 41, 0, 1, 'o', MID + 0.9), torch(32, 41, 0, 1, 'o', MID + 0.9));
   return L;
 }
 
 /** Wo Mondlicht als Schacht hereinfällt: Fuß, Radius, Höhe */
 const SCHAECHTE: [x: number, z: number, w: number, h: number][] = [
-  [C, 2.6, 1.5, 11],
-  [27, 8.2, 0.8, 11],
-  [33.2, 5.6, 0.7, 11],
+  [C, 2, 1.5, 11],
+  [25, 7.2, 0.8, 11],
+  [31.2, 4.6, 0.7, 11],
   // vor dem Engel im Hafen und durch das eingestürzte Joch
-  [50.6, 41, 0.9, 10],
-  [30.4, 46.2, 1, 10],
+  [46.6, 35, 0.9, 10],
+  [28.4, 38.2, 1, 10],
 ];
 
 /** Festes Licht: Mond in den Schächten, der Schein aus den Fenstern, kaltes Licht von unten an die Schauseite, der Widerschein des Wassers */
@@ -558,36 +540,36 @@ function fixed(): FixedLight[] {
     LILA: RGB = [0.5, 0.24, 0.95];
   // Schein von unten auf Türme und Schauseite – sonst wäre die Kirche nur ein Schattenriss
   for (const s of [-1, 1]) {
-    spot(C + s * 14.5, TOP + 0.2, 18, 0, 1, -0.7, 1.1, 12, LILA, 1.7);
-    spot(C + s * 9, TOP + 0.2, 17.4, 0, 1, -0.8, 1.1, 10, BLAU, 1.5);
+    spot(C + s * 12.5, TOP + 0.2, 15, 0, 1, -0.7, 1.1, 12, LILA, 1.7);
+    spot(C + s * 8, TOP + 0.2, 14.4, 0, 1, -0.8, 1.1, 10, BLAU, 1.5);
     // das Wasser leuchtet die Mauer an, aus der es kommt, und die Stufen daneben
-    pool(C + s * 6, TOP + 1.4, 15.2, 5, [0.2, 0.85, 1], 1);
-    pool(C + s * 6, MID + 0.9, 22.8, 5, [0.2, 0.85, 1], 0.9);
+    pool(C + s * 5, TOP + 1.4, 13, 5, [0.2, 0.85, 1], 1);
+    pool(C + s * 5, MID + 0.9, 19.8, 5, [0.2, 0.85, 1], 0.9);
     // die Fenster der Türme werfen ihre Farben auf die Terrasse
-    spot(C + s * 14.5, TOP + 3.4, 15.3, 0, -1, 0.7, 0.62, 7.5, s < 0 ? [0.95, 0.3, 0.95] : [0.15, 0.75, 1], 1.3);
+    spot(C + s * 12.5, TOP + 3.4, 13, 0, -1, 0.7, 0.62, 7.5, s < 0 ? [0.95, 0.3, 0.95] : [0.15, 0.75, 1], 1.3);
     // unter jeder Glocke liegt ein Schimmer
-    for (const z of [26, 40]) pool(C + s * 7.4, MID + 1.6, z, 4.6, VIOLET, 0.75);
+    for (const z of [22, 34]) pool(C + s * 6.4, MID + 1.6, z, 4.6, VIOLET, 0.75);
     // die Seitenschiffe: buntes Licht durch die Lanzetten, quer über den Marmor
-    spot(C + s * 11.6, TOP + 2, 2.6, -s, -0.9, 0.1, 0.5, 7, s < 0 ? [0.15, 0.75, 1] : [1, 0.2, 0.75], 1.3);
-    spot(C + s * 11.6, TOP + 2, 8.8, -s, -0.9, 0.1, 0.5, 7, s < 0 ? [1, 0.2, 0.75] : [0.55, 0.3, 1], 1.3);
+    spot(C + s * 10, TOP + 2, 2, -s, -0.9, 0.1, 0.5, 7, s < 0 ? [0.15, 0.75, 1] : [1, 0.2, 0.75], 1.3);
+    spot(C + s * 10, TOP + 2, 7.8, -s, -0.9, 0.1, 0.5, 7, s < 0 ? [1, 0.2, 0.75] : [0.55, 0.3, 1], 1.3);
   }
   // (der Giebel bekommt am meisten: gegen die Feuerbecken bliebe er sonst braun)
-  for (const x of [C - 3, C + 3]) spot(x, TOP + 0.2, 17.6, 0, 1, -0.62, 1.1, 14, [0.24, 0.34, 1], 2);
-  pool(C, TOP + 7, 15.4, 6, LILA, 1.2);
+  for (const x of [C - 3, C + 3]) spot(x, TOP + 0.2, 14.6, 0, 1, -0.62, 1.1, 14, [0.24, 0.34, 1], 2);
+  pool(C, TOP + 7, 13, 6, LILA, 1.2);
   // die Rose leuchtet auf Terrasse und Treppe hinaus
-  spot(C, TOP + 5.6, 14.4, 0, -1, 0.78, 0.7, 13, [0.42, 0.36, 1], 1.15);
+  spot(C, TOP + 5.6, 12.4, 0, -1, 0.78, 0.7, 13, [0.42, 0.36, 1], 1.15);
   // Mondlicht in den Schächten; durch das offene Schiff fällt es bis auf die Treppe
   for (const [x, z, w] of SCHAECHTE) spot(x, ground(x, z) + 6, z, 0, -1, 0.05, 0.28 + 0.12 * w, 9, [0.5, 0.86, 1], 1.7);
   spot(C, TOP + 4.5, 0.6, 0, -0.42, 1, 0.55, 16, DEEP, 1.5);
   // Obergeschoss: ein Schimmer unter jedem erleuchteten Fenster
-  for (let z = 20; z < 45; z++) {
+  for (let z = 17; z < 37; z++) {
     if (lit(15, z)) spot(16.1, MID + 2.6, z + 0.5, 0.7, -1, 0, 0.8, 4.6, VIOLET, 0.55);
-    if (lit(44, z)) spot(43.9, MID + 2.6, z + 0.5, -0.7, -1, 0, 0.8, 4.6, VIOLET, 0.55);
+    if (lit(40, z)) spot(39.9, MID + 2.6, z + 0.5, -0.7, -1, 0, 0.8, 4.6, VIOLET, 0.55);
   }
-  for (let x = 16; x < 44; x++) if (lit(x, 45)) spot(x + 0.5, MID + 2.6, 44.9, 0, -1, -0.7, 0.8, 4.6, VIOLET, 0.55);
+  for (let x = 16; x < 40; x++) if (lit(x, 37)) spot(x + 0.5, MID + 2.6, 36.9, 0, -1, -0.7, 0.8, 4.6, VIOLET, 0.55);
   // ... und unter jedem Fenster in den Mauern von Friedhof, Hafen und Kreuzgang, dazu der Schein aus den Nischen
-  for (let z = 20; z < 48; z++) {
-    for (let x = 4; x < 56; x++) {
+  for (let z = 17; z < 40; z++) {
+    for (let x = 4; x < 52; x++) {
       if (!'#%'.includes(at(x, z))) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const c = at(x + dx, z + dz);
@@ -602,20 +584,20 @@ function fixed(): FixedLight[] {
     }
   }
   // das Fenster der Schreibstube malt seine Farben auf den Marmor
-  for (const [z, col] of [[5, [0.15, 0.75, 1]], [6, [1, 0.2, 0.75]], [7, [0.15, 0.75, 1]]] as [number, RGB][]) spot(4.3, TOP + 2.4, z, 1, -0.62, 0, 0.42, 9, col, 1.3);
+  for (const [z, col] of [[4, [0.15, 0.75, 1]], [5, [1, 0.2, 0.75]], [6, [0.15, 0.75, 1]]] as [number, RGB][]) spot(4.3, TOP + 2.4, z, 1, -0.62, 0, 0.42, 9, col, 1.3);
   // Grotte: Der Fels nimmt das Licht des Kristalls an
-  pool(50, TOP + 1.4, 6, 7, VIOLET, 0.45);
-  pool(47, TOP + 1.2, 5, 5, DEEP, 0.4);
+  pool(46, TOP + 1.4, 5, 7, VIOLET, 0.45);
+  pool(43, TOP + 1.2, 4, 5, DEEP, 0.4);
   // Saal: warmer Widerschein an den Wänden, die Rose färbt Estrade und Damm
-  for (const s of [-1, 1]) pool(C + s * 7, MID + 1.8, 52.8, 7, AMBER, 0.65);
-  spot(C, MID + 3.4, 57.6, 0, -0.7, -1, 0.6, 11, [0.55, 0.34, 1], 1.5);
+  for (const s of [-1, 1]) pool(C + s * 6, MID + 1.8, 44.8, 7, AMBER, 0.65);
+  spot(C, MID + 3.4, 48.6, 0, -0.7, -1, 0.6, 11, [0.55, 0.34, 1], 1.5);
   // der Sturz am Ende des Hafens leuchtet so weit, dass man ihn schon von der Treppe sieht
-  for (const x of [50, 52, 54]) spot(x, 2.2, 44.4, 0, -0.1, 1, 1, 5, [0.3, 0.9, 1], 2);
+  for (const x of [46, 48, 50]) spot(x, 2.2, 36.4, 0, -0.1, 1, 1, 5, [0.3, 0.9, 1], 2);
   // im Hafen steht der Widerschein des Wassers an den Mauern, vom Sturz her wird es heller
-  for (const [z, k] of [[25, 0.45], [31, 0.55], [37, 0.8], [43, 1.3]]) pool(52.6, 1.2, z, 7, DEEP, k);
+  for (const [z, k] of [[21, 0.45], [26, 0.55], [32, 0.8], [35, 1.3]]) pool(48.6, 1.2, z, 7, DEEP, k);
   // die Flügel der Terrasse
-  pool(7, TOP + 1.8, 16.4, 6, BLAU, 0.7);
-  pool(52, TOP + 1.6, 16.5, 6, LILA, 0.6);
+  pool(7, TOP + 1.8, 13.4, 6, BLAU, 0.7);
+  pool(48, TOP + 1.6, 13.5, 6, LILA, 0.6);
   return L;
 }
 
@@ -648,46 +630,45 @@ function props(): PropDef[] {
   const banner = (s: number): Partial<PropDef> => ({ hang: true, frames: 4, rate: 2.2, phase: s, wind: true });
 
   // ---- die Kirche von außen: über dem Portal der Wimperg, darüber die Rose, auf dem Giebel das Kreuz
-  flat('kh_wimperg', C, TOP + 2.42, 14.08, 150, SOUTH, far);
-  flat('kh_rosette', C, TOP + 4.35, 14.03, 108, SOUTH, { ...far, glow: 0.4 });
-  put('kh_kreuz', C, TOP + 8.5, 13, 36, far);
+  flat('kh_wimperg', C, TOP + 2.42, 12.08, 150, SOUTH, far);
+  flat('kh_rosette', C, TOP + 4.35, 12.03, 108, SOUTH, { ...far, glow: 0.4 });
+  put('kh_kreuz', C, TOP + 8.5, 11, 36, far);
   for (const s of [-1, 1]) {
     const m = (x: number): number => C + s * (C - x);
     // Türme: unten die Lanzette, darüber die Rose, oben die Glocke, die niemand mehr läutet
-    flat('kh_lanz' + (s < 0 ? 2 : 1), m(15.5), TOP + 1.9, 15.03, 30, SOUTH, { ...far, glow: 0.25 });
-    flat('kh_rosette', m(15.5), TOP + 3.9, 15.03, 66, SOUTH, { ...far, glow: 0.35 });
-    flat('kh_glocke', m(15.5), TOP + 6.2, 15.03, 66, SOUTH, { ...far, glow: 0.1 });
-    put('kh_helm', m(15.5), TOP + 9, 13, 150, far);
+    flat('kh_lanz' + (s < 0 ? 2 : 1), m(15.5), TOP + 1.9, 13.03, 30, SOUTH, { ...far, glow: 0.25 });
+    flat('kh_rosette', m(15.5), TOP + 3.9, 13.03, 66, SOUTH, { ...far, glow: 0.35 });
+    flat('kh_glocke', m(15.5), TOP + 6.2, 13.03, 66, SOUTH, { ...far, glow: 0.1 });
+    put('kh_helm', m(15.5), TOP + 9, 11, 150, far);
     for (const [x, z] of [
-      [13.3, 14.7],
-      [17.7, 14.7],
+      [13.3, 12.7],
+      [17.7, 12.7],
     ]) {
       put('kh_fiale', m(x), TOP + 9, z, 20, far);
     }
     // über dem Seitenportal eine Lanzette, eine zweite im Giebel; das Wasser bricht aus einem steinernen Maul
-    flat('kh_lanz0', m(21), TOP + 2.7, 14.03, 30, SOUTH, { ...far, glow: 0.25 });
-    flat('kh_lanz' + (s < 0 ? 1 : 2), m(26), TOP + 3.3, 14.03, 30, SOUTH, { ...far, glow: 0.3 });
-    flat('kh_maul', m(24), TOP + 3.6, 14.06, 44, SOUTH, far);
+    flat('kh_lanz0', m(20), TOP + 2.7, 12.03, 30, SOUTH, { ...far, glow: 0.25 });
+    flat('kh_lanz' + (s < 0 ? 1 : 2), m(24), TOP + 3.3, 12.03, 30, SOUTH, { ...far, glow: 0.3 });
+    flat('kh_maul', m(23), TOP + 3.6, 12.06, 44, SOUTH, far);
     for (const [x, y] of [
-      [18.6, 6],
-      [22.5, 6],
-      [25.4, 7],
-      [26.4, 8.5],
+      [18, 6],
+      [21.5, 6],
+      [24.4, 8.5],
     ]) {
-      put('kh_fiale', m(x), TOP + y, 13.2, 20, far);
+      put('kh_fiale', m(x), TOP + y, 11.2, 20, far);
     }
-    flat('kh_efeu1', m(19), TOP + 5.2, 14.05, 60, SOUTH, { ...hang, tint: ALGE });
+    flat('kh_efeu1', m(18), TOP + 5.2, 12.05, 60, SOUTH, { ...hang, tint: ALGE });
     // ---- Terrasse: die großen Feuerbecken an der Treppe, Mönche an der Mauer, Banner, Tang über der Brüstung
-    put('kr_becken', m(26.5), TOP + 0.5, 18.5, 60, { ...feuer(s), ...far });
-    on('kh_moench', m(25), 43.5, 34, 1, { frames: 2, rate: 5, phase: s });
-    put('kh_moench', m(12.2), TOP, 14.8, 34, { frames: 2, rate: 5, phase: s, tint: NASS });
-    flat('kh_banner', m(18.6), TOP + 3.3, 14.06, 34, SOUTH, banner(s));
-    flat('kh_banner', m(11), TOP + 2.95, 14.04, 34, SOUTH, banner(s + 2));
-    flat('kh_efeu1', m(12.4), TOP + 0.52, 20.05, 60, SOUTH, { ...hang, tint: ALGE });
-    flat('kh_efeu0', m(18.2), TOP + 0.52, 20.05, 44, SOUTH, { ...hang, tint: ALGE });
-    flat('kh_maul', m(16.6), MID + 0.5, 20.06, 24, SOUTH);
-    P.push({ sprite: '', x: m(16.6), y: MID + 0.6, z: 20.3, w: 0, emit: 'drip', rate: 1.3, phase: s * 0.37 });
-    put('kh_speier', m(22.5), MID + 2, 21.5, 66);
+    put('kr_becken', m(24.5), TOP + 0.5, 15.5, 60, { ...feuer(s), ...far });
+    on('kh_moench', m(23.5), 35.5, 34, 1, { frames: 2, rate: 5, phase: s });
+    put('kh_moench', m(12.2), TOP, 12.8, 34, { frames: 2, rate: 5, phase: s, tint: NASS });
+    flat('kh_banner', m(18.2), TOP + 3.3, 12.06, 34, SOUTH, banner(s));
+    flat('kh_banner', m(11), TOP + 2.95, 12.04, 34, SOUTH, banner(s + 2));
+    flat('kh_efeu1', m(12.4), TOP + 0.52, 17.05, 60, SOUTH, { ...hang, tint: ALGE });
+    flat('kh_efeu0', m(18), TOP + 0.52, 17.05, 44, SOUTH, { ...hang, tint: ALGE });
+    flat('kh_maul', m(16.6), MID + 0.5, 17.06, 24, SOUTH);
+    P.push({ sprite: '', x: m(16.6), y: MID + 0.6, z: 17.3, w: 0, emit: 'drip', rate: 1.3, phase: s * 0.37 });
+    put('kh_speier', m(21.5), MID + 2, 18.5, 66);
 
     // ---- die Glockentürme: auf jeder Seite ein Bogen mit der Glocke, oben der Helm
     for (const b of BELLS.slice(s < 0 ? 0 : 1).filter((_, i) => i % 2 === 0)) {
@@ -705,74 +686,62 @@ function props(): PropDef[] {
 
     // ---- am Kreuzgang hängt der Tang
     for (const [z, k] of [
-      [22.4, 1],
-      [28.6, 0],
-      [34.4, 1],
-      [40.6, 0],
+      [19.4, 1],
+      [23.6, 0],
+      [29.4, 1],
+      [34.6, 0],
     ]) {
       flat('kh_efeu' + k, m(16.04), MID + (k ? 2.06 : 1.56), z + s * 0.4, k ? 60 : 44, s < 0 ? EAST : WEST, { ...hang, tint: ALGE });
     }
   }
   // Maßwerk in den Bögen, zum Hof hin
-  for (let z = 21; z < 45; z += 3) {
-    flat('kh_masswerk', 15.96, MID + CEIL_H, z + 2, 64, EAST, hang);
-    flat('kh_masswerk', 44.04, MID + CEIL_H, z + 2, 64, WEST, hang);
+  for (let z = 17; z < 37; z++) {
+    if (at(15, z - 1) !== 'P' || at(15, z + 2) !== 'P') continue;
+    flat('kh_masswerk', 15.96, MID + CEIL_H, z + 1, 64, EAST, hang);
+    flat('kh_masswerk', 40.04, MID + CEIL_H, z + 1, 64, WEST, hang);
   }
-  for (let x = 16; x < 44; x++) if (at(x - 1, 45) === 'P' && at(x + 2, 45) === 'P') flat('kh_masswerk', x + 1, MID + CEIL_H, 45.04, 64, NORTH, hang);
+  for (let x = 16; x < 40; x++) if (at(x - 1, 37) === 'P' && at(x + 2, 37) === 'P') flat('kh_masswerk', x + 1, MID + CEIL_H, 37.04, 64, NORTH, hang);
 
   // ---- der Hof: Er blüht noch, auch ertrunken. Bäume, Rosen und Drusen in den Beeten, Schalen im Wasser, Seerosen auf dem Spiegel
-  on('kh_baum1', 22.4, 24.4, 118);
-  on('kh_baum1', 37.6, 24.4, 118);
-  on('kh_baum1', 18.6, 41.4, 112, 0, { tint: KORALLE });
-  on('kh_baum1', 41.4, 41.4, 112, 0, { tint: KORALLE });
+  on('kh_baum1', 21.4, 21, 118);
+  on('kh_baum1', 34.6, 21, 118);
+  on('kh_baum1', 18.6, 35.4, 112, 0, { tint: KORALLE });
+  on('kh_baum1', 37.4, 35.4, 112, 0, { tint: KORALLE });
   for (const [x, z, w, k, col] of DRUSEN) on('klkristall' + k, x, z, w, 0, { glow: 0.2, tint: [0.4 + 0.5 * col[0], 0.4 + 0.5 * col[1], 0.4 + 0.5 * col[2]] });
   for (const [x, z, k] of SCHALEN) on(k === 'h' ? 'kr_schale' : 'kr_kalt', x, z, 42, 0, feuer(x + z));
   for (const [x, y, z] of AMPELN) put('kr_ampel', x, y, z, 24, { ...hang, ...feuer(x) });
   for (const [x, z, w, h] of SCHAECHTE) P.push({ sprite: '', role: 'mond', x, y: ground(x, z), z, w, h, tint: [0.4, 0.82, 1] });
   for (const [k, x, z] of [
-    [0, 19.4, 23.8],
-    [1, 19.2, 28.2],
-    [1, 40.6, 23.8],
-    [0, 40.8, 28.2],
-    [1, 22.3, 42.3],
-    [0, 19.4, 37.6],
-    [0, 37.7, 42.3],
-    [1, 40.6, 37.6],
+    [0, 18.4, 20.8],
+    [1, 37.6, 20.8],
+    [1, 21.3, 35],
+    [0, 34.7, 35],
   ]) {
     on('kh_rosen' + k, x, z, 40, 0, { glow: 0.1 });
   }
   for (const [k, x, z] of [
-    [1, 23.4, 30.2],
-    [0, 24.2, 31],
-    [0, 36.8, 35.8],
-    [1, 35.4, 36.9],
-    [0, 26.4, 39.4],
-    [1, 34.6, 26.6],
-    [0, 22.9, 35.2],
-    [0, 37.3, 30.4],
+    [0, 23.2, 26],
+    [0, 33.8, 30.8],
+    [1, 32, 22.6],
   ]) {
     P.push({ sprite: 'klseerose' + k, x, y: MID + 0.012, z, w: 0.62, flat: true, rot: x * 2.1 });
   }
   for (const [x, z, f] of [
-    [24.6, 34.6, 0],
-    [35.7, 32.2, 1.4],
-    [28.2, 25.9, 2.2],
-    [37.4, 39.8, 0.7],
+    [23.6, 29.6, 0],
+    [32.7, 27.2, 1.4],
+    [26.2, 21.9, 2.2],
+    [34.4, 33.8, 0.7],
   ]) {
     on('bh_treiblicht', x, z, 20, 0, { ...kerzen, phase: f });
   }
   // was das Meer im Hof liegen ließ
-  on('hhand0', 26.6, 26.8, 17);
-  on('hhand0', 33.6, 39.3, 17);
-  on('hhand0', 22.6, 32.6, 17);
-  on('hleiche0', 17.6, 34.4, 42);
-  on('hrest0', 42.2, 31.6, 38);
-  on('hleiche1', 25.4, 42.4, 32);
-  on('bh_haufen0', 35.6, 22.6, 44);
+  on('hhand0', 21.6, 27.6, 17);
+  on('hleiche0', 17.6, 29.4, 42);
+  on('hleiche1', 24, 35, 32);
   for (const [x, y, z, rate] of [
-    [16.4, MID + 3.4, 25.4, 0.6],
-    [43.6, MID + 3.4, 35.4, 0.5],
-    [25.6, MID + 3.4, 44.6, 0.45],
+    [16.4, MID + 3.4, 21.4, 0.6],
+    [39.6, MID + 3.4, 30.4, 0.5],
+    [24, MID + 3.4, 36.6, 0.45],
   ]) {
     P.push({ sprite: '', x, y, z, w: 0, emit: 'drip', rate, phase: x * 1.37 });
   }
@@ -780,198 +749,188 @@ function props(): PropDef[] {
   // ---- die Kirche von innen
   for (const s of [-1, 1]) {
     const m = (x: number): number => C + s * (C - x);
-    put('kh_leuchter', m(26.4), TOP + 0.25, 1.9, 38, { ...kerzen, phase: s });
-    on('kh_kerzen', m(24.6), 3.5, 38, 0, { ...kerzen, phase: s + 1 });
-    on('kh_moench', m(24.6), 1.6, 34, 0, { frames: 2, rate: 5, phase: s, tint: NASS });
-    put('kh_luester', m(20.5), TOP + AISLE, 3.6, 66, { ...hang, ...kerzen, phase: s });
-    put('kh_luester', m(20.5), TOP + AISLE, 9, 66, { ...hang, ...kerzen, phase: s + 1 });
-    for (const z of [2.6, 8.8]) flat('kh_lanz' + ((z > 5 ? 1 : 0) + (s > 0 ? 1 : 0)), m(18.03), TOP + 0.8, z, 30, s < 0 ? EAST : WEST, { glow: 0.25 });
-    flat('kh_banner', m(23.5), TOP + 3.7, 4.05, 34, SOUTH, banner(s));
-    flat('kh_banner', m(23.5), TOP + 3.7, 10.05, 34, SOUTH, banner(s + 1));
+    put('kh_leuchter', m(24.4), TOP + 0.25, 1.9, 38, { ...kerzen, phase: s });
+    on('kh_kerzen', m(23.6), 2.5, 38, 0, { ...kerzen, phase: s + 1 });
+    on('kh_moench', m(23.6), 1.6, 34, 0, { frames: 2, rate: 5, phase: s, tint: NASS });
+    put('kh_luester', m(19.5), TOP + AISLE, 3, 66, { ...hang, ...kerzen, phase: s });
+    put('kh_luester', m(19.5), TOP + AISLE, 7, 66, { ...hang, ...kerzen, phase: s + 1 });
+    for (const z of [2.2, 7.5]) flat('kh_lanz' + ((z > 5 ? 1 : 0) + (s > 0 ? 1 : 0)), m(18.03), TOP + 0.8, z, 30, s < 0 ? EAST : WEST, { glow: 0.25 });
+    flat('kh_banner', m(22.5), TOP + 3.7, 4.05, 34, SOUTH, banner(s));
+    flat('kh_banner', m(22.5), TOP + 3.7, 7.05, 34, SOUTH, banner(s + 1));
     // an den Bruchkanten steht, was vom Maßwerk übrig ist
-    put('kh_fiale', m(23.5), TOP + 4, 0.5, 20, far);
-    put('klkristall0', m(25), TOP + 2, 0.5, 34, { ...far, glow: 0.2 });
-    on('hrest0', m(33.6), 10.2, 38);
-    on('klbusch', m(24.4), 11.4, 24, 0, { frames: 2, rate: 1.1, phase: s, glow: 0.12 });
+    put('kh_fiale', m(22.5), TOP + 4, 0.5, 20, far);
+    put('klkristall0', m(24.5), TOP + 1.5, 0.5, 34, { ...far, glow: 0.2 });
+    on('klbusch', m(23.4), 9.4, 24, 0, { frames: 2, rate: 1.1, phase: s, glow: 0.12 });
   }
-  put('kh_kerzen', 28, TOP + 0.75, 1.5, 38, kerzen);
-  put('kh_kerzen', 32, TOP + 0.75, 1.5, 38, { ...kerzen, phase: 2 });
-  on('hleiche2', 27.2, 5.4, 44);
-  on('hleiche1', 33.2, 9.4, 32);
+  put('kh_kerzen', 26, TOP + 0.75, 1.5, 38, kerzen);
+  put('kh_kerzen', 30, TOP + 0.75, 1.5, 38, { ...kerzen, phase: 2 });
+  on('hleiche2', 25.2, 4.4, 44);
 
   // die Rose auch von innen, darunter hängen Banner; in jedem Seitenschiff liegt ein Abt zwischen seinen Kerzen
-  flat('kh_rosette', C, TOP + 3.3, 10.96, 108, NORTH, { ...far, glow: 0.4 });
+  flat('kh_rosette', C, TOP + 3.3, 8.96, 108, NORTH, { ...far, glow: 0.4 });
   for (const s of [-1, 1]) {
     const m = (x: number): number => C + s * (C - x);
-    flat('kh_banner', m(26.8), TOP + 3.4, 10.95, 34, NORTH, banner(s + 3));
-    flat('kh_lanz' + (s < 0 ? 0 : 2), m(19.4), TOP + 0.15, 1.03, 29, SOUTH, { glow: 0.35 });
-    flat('kh_lanz1', m(21.6), TOP + 0.15, 1.03, 29, SOUTH, { glow: 0.35 });
-    on('bh_lichtb', m(20.5), 1.5, 44, 0, { ...kerzen, phase: s });
+    flat('kh_banner', m(24.8), TOP + 3.4, 8.95, 34, NORTH, banner(s + 3));
+    flat('kh_lanz' + (s < 0 ? 0 : 2), m(18.4), TOP + 0.15, 1.03, 29, SOUTH, { glow: 0.35 });
+    flat('kh_lanz1', m(20.6), TOP + 0.15, 1.03, 29, SOUTH, { glow: 0.35 });
+    on('bh_lichtb', m(19.5), 1.5, 44, 0, { ...kerzen, phase: s });
   }
 
   // ---- Schreibstube: Am Ende des Gangs steht das Fenster, davor das Pult mit dem Buch, zwischen den Regalen Kerzen und die Schreiber
-  flat('kh_chor', 4.04, TOP + 0.1, 6, 100, EAST, { glow: 0.35 });
-  put('kh_pult', 6.5, TOP, 6, 36, { tint: [0.42, 0.4, 0.46] });
-  put('bh_lichtb', 5, TOP, 4.3, 44, { ...kerzen, phase: 1 });
-  put('bh_lichtb', 5, TOP, 7.7, 44, { ...kerzen, phase: 2 });
-  put('kh_luester', 12.6, TOP + LIB, 6, 54, { ...hang, ...kerzen });
-  put('bh_lichtc', 14, TOP, 2.7, 40, { ...kerzen, phase: 3 });
-  put('bh_lichtc', 9.5, TOP, 2.5, 40, { ...kerzen, phase: 1.5 });
-  put('hkaefig', 9.5, TOP + LIB, 8.8, 24, hang);
-  on('hgerippe', 14.2, 9.2, 26);
-  on('hleiche1', 12.6, 7.3, 32);
-  on('bh_haufen0', 5, 9.4, 40);
+  flat('kh_chor', 4.04, TOP + 0.1, 5, 100, EAST, { glow: 0.35 });
+  put('kh_pult', 6.5, TOP, 5, 36, { tint: [0.42, 0.4, 0.46] });
+  put('bh_lichtb', 5, TOP, 3.3, 44, { ...kerzen, phase: 1 });
+  put('bh_lichtb', 5, TOP, 6.7, 44, { ...kerzen, phase: 2 });
+  put('kh_luester', 12.6, TOP + LIB, 5, 54, { ...hang, ...kerzen });
+  put('bh_lichtc', 14, TOP, 2.5, 40, { ...kerzen, phase: 3 });
+  put('bh_lichtc', 9.5, TOP, 2.4, 40, { ...kerzen, phase: 1.5 });
+  put('hkaefig', 9.5, TOP + LIB, 7.8, 24, hang);
+  on('hgerippe', 14.2, 7.6, 26);
+  on('hleiche1', 12.6, 6.3, 32);
 
   // ---- die Grotte: Durch zwei Rippenbögen blickt man auf den Kristall, der aus dem See wächst; am Ufer Pilze, aus dem Wasser greift eine Hand
-  for (const x of [46.3, 48.6]) flat('rippen', x, TOP, 6, 92, EAST, { tint: [0.42, 0.5, 0.66] });
-  on('klkristall0', 54.9, 6, 88, 0.45, { glow: 0.35 });
-  on('klkristall1', 55.2, 4, 52, 0, { glow: 0.25, tint: [0.5, 0.95, 1.2] });
-  on('klkristall1', 55.2, 8, 48, 0, { glow: 0.25, tint: [1.2, 0.7, 1.1] });
+  for (const x of [42.3, 44.6]) flat('rippen', x, TOP, 5, 92, EAST, { tint: [0.42, 0.5, 0.66] });
+  on('klkristall0', 50.9, 5, 88, 0.45, { glow: 0.35 });
+  on('klkristall1', 51.2, 3, 52, 0, { glow: 0.25, tint: [0.5, 0.95, 1.2] });
+  on('klkristall1', 51.2, 7, 48, 0, { glow: 0.25, tint: [1.2, 0.7, 1.1] });
   for (const [k, x, z, w] of [
-    ['klpilz', 47.6, 2.8, 68],
-    ['klpilzv', 48.9, 9, 62],
-    ['klbusch', 49.7, 3.4, 26],
-    ['klbusch', 52.8, 9.4, 26],
-    ['klfarn', 46, 3.5, 28],
+    ['klpilz', 44.4, 2.5, 52],
+    ['klpilzv', 44.4, 7.5, 48],
+    ['klbusch', 45.7, 2.4, 26],
+    ['klbusch', 51.4, 2.3, 26],
+    ['klfarn', 42, 2.5, 28],
   ] as const) {
     on(k, x, z, w, 0, k === 'klfarn' ? {} : { frames: 2, rate: 1.1, phase: x, glow: 0.04, tint: [0.72, 0.8, 0.9] });
   }
-  on('htitanhand0', 52.4, 8, 74, -0.05, { tint: [0.75, 0.85, 1] });
+  on('htitanhand0', 48.4, 7, 74, -0.05, { tint: [0.75, 0.85, 1] });
   for (const [k, x, z] of [
-    [0, 51.6, 4.6],
-    [1, 52.6, 3.6],
-    [0, 53, 5],
+    [0, 47.6, 3.6],
+    [0, 49, 4],
   ]) {
     P.push({ sprite: 'klseerose' + k, x, y: ground(x, z) + 0.012, z, w: 0.6, flat: true, rot: x * 2.1 });
   }
 
   // ---- die Enden der Terrasse: im Westen der Engel vor den Fenstern, im Osten der Brunnen, aus dem das Meer steigt
-  put('kh_engel', 5.7, TOP, 16.4, 116, { tint: [0.4, 0.62, 0.78] });
-  flat('kh_lanz1', 5.03, TOP + 0.5, 15.1, 34, EAST, { glow: 0.3 });
-  flat('kh_lanz2', 5.03, TOP + 0.5, 17.7, 34, EAST, { glow: 0.3 });
-  put('kh_brunnen', 53.5, TOP + 0.4, 16.5, 78, { frames: 3, rate: 9, glow: 0.06 });
-  on('kh_rosen1', 54.4, 14.6, 40, 0, { glow: 0.1 });
-  on('kh_rosen0', 54.4, 18.4, 40, 0, { glow: 0.1 });
+  put('kh_engel', 5.7, TOP, 14.05, 116, { tint: [0.4, 0.62, 0.78] });
+  flat('kh_lanz1', 5.03, TOP + 0.5, 13.1, 34, EAST, { glow: 0.3 });
+  flat('kh_lanz2', 5.03, TOP + 0.5, 15, 34, EAST, { glow: 0.3 });
+  put('kh_brunnen', 49.5, TOP + 0.4, 13.5, 78, { frames: 3, rate: 9, glow: 0.06 });
+  on('kh_rosen0', 50.4, 15.4, 40, 0, { glow: 0.1 });
 
   // ---- der Kreuzgang: An jedem Ende steht ein Licht, auf das man zugeht
-  put('bh_pyramide', 13.8, MID, 47.2, 42, kerzen);
-  put('bh_pyramide', 46, MID, 20.6, 40, { ...kerzen, phase: 1 });
-  put('kr_kalt', 46.2, MID, 47.2, 29, feuer(1));
-  put('kr_kalt', 14, MID, 20.6, 29, feuer(2));
-  on('hleiche0', 13.8, 33.6, 40);
+  put('bh_pyramide', 13.8, MID, 39.2, 42, kerzen);
+  put('bh_pyramide', 42, MID, 17.6, 40, { ...kerzen, phase: 1 });
+  put('kr_kalt', 42.2, MID, 39.2, 29, feuer(1));
+  put('kr_kalt', 14, MID, 17.6, 29, feuer(2));
+  on('hleiche0', 13.8, 28.6, 40);
   // das eingestürzte Joch: Schutt, Tang, darüber die Schauseite des Saals
-  on('bh_haufen0', 28.7, 45.6, 44);
-  flat('kh_wimperg', C, MID + 3.1, 47.94, 150, NORTH, far);
-  put('kh_kreuz', C, MID + SAAL_TOP, 48.5, 40, far);
-  for (const s of [-1, 1]) flat('kh_efeu1', C + s * 2.02, MID + 3, 46.5, 60, s < 0 ? EAST : WEST, { ...hang, tint: ALGE });
+  on('bh_haufen0', 26.7, 37.6, 44);
+  flat('kh_wimperg', C, MID + 3.1, 39.94, 150, NORTH, far);
+  put('kh_kreuz', C, MID + SAAL_TOP, 40.5, 40, far);
+  for (const s of [-1, 1]) flat('kh_efeu1', C + s * 2.02, MID + 3, 38.5, 60, s < 0 ? EAST : WEST, { ...hang, tint: ALGE });
 
   // ---- der Friedhof: ein Weg zwischen Gräbern und Laternen, durch die Torkapelle, auf das Flutgrab zu – darin der Schädel des Riesen (siehe GAZERS)
   for (const [k, x, z] of [
-    [0, 5.8, 22.8],
-    [4, 10.3, 23.4],
-    [1, 9.7, 24.8],
-    [3, 5.7, 26.2],
-    [4, 5.8, 33.4],
-    [0, 10.2, 33.6],
-    [1, 5.8, 36],
-    [2, 6.4, 38.4],
-    [0, 9.8, 40.2],
+    [0, 5.8, 19.8],
+    [4, 10.3, 20.4],
+    [3, 5.7, 22.2],
+    [4, 5.8, 28.4],
+    [0, 10.2, 28.6],
+    [1, 5.8, 31],
+    [2, 6.4, 33],
   ]) {
     on('kh_grab' + k, x, z, [32, 28, 30, 27, 25][k], 0, { tint: NASS });
   }
-  on('kh_baum0', 5.5, 24.5, 118, 0.22);
-  on('htot0', 10.5, 28.5, 92, 0.22);
-  on('kh_baum0', 10.5, 35.5, 116, 0.22);
-  on('kh_baum0', 5.5, 38.5, 104, 0.22);
+  on('kh_baum0', 5.5, 21, 118, 0.22);
+  on('htot0', 10.5, 23.5, 92, 0.22);
+  on('kh_baum0', 10.5, 30.5, 116, 0.22);
+  on('kh_baum0', 5.5, 33, 104, 0.22);
   for (const [k, x, z] of [
-    ['kh_gras0', 6.4, 25.2],
-    ['kh_gras1', 6.6, 37.2],
-    ['klschilf', 6, 40.6],
-    ['klschilf', 5.5, 44.6],
+    ['kh_gras0', 6.4, 21.2],
+    ['kh_gras1', 6.6, 32.2],
+    ['klschilf', 5.5, 36.6],
   ] as const) {
     on(k, x, z, k === 'klschilf' ? 26 : 24, 0, { tint: ALGE });
   }
   // die Torkapelle: An den Wänden liegen die Toten auf ihren Tumben, die Mönche davor halten Wache, vom Gewölbe hängt die Knochenkrone
-  put('bh_leuchter', 8, MID + HALL, 31, 38, { ...hang, ...kerzen });
-  put('kh_kreuz', 8, MID + EAVES, 29.2, 44, far);
+  put('bh_leuchter', 8, MID + HALL, 26, 38, { ...hang, ...kerzen });
+  put('kh_kreuz', 8, MID + EAVES, 24.2, 44, far);
   for (const [x, f] of [
     [5.8, 0],
     [10.2, 1],
   ]) {
-    put('bh_lichta', x, MID + 0.5, 30.2, 20, { ...kerzen, phase: f });
-    put('bh_lichta', x, MID + 0.5, 31.8, 20, { ...kerzen, phase: f + 2 });
+    put('bh_lichta', x, MID + 0.5, 25.2, 20, { ...kerzen, phase: f });
+    put('bh_lichta', x, MID + 0.5, 26.8, 20, { ...kerzen, phase: f + 2 });
   }
   for (const [x, z] of [
-    [6.4, 41.6],
+    [6.4, 35],
   ]) {
     on('hhand0', x, z, 17);
   }
   for (const [x, z, f] of [
-    [7.4, 41.4, 0],
-    [9.8, 43.4, 0.6],
+    [6.1, 35.2, 0],
+    [9.8, 35.4, 0.6],
   ]) {
     on('bh_treiblicht', x, z, 20, 0, { ...kerzen, phase: f });
   }
 
   // ---- der Hafen: am Ende der Sturz, davor der Engel; rechts das Wrack auf Grund, am Bug noch die Laterne
-  put('kh_engel', 52, 0.5, 44.5, 124, { tint: [0.22, 0.32, 0.42], far: true });
-  put('bh_bug', 53.7, 0.2, 27.5, 52, kerzen);
-  put('hgerippe', 53.8, 0.75, 29.7, 26);
-  put('hpfahl0', 54.4, 0.75, 31.4, 17);
-  put('hleiche0', 53.8, 0.75, 30.8, 40);
+  put('kh_engel', 48, 0.5, 36.5, 124, { tint: [0.22, 0.32, 0.42], far: true });
+  put('bh_bug', 49.7, 0.2, 22.8, 52, kerzen);
+  put('hgerippe', 49.8, 0.75, 24.7, 26);
+  put('hpfahl0', 50.4, 0.75, 26.4, 17);
+  put('hleiche0', 49.8, 0.75, 25.8, 40);
   for (const [x, z] of [
-    [54.5, 25.6],
-    [49.6, 41],
-    [54.5, 40.6],
-    [49.5, 44.6],
+    [50.5, 21.6],
+    [45.6, 35],
+    [50.5, 34.6],
+    [45.5, 36.6],
   ]) {
     on('klschilf', x, z, 28, 0, { tint: ALGE });
   }
   for (const [k, x, z] of [
-    [0, 53, 26],
-    [1, 53.4, 36.4],
-    [0, 51.4, 40.6],
+    [0, 49, 22],
+    [0, 47.4, 34.6],
   ]) {
     P.push({ sprite: 'klseerose' + k, x, y: 0.012, z, w: 0.7, flat: true, rot: x * 1.7 + z });
   }
-  on('hhand0', 50.8, 41.4, 17);
-  on('hbottich', 49.6, 24.2, 34);
-  on('hopfer0', 49.6, 34, 32);
-  on('hgalgen', 49.8, 30.2, 74);
-  flat('kh_efeu1', 54.96, 3.9, 25.6, 60, WEST, { ...hang, tint: ALGE });
-  flat('klranke0', 54.96, 4.1, 37, 46, WEST, { ...hang, tint: ALGE });
-  flat('kh_efeu1', 49.04, 3.9, 42.8, 60, EAST, { ...hang, tint: ALGE });
+  on('hbottich', 45.6, 21.3, 34);
+  on('hopfer0', 45.6, 29, 32);
+  on('hgalgen', 45.8, 25.2, 74);
+  flat('kh_efeu1', 50.96, 3.9, 21.6, 60, WEST, { ...hang, tint: ALGE });
+  flat('klranke0', 50.96, 4.1, 32, 46, WEST, { ...hang, tint: ALGE });
+  flat('kh_efeu1', 45.04, 3.9, 35, 60, EAST, { ...hang, tint: ALGE });
 
   // ---- der Saal: Das letzte Mahl steht noch auf den Tafeln, ringsum Wasser. Wer daran saß, sitzt noch da; am Ende des Damms der König, hinter ihm die Rose
-  put('kr_koenig1', C, MID + 0.25, 57.4, 80, { tint: [0.62, 0.86, 1], far: true });
-  flat('kh_rosette', C, MID + 0.6, 57.96, 118, NORTH, { ...far, glow: 0.45 });
+  put('kr_koenig1', C, MID + 0.25, 48.4, 80, { tint: [0.62, 0.86, 1], far: true });
+  flat('kh_rosette', C, MID + 0.6, 48.96, 118, NORTH, { ...far, glow: 0.45 });
   for (const s of [-1, 1]) {
     const m = (x: number): number => C + s * (C - x);
-    flat('kh_lanz' + (s < 0 ? 0 : 2), m(24.4), MID + 0.6, 57.96, 38, NORTH, { ...far, glow: 0.35 });
-    put('bh_leuchter', m(26.5), MID + SAAL - 0.25, 53, 74, { ...hang, ...kerzen, phase: s });
-    put('bh_lichtc', m(26.5), MID + 0.5, 51.7, 42, { ...kerzen, phase: s });
-    put('bh_lichtc', m(26.5), MID + 0.5, 54.1, 42, { ...kerzen, phase: s + 1 });
-    put('hopfer0', m(26.5), MID + 0.5, 52.9, 22);
-    for (const z of [51.9, 53, 54.1]) on('hstuhl0', m(25.3), z, 33, 0, { tint: [0.8, 0.9, 1] });
-    flat('kh_banner', m(22.04), MID + 3.5, 52.9, 40, s < 0 ? EAST : WEST, banner(s));
-    on('bh_treiblicht', m(27.3), 50.2, 20, 0, { ...kerzen, phase: s + 2 });
+    flat('kh_lanz' + (s < 0 ? 0 : 2), m(23.4), MID + 0.6, 48.96, 38, NORTH, { ...far, glow: 0.35 });
+    put('bh_leuchter', m(24.5), MID + SAAL - 0.25, 45, 74, { ...hang, ...kerzen, phase: s });
+    put('bh_lichtc', m(24.5), MID + 0.5, 43.7, 42, { ...kerzen, phase: s });
+    put('bh_lichtc', m(24.5), MID + 0.5, 45.1, 42, { ...kerzen, phase: s + 1 });
+    put('hopfer0', m(24.5), MID + 0.5, 44.9, 22);
+    for (const z of [43.5, 44.5, 45.4]) on('hstuhl0', m(23.6), z, 33, 0, { tint: [0.8, 0.9, 1] });
+    flat('kh_banner', m(21.04), MID + 3.5, 44.9, 40, s < 0 ? EAST : WEST, banner(s));
+    on('bh_treiblicht', m(25.3), 42.2, 20, 0, { ...kerzen, phase: s + 2 });
   }
-  on('hleiche2', 34.6, 55.6, 44);
+  on('hleiche2', 32, 46.6, 44);
   for (const [x, z, rate] of [
-    [24.2, 50.6, 0.4],
-    [35.6, 53, 0.5],
-    [28, 55.4, 0.35],
+    [23.2, 42.6, 0.4],
+    [32.6, 45, 0.5],
+    [26, 46.4, 0.35],
   ]) {
     P.push({ sprite: '', x, y: MID + SAAL - 0.25, z, w: 0, emit: 'drip', rate, phase: x * 1.37 });
   }
   // wo das Wasser steht, dampft es kalt
   for (const [x, z] of [
-    [6.6, 42],
-    [9.4, 44.4],
-    [52.6, 43],
-    [53, 7.4],
-    [24.4, 34],
-    [35.6, 32.6],
+    [6.6, 35],
+    [9.4, 36.4],
+    [48.6, 35],
+    [49, 6.4],
+    [23.4, 29],
+    [32.6, 27.6],
   ]) {
     P.push({ sprite: '', x, y: ground(x, z), z, w: 0, emit: 'mist' });
   }
@@ -980,33 +939,33 @@ function props(): PropDef[] {
 
 /** Wo Raben hocken: auf Glockentürmen, Mauerkronen, Standbildern, Gräbern und am Altar */
 const RAVENS: [number, number, number][] = [
-  [20.4, MID + 3.5, 26.8],
-  [39.6, MID + 3.5, 26.8],
-  [19.5, MID + 1, 32.8],
-  [40.5, MID + 1, 33.2],
-  [20.4, MID + 3.5, 39.2],
-  [39.6, MID + 3.5, 39.2],
-  [29.4, MID + 0.75, 32.4],
-  [24.8, MID + 1, 43.5],
-  [35.2, MID + 1, 43.5],
-  [11.5, TOP + 0.5, 19.5],
-  [15.4, TOP + 0.5, 19.5],
-  [44.6, TOP + 0.5, 19.5],
-  [48.4, TOP + 0.5, 19.5],
-  [28.4, TOP + 1.5, 0.5],
-  [31.8, TOP + 1.5, 0.5],
-  [11.5, MID + 3.5, 28.5],
-  [11.6, MID + 3.5, 42.4],
-  [48.4, 4.5, 35.4],
-  [53.6, 0.8, 29.4],
-  [26.6, MID + 5, 48.6],
+  [19.4, MID + 3.5, 22.8],
+  [36.6, MID + 3.5, 22.8],
+  [18.5, MID + 1, 27.8],
+  [37.5, MID + 1, 28.2],
+  [19.4, MID + 3.5, 33.2],
+  [36.6, MID + 3.5, 33.2],
+  [27.4, MID + 0.75, 27.4],
+  [23.4, MID + 1, 35.5],
+  [32.6, MID + 1, 35.5],
+  [11.5, TOP + 0.5, 16.5],
+  [15.4, TOP + 0.5, 16.5],
+  [40.6, TOP + 0.5, 16.5],
+  [44.4, TOP + 0.5, 16.5],
+  [26.4, TOP + 1.5, 0.5],
+  [29.8, TOP + 1.5, 0.5],
+  [11.5, MID + 3.5, 23.5],
+  [11.6, MID + 3.5, 35],
+  [44.4, 4.5, 30.4],
+  [49.6, 0.8, 24.4],
+  [24.6, MID + 5, 40.6],
 ];
 
 /** Schädel, die sich nach einem umdrehen (mechanics/gaffer.ts): der des Riesen im Flutgrab, kleine auf dem Pult und den Tumben */
 const GAZERS: NonNullable<ArenaDef['gazers']> = [
-  { x: 8, y: -0.7, z: 44, yaw: -Math.PI / 2, h: 5.6, giant: true },
-  { x: 5.8, y: MID + 0.5, z: 31, yaw: 0 },
-  { x: 10.2, y: MID + 0.5, z: 31, yaw: Math.PI },
+  { x: 8, y: -0.7, z: 36, yaw: -Math.PI / 2, h: 4.9, giant: true },
+  { x: 5.8, y: MID + 0.5, z: 26, yaw: 0 },
+  { x: 10.2, y: MID + 0.5, z: 26, yaw: Math.PI },
 ];
 
 export const MAHLSTROM: ArenaDef = {
@@ -1025,8 +984,8 @@ export const MAHLSTROM: ArenaDef = {
   flanks: true,
   stacked: true,
   // im Süden des Hofs: der Blick geht über den Spiegel und den Altar die Treppe hinauf zur Kirche, über ihr steht der Wirbel mit dem Mond
-  start: { x: C, z: 42.6, yaw: -Math.PI / 2 },
-  altar: { x: C, z: 33 },
+  start: { x: C, z: 36.7, yaw: -Math.PI / 2 },
+  altar: { x: C, z: 28 },
   spawnPath: 34,
   lightBudget: 40,
   wet,
@@ -1036,24 +995,24 @@ export const MAHLSTROM: ArenaDef = {
   stars: STARS,
   falls: [
     // aus der Kirche auf die Terrasse, von dort neben der Treppe in den Hof
-    { x: 24, z: 14, y: TOP, dx: 0, dz: 1, w: 2 },
-    { x: 36, z: 14, y: TOP, dx: 0, dz: 1, w: 2 },
-    { x: 24, z: 22, y: MID, dx: 0, dz: 1, w: 2 },
-    { x: 36, z: 22, y: MID, dx: 0, dz: 1, w: 2 },
+    { x: 23, z: 12, y: TOP, dx: 0, dz: 1, w: 2 },
+    { x: 33, z: 12, y: TOP, dx: 0, dz: 1, w: 2 },
+    { x: 23, z: 19, y: MID, dx: 0, dz: 1, w: 2 },
+    { x: 33, z: 19, y: MID, dx: 0, dz: 1, w: 2 },
     // am Ende des Hafens
-    { x: 52, z: 46, y: 0, dx: 0, dz: -1, w: 6 },
+    { x: 48, z: 38, y: 0, dx: 0, dz: -1, w: 6 },
   ],
   mirrors: [
     // Schreibstube, Kirche und Grotte; der Brunnen auf der Terrasse; Hafen, Flutgrab und Saal; der Weg über den Friedhof; der Hof (von der Terrasse aus sieht man seinen Spiegel auch)
-    { y: TOP, x0: 3, z0: 1, x1: 16.6, z1: 11, k: 0.9 },
-    { y: TOP, x0: 16.6, z0: 0, x1: 43, z1: 13.4, k: 0.95, sky: true },
-    { y: TOP - 0.25, x0: 43.6, z0: 1, x1: 57, z1: 11, k: 0.95 },
-    { y: TOP, x0: 46, z0: 13, x1: 57, z1: 19.4, k: 0.9, sky: true },
-    { y: 0, x0: 48, z0: 21, x1: 56, z1: 47, k: 0.95, sky: true },
-    { y: 0.5, x0: 4, z0: 35.6, x1: 11.6, z1: 47, k: 0.95, sky: true },
-    { y: MID, x0: 4, z0: 21, x1: 11.6, z1: 36.6, k: 0.9, sky: true },
-    { y: MID - 0.25, x0: 20.6, z0: 47.6, x1: 39.4, z1: 59, k: 0.95 },
-    { y: MID, x0: 11, z0: 13, x1: 48, z1: 48.6, k: 0.95, sky: true },
+    { y: TOP, x0: 3, z0: 1, x1: 16.6, z1: 9, k: 0.9 },
+    { y: TOP, x0: 16.6, z0: 0, x1: 39, z1: 11.4, k: 0.95, sky: true },
+    { y: TOP - 0.25, x0: 39.6, z0: 1, x1: 53, z1: 9, k: 0.95 },
+    { y: TOP, x0: 42, z0: 11, x1: 53, z1: 16.4, k: 0.9, sky: true },
+    { y: 0, x0: 44, z0: 18, x1: 52, z1: 39, k: 0.95, sky: true },
+    { y: 0.5, x0: 4, z0: 30.6, x1: 11.6, z1: 39, k: 0.95, sky: true },
+    { y: MID, x0: 4, z0: 18, x1: 11.6, z1: 31.6, k: 0.9, sky: true },
+    { y: MID - 0.25, x0: 19.6, z0: 39.6, x1: 36.4, z1: 50, k: 0.95 },
+    { y: MID, x0: 11, z0: 11, x1: 44, z1: 40.6, k: 0.95, sky: true },
   ],
   musicKey: 2,
   boss: 'DER ERTRUNKENE ABT',
