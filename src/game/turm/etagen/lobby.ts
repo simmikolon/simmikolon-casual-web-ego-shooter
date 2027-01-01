@@ -60,12 +60,12 @@ export function lobby(): ArenaDef {
 
   // ---- Schilder
   b.bild('tu_firma', 'N', 11.2, 9, 3.05, 3.9);
-  b.schein(11.2, 3.2, 9.9, 4, [1, 0.68, 0.3]);
+  b.schein(11.2, 2.2, 11.4, 4, [0.55, 0.36, 0.16]);
   b.bild('tu_etage_l', 'N', 20.9, 9, 1.35, 0.95);
   b.bild('tu_exit', 'S', 17, 30, 2.95, 1.1);
   b.schein(17, 3, 29.4, 2.6, [0.1, 0.7, 0.4]);
   b.bild('tu_party', 'N', 24, 9, 2.7, 3.1);
-  b.schein(24, 2.9, 9.8, 4, [0.15, 0.6, 0.8]);
+  b.schein(24, 2, 11, 4, [0.1, 0.36, 0.5]);
   b.bild('tu_hoho', 'N', 24, 9, 1.05, 2.4);
   for (const [x0, x1] of [[4, 11], [22, 30]]) for (const z of [13, 20, 26]) b.strings.push({ ax: x0, ay: 4.2, az: z, bx: x1, by: 4, bz: z, bulbs: 15, sag: 0.9, cols: [[1, 0.72, 0.28], [0.3, 0.8, 1], [1, 0.35, 0.8], [0.5, 1, 0.5]] });
   b.strings.push({ ax: 11, ay: 4.4, az: 21.5, bx: 23, by: 4.4, bz: 21.5, bulbs: 22, sag: 1, cols: [[1, 0.8, 0.4], [1, 0.95, 0.8]] });

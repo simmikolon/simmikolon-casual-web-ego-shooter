@@ -143,6 +143,11 @@ export class Stations {
     return this.roomOf[Math.floor(z) * this.g.arena.w + Math.floor(x)] ?? -1;
   }
 
+  /** Gehört dieser Ort zu der Station, an der man ist? */
+  hier(x: number, z: number): boolean {
+    return this.room(x, z) === this.at;
+  }
+
   private set(gt: Gate, shut: boolean): void {
     this.g.arena.setGate(gt, shut);
     gt.next = shut;

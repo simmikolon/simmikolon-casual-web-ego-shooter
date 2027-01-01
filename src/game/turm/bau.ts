@@ -61,6 +61,8 @@ const MAUER = 0,
 const TUER_H = 2.25,
   TOR_H = 2.5;
 const WAND_H = 8;
+/** So viel heller als notiert brennt alles, was fest eingebaut ist: Büros sind hell */
+const HELL = 1.75;
 
 export interface Kabine {
   tor: [number, number];
@@ -222,7 +224,7 @@ export class Bau {
     this.tor(tor[0], tor[1], tor[0] + (quer ? 0 : 1), tor[1] + (quer ? 1 : 0));
     const cx = (x + x1 + 1) / 2,
       cz = (z + z1 + 1) / 2;
-    this.fixed.push({ x: cx, y: 2.1, z: cz, radius: 4.2, col: [0.95, 0.78, 0.5] });
+    this.fixed.push({ x: cx, y: 2.1, z: cz, radius: 4.2, col: [0.5, 0.42, 0.28] });
     this.je(x, z, x1, z1, (a, b) => (a + b) % 2 === 0 && this.decken.set(this.i(a, b), T.BU_SPOT));
     this.mirrors.push({ y: 0, x0: x, z0: z, x1: x1 + 1, z1: z1 + 1, k: 0.7 });
     // (der Spieler steht hinten in der Kabine und sieht zur Tür)
@@ -311,7 +313,7 @@ export class Bau {
     const phase = ((x * 13 + z * 29) % 17) / 17;
     this.decken.set(i, T.BU_LICHT_AUS);
     this.tafeln.push({ x, y: s.h - 0.012, z, col: l.col, mode, phase });
-    this.lights.push({ x: X, y: s.h - 0.5, z: Z, radius: l.r, col: [col[0] * 1.1, col[1] * 1.1, col[2] * 1.1], sprite: '', sx: X, sy: 0, sz: Z, phase, mode });
+    this.lights.push({ x: X, y: s.h - 0.5, z: Z, radius: l.r, col: [col[0] * 1.5, col[1] * 1.5, col[2] * 1.5], sprite: '', sx: X, sy: 0, sz: Z, phase, mode });
   }
   /** Leuchten in regelmäßigem Abstand; `defekt` und `aus`: so viele davon flackern bzw. sind tot (0..1) */
   raster(l: Leuchtart, x0: number, z0: number, x1: number, z1: number, o: { dx?: number; dz?: number; defekt?: number; aus?: number; seed?: number; k?: number } = {}): void {
@@ -380,6 +382,7 @@ export class Bau {
   def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
+    const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
     const cells: Record<string, CellType> = {};
     const zeichen = new Map<string, string>();
     const map: string[] = [];
@@ -403,7 +406,8 @@ export class Bau {
       map,
       cells,
       start: stations[0].start,
-      altar: stations[0].altar,
+      // (um diesen Koffer kreist der Blick im Titel)
+      altar: (stations.find((s) => s.waves) ?? stations[0]).altar,
       fein: true,
       stacked: true,
       lightBudget: 36,
@@ -413,7 +417,7 @@ export class Bau {
       rimTex: T.BU_BRUESTUNG,
       spawnPath: 30,
       lights: () => this.lights,
-      fixed: () => this.fixed,
+      fixed: () => hell,
       props: () => this.props,
       strings: () => this.strings,
       mirrors: this.mirrors,

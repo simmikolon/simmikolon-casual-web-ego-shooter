@@ -34,12 +34,12 @@ export function chefetage(): ArenaDef {
   b.raum(ATRIUM, 4, 25, 30, 43);
   for (const x of [9, 24]) for (const n of [28, 34, 40]) b.block(SAEULE, x, n, x + 1, n);
   const altar1 = koffer(b, 17, 34);
-  for (const [x, n] of [[14, 29], [19, 29], [14, 39], [19, 39]]) if (b.stell(KUEBEL, x, n)) b.deko('tu_palme', x + 0.5, n + 0.5, 1.7, { y: 0.45 });
+  for (const [x, n] of [[13, 29], [20, 29], [20, 39]]) if (b.stell(KUEBEL, x, n)) b.deko('tu_palme', x + 0.5, n + 0.5, 1.7, { y: 0.45 });
   b.fenster(3, 26, 3, 42);
   for (const n of [28, 34, 40]) b.schein(4.8, 1.9, n, 5.4, [0.24, 0.26, 0.72]);
   b.haengt('tu_leuchter', 17, 34, 4);
-  b.schein(17, 4.2, 34, 12, [0.98, 0.7, 0.36]);
-  for (const n of [28, 40]) for (const x of [12, 22]) b.haengt('tu_leuchter', x, n, 1.9), b.schein(x, 4.4, n, 7, [0.8, 0.5, 0.24]);
+  b.schein(17, 4.2, 34, 12, [0.7, 0.48, 0.24]);
+  for (const n of [28, 40]) for (const x of [12, 22]) b.haengt('tu_leuchter', x, n, 1.9), b.schein(x, 4.4, n, 7, [0.5, 0.31, 0.15]);
   b.raster(SPOT, 5, 26, 30, 43, { dx: 6, dz: 6, seed: 1, k: 0.7 });
   for (const x of [5, 29]) b.leuchte(PINK, x, 31, undefined, 1.2), b.leuchte(PINK, x, 37, undefined, 1.2);
   b.stell(SOFA, 27, 35, 27, 38);
@@ -50,7 +50,7 @@ export function chefetage(): ArenaDef {
   b.flach('tu_scherben', 6, 36, 1.8);
   lehnt(b, 'N', 12, 25, 'tu_toter_wache');
   b.bild('tu_firma', 'N', 17, 25, 2.9, 4.4);
-  b.schein(17, 3.1, 26, 5, [1, 0.68, 0.3]);
+  b.schein(17, 2, 27.4, 5, [0.5, 0.34, 0.15]);
 
   // ---- Die Bar: rosa Licht über dem Tresen, dahinter das Aquarium
   const auf2 = b.tor(31, 34, 31, 35);
@@ -65,7 +65,7 @@ export function chefetage(): ArenaDef {
     b.stell(TISCH, x, n, x + 1, n);
     b.stell(SOFA, x, n + (n < 35 ? -1 : 1), x + 1, n + (n < 35 ? -1 : 1));
   }
-  b.raster(PINK, 33, 28, 43, 43, { dx: 5, dz: 5, seed: 7, defekt: 0.15, k: 0.9 });
+  b.raster(PINK, 33, 28, 43, 43, { dx: 4, dz: 4, seed: 7, defekt: 0.15, k: 1.25 });
   b.leuchte(GOLDLICHT, 36, 34);
   b.leuchte(GOLDLICHT, 41, 34);
   lehnt(b, 'S', 37, 43, 'tu_toter_hut');
@@ -80,7 +80,7 @@ export function chefetage(): ArenaDef {
   for (const x of [35, 44]) for (const n of [11, 21]) b.block(HOLZSAEULE, x, n);
   const altar3 = koffer(b, 40, 16);
   for (const x of [34.5, 38, 41.5, 45]) b.bild('tu_gemaelde', 'N', x, 8, 1, 1.3), b.schein(x, 2.2, 9, 3.4, [0.9, 0.58, 0.26]);
-  b.raster(SPOT, 32, 8, 48, 25, { dx: 5, dz: 5, seed: 9 });
+  b.raster(SPOT, 32, 8, 48, 25, { dx: 4, dz: 4, seed: 9, k: 1.3 });
   b.leuchte(GOLDLICHT, 37, 15);
   b.leuchte(GOLDLICHT, 42, 15);
   for (const [x, n] of [[33, 13], [46, 13], [33, 20], [46, 20]]) if (b.stell(KUEBEL, x, n)) b.deko('tu_ficus', x + 0.5, n + 0.5, 1.2, { y: 0.45 });
@@ -103,9 +103,9 @@ export function chefetage(): ArenaDef {
   const altar4 = koffer(b, 17, 14);
   for (const [x, n] of [[8, 9], [8, 19], [26, 9], [26, 19]]) b.block(HOLZSAEULE, x, n);
   b.haengt('tu_leuchter', 17, 14, 3.4);
-  b.schein(17, 3.8, 14, 11, [0.95, 0.62, 0.3]);
+  b.schein(17, 3.8, 14, 14, [1.2, 0.78, 0.38]);
   for (const x of [11, 22]) for (const n of [7, 21]) b.leuchte(PINK, x, n, undefined, 1.1);
-  b.raster(SPOT, 6, 6, 30, 23, { dx: 6, dz: 5, seed: 3, k: 0.8 });
+  b.raster(SPOT, 6, 6, 30, 23, { dx: 5, dz: 4, seed: 3, k: 1.1 });
   b.bild('tu_gemaelde', 'O', 30, 10, 1.2, 1.5);
   b.bild('tu_raus', 'O', 30, 20, 1.1, 2.2);
   monitor(b, 14, 10, 'c', false);

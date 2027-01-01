@@ -49,7 +49,7 @@ export function dach(): ArenaDef {
   b.deko('tu_schuessel', 33, 34.5, 1.6);
   b.deko('tu_schuessel', 20, 11.4, 1.5);
   b.bild('tu_hoeher', 'S', 26.9, 34, 1, 2);
-  for (const x of [23, 27]) b.schein(x, 2.4, 33.6, 6, [0.95, 0.62, 0.28]);
+  for (const x of [23, 27]) b.schein(x, 2.4, 33.6, 5, [0.5, 0.32, 0.14]);
   for (const [x, z] of [[11, 11], [37, 11], [11, 36], [37, 36]]) b.schein(x, 1.6, z, 6.5, [0.2, 0.4, 0.95]);
   b.deko('tu_toter_liegt', 30, 27, 1.7);
   b.flach('tu_spur', 29, 26, 2.6, 0.7);

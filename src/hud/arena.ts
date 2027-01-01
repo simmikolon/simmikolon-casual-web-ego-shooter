@@ -147,7 +147,7 @@ export function status(f: Frame, y: number): boolean {
     if (!soon || Math.floor(ui.clock * 4) & 1) hud.text('THE HORDE COMES IN ' + Math.max(1, Math.ceil(D.restT)), cx, y, 1, soon ? YELLOW : LAV, 0.5, soon ? 0.5 : 0.2);
   } else if (R.won) {
     // bezwungen: hinaus geht es am Altar
-    const lines = R.portal.ready ? ['THE GATE IS OPEN', 'STEP THROUGH WHEN READY'] : ['A GATE OPENS AT THE ALTAR'];
+    const lines = R.portal.ready ? ['THE GATE IS OPEN', 'STEP THROUGH WHEN READY'] : [g.turm ? 'A GATE OPENS ON THE HELIPAD' : 'A GATE OPENS AT THE ALTAR'];
     if (ui.earned) lines.push('UNLOCKED: ' + ui.earned);
     inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
   } else if (g.stations?.done) {

@@ -1275,7 +1275,8 @@ export class Arena {
             const nb = this.cell(nx, nz);
             const ni = nz * w + nx;
             const low = base[ni] + nb.height;
-            if (!nb.solid || nb.height > 2 || low >= top - 1e-4) continue;
+            // (im Turm reichen auch hohe Schränke nicht bis unter die Decke)
+            if (!nb.solid || (nb.height > 2 && !this.def.turm) || low >= top - 1e-4) continue;
             // Licht und Deckenhöhe wie in der offenen Zelle neben dem niedrigen Block
             let sky = 1,
               lim = 1e9;

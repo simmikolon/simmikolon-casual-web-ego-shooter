@@ -205,6 +205,8 @@ export class Bot {
     if (this.skill.cores && bd > 2.6) {
       for (const p of g.pickups) {
         if (p.kind !== 'core' && p.kind !== 'boon' && p.kind !== 'waffe') continue;
+        // (im Turm liegen Waffen auch hinter Toren, die noch zu sind)
+        if (g.turm && !g.stations!.hier(p.x, p.z)) continue;
         const goal = p.orbit ? g.altar : p;
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),

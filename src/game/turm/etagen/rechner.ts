@@ -96,7 +96,7 @@ export function rechner(): ArenaDef {
     id: 'turm-rechner',
     name: 'DATA CENTRE',
     where: 'ON FLOOR 21',
-    theme: innen([0.014, 0.03, 0.075], [0.105, 0.145, 0.22], 0.022, { a: [0.1, 0.3, 0.5], b: [0.22, 0.56, 0.72], k: 0.8 }),
+    theme: innen([0.014, 0.03, 0.075], [0.105, 0.145, 0.22], 0.022, { a: [0.1, 0.3, 0.5], b: [0.16, 0.42, 0.56], k: 0.5 }),
     musicKey: 1,
     stations: [
       { name: 'ELEVATOR', waves: 0, start: unten.start, altar: unten.altar, forth: unten.tor, himmel: null },

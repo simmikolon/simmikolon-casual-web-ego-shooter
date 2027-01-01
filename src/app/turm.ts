@@ -61,7 +61,7 @@ export class Turmfahrt {
     if (this.gepaeck) turm!.packtAus(this.gepaeck);
     else turm!.ruestet();
     this.nachSel = 0;
-    notes.stage(def.turm!.etage ? def.turm!.label : def.name, 4, { over: def.turm!.etage ? def.name : 'CHRISTMAS EVE', sub: def.tip ?? '', subCol: [0.6, 0.85, 1] });
+    notes.stage(def.turm!.etage ? def.turm!.label : def.name, 4, { over: !def.turm!.etage ? 'CHRISTMAS EVE' : def.turm!.dach ? 'CORVIN TOWER' : def.name, sub: def.tip ?? '', subCol: [0.6, 0.85, 1] });
   }
 
   /** Zum Testen: ?turm=3 beginnt gleich auf der dritten Etage */

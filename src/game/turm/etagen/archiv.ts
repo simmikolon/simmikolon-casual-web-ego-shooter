@@ -83,7 +83,8 @@ export function archiv(): ArenaDef {
   monitor(b, 7.5, 9, 'b', false);
   const altar3 = koffer(b, 14, 13);
   b.haengt('tu_leuchter', 14, 13, 3);
-  b.schein(14, 3.6, 13, 9, [0.85, 0.66, 0.34]);
+  b.schein(14, 3.6, 13, 12, [1, 0.78, 0.42]);
+  for (const [x, n] of [[9, 12], [19, 14]]) b.leuchte(GELBLICHT, x, n, 'defekt');
   for (const x of [5, 22]) b.leuchte(KALT, x, 13, 'defekt', 0.7);
   b.haengt('tu_erhaengt', 10.5, 7.4, 0.85);
   b.haengt('tu_erhaengt', 17.6, 18.2, 0.85);

@@ -41,17 +41,17 @@ const gelb = (x: number, z: number): number => (am(x, z) < 0.28 ? T.BU_GELB2 : T
 const gelbdecke = (x: number, z: number): number => (am(x, z) < 0.05 ? T.BU_DECKE_LOCH : T.BU_DECKE_GELB);
 export const GELB: Stil = { h: 2.5, boden: gelb, decke: gelbdecke, wand: wand(T.BU_TAPETE0, T.BU_TAPETE1, [[T.BU_TAPETE2, 0.14]]) };
 export const GELB_DUNKEL: Stil = { ...GELB, dark: true };
-export const GELB_DUNST: Stil = { ...GELB, mist: 0.55 };
+export const GELB_DUNST: Stil = { ...GELB, mist: 0.4 };
 export const ARCHIV: Stil = { h: 3.5, boden: (x, z) => (am(x, z) < 0.3 ? T.BU_BETON_NASS : T.BU_BETON), decke: T.BU_ROHRE, wand: wand(T.BU_BETONW, T.BU_BETONW) };
 export const ARCHIV_DUNKEL: Stil = { ...ARCHIV, dark: true };
 
 // ---------------------------------------------------------------- Rechenzentrum
 const doppel = (x: number, z: number): number => ((x + z * 2) % 5 === 0 ? T.BU_DOPPEL2 : T.BU_DOPPEL);
 export const SERVER: Stil = { h: 3.5, boden: doppel, decke: T.BU_ROHRE, wand: wand(T.BU_METALL0, T.BU_METALL0, [[T.BU_METALL1, 0.25]], [1, T.BU_METALL2]) };
-export const SERVER_DUNST: Stil = { ...SERVER, mist: 0.6, mistTint: 1 };
+export const SERVER_DUNST: Stil = { ...SERVER, mist: 0.34, mistTint: 1 };
 export const TECHNIK: Stil = { h: 2.75, boden: (x, z) => (am(x, z) < 0.35 ? T.BU_BETON_NASS : T.BU_BETON), decke: T.BU_ROHRE, wand: wand(T.BU_METALL0, T.BU_METALL0, [[T.BU_METALL1, 0.3]]) };
 export const TECHNIK_DUNKEL: Stil = { ...TECHNIK, dark: true };
-export const TECHNIK_DUNST: Stil = { ...TECHNIK, mist: 0.7, mistTint: 1 };
+export const TECHNIK_DUNST: Stil = { ...TECHNIK, mist: 0.42, mistTint: 1 };
 export const KONTROLLE: Stil = { h: 3.5, boden: T.BU_GRANIT, decke: T.BU_DECKE_D, wand: wand(T.BU_METALL0, T.BU_METALL0, [], [1, T.BU_METALL2]) };
 
 // ---------------------------------------------------------------- Chefetage
@@ -95,7 +95,7 @@ const HIMMEL: Theme['sky'] = { top: [0.012, 0.014, 0.04], horizon: [0.16, 0.07, 
 export const innen = (fog: [number, number, number], ambient: [number, number, number], fogDensity = 0.022, mist?: Theme['mist']): Theme => ({
   fog,
   fogDensity,
-  ambient,
+  ambient: [ambient[0] * 1.25, ambient[1] * 1.25, ambient[2] * 1.25],
   moonDir: [0.3, 0.8, 0.5],
   moonCol: [0, 0, 0],
   glow: [0, 0, 0],

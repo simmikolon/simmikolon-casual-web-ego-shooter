@@ -17,7 +17,7 @@ Beim ersten Besuch steht man vor einem verriegelten Tor: Das Spiel ist erst **ab
 Dann wird das Logo geschmiedet: Zwei Augen glimmen im Dunkeln auf, danach schlägt Letter um Letter glühend ein. Jede
 Taste und jeder Klick überspringt das. (Töne darf ein Browser erst nach einem Klick oder Tastendruck spielen. Wer gerade am Tor
 geantwortet hat, hört den Vorspann also, bei späteren Besuchen bleibt er stumm.) Danach steht die **Startseite** da, mit nur vier
-Einträgen: `START GAME`, `DEATHMATCH`, `THE HORDE` und `SETTINGS` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
+Einträgen: `START GAME`, `THE TOWER`, `DEATHMATCH`, `THE HORDE` und `SETTINGS` (`↑` `↓`, `W` `S`, Steuerkreuz oder Mauszeiger wählen, `Enter`, Leertaste, `A` am
 Gamepad oder ein Klick führen aus).
 
 `START GAME` führt zu den **Arenen**: `←` `→` (oder `A` `D`, ein Klick auf die Pfeile oder einen Grabstein) wählt die Arena,
@@ -25,6 +25,8 @@ Gamepad oder ein Klick führen aus).
 welche Bestzeit man dort hat. Ein Grabstein in Ketten heißt: noch gesperrt (dann steht unter dem Namen, was fehlt); auf dem einer
 bezwungenen Arena liegt ein Schädel. `Enter`, Leertaste, `A` oder `FIGHT` beginnt die Partie, `Esc`, `Q`, `B` oder `BACK` führt
 zurück zur Startseite.
+
+`THE TOWER` führt in den Corvin Tower, Etage um Etage nach oben (mehr unter [Der Turm](#der-turm)).
 
 `DEATHMATCH` führt zur Aufstellung für einen Kampf gegen Bots (mehr unter [Deathmatch](#deathmatch)).
 
@@ -131,6 +133,24 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 - **Das Radar** zeigt nur, wen man gerade sieht oder wer eben geschossen hat.
 - **Zählung:** Ein Kill ist ein Punkt. Wer jemanden in die Glut oder in den Abgrund treibt, bekommt ihn gutgeschrieben; wer von selbst hineinfällt, verliert einen. Wellen, Fürsten,
   Segen, Rausch und die Stürme der Arenen gibt es hier nicht, und Bestwerte bleiben, wie sie sind.
+
+### Der Turm
+
+Ein Versuch: Heiligabend im Corvin Tower, ganz unten in der Lobby, und der einzige Weg führt nach oben. Gespielt wird mit den
+[klassischen Waffen](#die-klassischen-waffen), anfangs nur mit Pistole und Machete; alles andere liegt auf den Etagen. Wer fällt, beginnt die Etage noch einmal mit dem, womit er sie betreten hat.
+
+| Etage | Kampfplätze | Wellen | |
+| --- | --- | --- | --- |
+| `LOBBY` | Halle | 1 | Marmor, Säulen, Christbaum |
+| `FLOOR 04` | Großraumbüro, Kantine | 2 | Neonlicht, Kojen |
+| `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht; am Ende `THE ARCHIVIST` |
+| `FLOOR 21` | Kaltgang, Kühlung, Leitstand | 4 | Dunst; in der zweiten Welle fällt der Strom aus |
+| `FLOOR 30` | Atrium, Bar, Sammlung, Sitzungssaal | 5 | am Ende `THE CHAIRMAN` |
+| `THE ROOF` | Landeplatz | 3 | am Ende `THE LANDLORD` |
+
+- **Flure:** Zwischen den Kampfplätzen liegen verwinkelte Zimmer. Dort kommt keine Welle, aber es wartet etwas darin – und dort liegen Waffen, Munition und Herzen.
+- **Kampfplätze:** Hinter dem Spieler fällt das Rolltor; sind die Wellen überstanden, öffnet sich das nächste, zuletzt der Aufzug. Er bringt die Hälfte des fehlenden Lebens zurück, und oben gibt es einen Segen.
+- **Bauen:** Eine Etage steht in `src/game/turm/etagen/`, gebaut aus Räumen mit `src/game/turm/bau.ts`; wie sie aussehen, sagt `stile.ts`, den Ablauf führt `turm.ts`.
 
 ### Der Raum der Brut
 
@@ -2448,6 +2468,8 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
+- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 6) mit passender Bewaffnung; `&station=4` an deren vierter Station,
+  mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer

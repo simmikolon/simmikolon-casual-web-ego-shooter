@@ -325,7 +325,7 @@ export class Rules {
     g.owed = g.choiceT = 0;
     g.choice = null;
     g.pickups = g.pickups.filter((p) => !p.orbit);
-    g.notes.stage('CONQUERED!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: 'ALL ' + (g.stations ? g.stations.list.length + ' STATIONS' : this.waves + ' WAVES') + ' SURVIVED', subCol: GOLD });
+    g.notes.stage('CONQUERED!', 3, { look: 'glow', col: GOLD, over: g.arena.def.name, sub: g.turm ? 'THE TOWER IS YOURS' : 'ALL ' + (g.stations ? g.stations.list.length + ' STATIONS' : this.waves + ' WAVES') + ' SURVIVED', subCol: GOLD });
     this.portal.start();
   }
 

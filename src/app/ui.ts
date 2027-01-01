@@ -12,7 +12,7 @@ import type { App } from './app';
 export function uiState(app: App, helmOn: boolean): Ui {
   const { audio, input, progress, r, settings } = app;
   // Ziel der laufenden Partie: die nächste Arena, solange sie noch gesperrt ist
-  const next = app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
+  const next = !app.game.turm && app.shown + 1 < ARENAS.length && !progress.open[app.shown + 1] ? ARENAS[app.shown + 1] : null;
   // (im Titel zählt, was eingestellt ist, sonst, womit die Partie gespielt wird)
   const { best, bestTime } = progress.tafel(app.inTitle ? settings.klassisch : app.game.rules.arsenal !== null);
   return {
