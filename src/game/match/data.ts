@@ -60,12 +60,16 @@ export interface Koennen {
   zoegert: number;
   /** so gut (0..1) lenken sich die Bolzen seines Plasmagewehrs selbst ins Ziel */
   lenkt: number;
+  /** so viel von ihrem Schaden richten seine Waffen an – gegen jeden, nicht nur gegen den Spieler */
+  wucht: number;
+  /** so viele von ihnen schießen zugleich auf denselben. Ist einer schon bedrängt, suchen sich die übrigen einen anderen oder halten sich zurück, bis er sie selbst trifft */
+  zusammen: number;
 }
 export const STUFEN: readonly Koennen[] = [
-  { id: 'futter', name: 'KANONENFUTTER', desc: 'SIE ZIELEN SCHLECHT UND FLIEHEN SCHNELL', col: [0.45, 1, 0.5], merkt: 0.85, fehler: 0.3, findet: 1.5, wackelt: 0.15, hinkt: 0.3, dreht: 2.8, haeltVor: 0.2, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 1.45, lenkt: 0.15 },
-  { id: 'soeldner', name: 'SÖLDNER', desc: 'SIE KÄMPFEN, BIS ES WEHTUT', col: [0.55, 0.95, 1], merkt: 0.6, fehler: 0.22, findet: 2.1, wackelt: 0.1, hinkt: 0.25, dreht: 4.4, haeltVor: 0.5, weicht: 0.22, haken: 0.65, sammelt: 0.6, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 1.05, lenkt: 0.35 },
-  { id: 'veteran', name: 'VETERAN', desc: 'SIE WEICHEN AUS UND LAUERN DIR AUF', col: [1, 0.72, 0.3], merkt: 0.29, fehler: 0.14, findet: 3, wackelt: 0.055, hinkt: 0.18, dreht: 6.5, haeltVor: 0.8, weicht: 0.45, haken: 0.88, sammelt: 0.85, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.35, lenkt: 0.5 },
-  { id: 'henker', name: 'HENKER', desc: 'SIE VERFEHLEN SELTEN UND SUCHEN DICH', col: [1, 0.34, 0.72], merkt: 0.17, fehler: 0.08, findet: 4.5, wackelt: 0.03, hinkt: 0.09, dreht: 9.5, haeltVor: 1, weicht: 0.7, haken: 1, sammelt: 1, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0.1, lenkt: 0.75 },
+  { id: 'futter', name: 'KANONENFUTTER', desc: 'SIE ZIELEN SCHLECHT UND FLIEHEN SCHNELL', col: [0.45, 1, 0.5], merkt: 0.85, fehler: 0.3, findet: 1.5, wackelt: 0.175, hinkt: 0.3, dreht: 2.8, haeltVor: 0.2, weicht: 0.06, haken: 0.35, sammelt: 0.35, angst: 1.35, versteckt: 0.3, sucht: 4, zoegert: 1.45, lenkt: 0.15, wucht: 0.65, zusammen: 1 },
+  { id: 'soeldner', name: 'SÖLDNER', desc: 'SIE KÄMPFEN, BIS ES WEHTUT', col: [0.55, 0.95, 1], merkt: 0.75, fehler: 0.26, findet: 1.8, wackelt: 0.135, hinkt: 0.28, dreht: 3.6, haeltVor: 0.35, weicht: 0.15, haken: 0.5, sammelt: 0.45, angst: 1.05, versteckt: 0.65, sucht: 7, zoegert: 1.25, lenkt: 0.22, wucht: 0.7, zusammen: 1 },
+  { id: 'veteran', name: 'VETERAN', desc: 'SIE WEICHEN AUS UND LAUERN DIR AUF', col: [1, 0.72, 0.3], merkt: 0.5, fehler: 0.2, findet: 2.3, wackelt: 0.115, hinkt: 0.26, dreht: 5, haeltVor: 0.5, weicht: 0.32, haken: 0.75, sammelt: 0.75, angst: 0.95, versteckt: 0.9, sucht: 11, zoegert: 0.95, lenkt: 0.28, wucht: 0.75, zusammen: 2 },
+  { id: 'henker', name: 'HENKER', desc: 'SIE TREFFEN HART UND SUCHEN DICH', col: [1, 0.34, 0.72], merkt: 0.35, fehler: 0.13, findet: 3.2, wackelt: 0.08, hinkt: 0.2, dreht: 7.5, haeltVor: 0.75, weicht: 0.55, haken: 0.95, sammelt: 0.95, angst: 0.85, versteckt: 1, sucht: 15, zoegert: 0.6, lenkt: 0.4, wucht: 0.85, zusammen: 2 },
 ];
 export const STUFE_DEFAULT = 1;
 

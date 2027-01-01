@@ -288,6 +288,7 @@ export class Match {
   trifft(von: Kaempfer, wen: Kaempfer, dmg: number, womit: string, x: number, y: number, z: number, dx: number, dz: number, wucht = false): void {
     if (this.vorbei || wen.gefeit || dmg <= 0) return;
     const { g } = this;
+    if (von instanceof Rivale) dmg *= von.k.wucht;
     if (wen.leib) {
       this.merkt(wen, von, womit);
       if (wucht) {
@@ -305,6 +306,13 @@ export class Match {
     g.pvz += dz * 1.4;
     g.hurt(dmg * PUNKT, von.x, von.z, womit);
     this.trafT = 0;
+  }
+
+  /** Wie viele (außer `ohne`) schießen gerade auf ihn? */
+  bedraengt(wen: Kaempfer, ohne: Rivale): number {
+    let n = 0;
+    for (const b of this.bots) if (b !== ohne && b.lebt && b.ziel === wen && b.schussT < 1.2) n++;
+    return n;
   }
 
   private merkt(wen: Kaempfer, von: Kaempfer, womit: string): void {

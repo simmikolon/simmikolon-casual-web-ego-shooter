@@ -110,20 +110,21 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 
 - **Beute:** Jeder beginnt mit Pistole und Machete. Waffen, Munition und Herzen liegen an festen Plätzen und kommen dort wieder, die schweren seltener. Wer fällt, lässt seine
   Waffe liegen und steht nach rund drei Sekunden anderswo wieder auf, kurz geschützt.
-- **Gleiche Regeln für alle:** Ein Söldner hält so viel aus wie man selbst, läuft gleich schnell (auf der Flucht ein wenig schneller) und trägt dieselben Waffen. Auch die Stufe ändert
-  daran nichts, sie ändert nur, wie gut er zielt, ausweicht, Beute holt und sich versteckt.
+- **Gleiche Regeln für alle:** Ein Söldner hält so viel aus wie man selbst, läuft gleich schnell (auf der Flucht ein wenig schneller) und trägt dieselben Waffen.
+- **Die Stufe** ändert, wie gut er zielt, ausweicht, Beute holt und sich versteckt. Dazu zwei Dinge, die gegen jeden gelten, nicht nur gegen den Spieler: wie viel Schaden ihre Treffer machen (65, 70, 75
+  und 85 % von dem, was dieselbe Waffe beim Spieler anrichtet) und wie viele zugleich auf denselben schießen (auf den beiden unteren Stufen einer, auf den oberen zwei). Die übrigen
+  suchen sich einen anderen oder halten sich zurück – bis er sie selbst trifft.
 - **Sie schummeln nicht:** Ein Bot verfolgt nur, wen er sieht – im Blickfeld und ohne Wand dazwischen – oder hört. Verliert er einen aus den Augen, läuft er
   dorthin, wo er ihn zuletzt gesehen hat, sucht dann die Winkel ab, in die man gelaufen sein könnte, und gibt nach einer Weile auf.
 - **Sie zielen wie Menschen:** Wen ein Bot neu entdeckt, den verfehlt er erst und findet dann hin. Ganz ruhig wird seine Hand nie: Sie wandert, unter Dauerfeuer und im Laufen mehr, und ein
-  Treffer reißt sie weg. Sein Auge hinkt nach, er zielt also dorthin, wo man eben noch war – **wer läuft und Haken schlägt, wird seltener getroffen**. Wer schon andere Gegner hat, auf den gehen
-  sie ungern auch noch los. So oft treffen sie einen, der läuft, auf 3 bis 13 Schritt (gemessen):
+  Treffer reißt sie weg. Sein Auge hinkt nach, er zielt also dorthin, wo man eben noch war – **wer läuft und Haken schlägt, wird seltener getroffen**. So oft treffen sie einen, der läuft, auf 3 bis 13 Schritt (gemessen, auf ein paar Punkte genau):
 
   | | Pistole | Uzi | Chaingun | Laser | Plasmagewehr |
   | --- | --- | --- | --- | --- | --- |
-  | Kanonenfutter | 19 % | 16 % | 15 % | 19 % | 20 % |
-  | Söldner | 24 % | 23 % | 20 % | 22 % | 29 % |
-  | Veteran | 50 % | 31 % | 34 % | 34 % | 74 % |
-  | Henker | 54 % | 49 % | 51 % | 50 % | 81 % |
+  | Kanonenfutter | 20 % | 18 % | 18 % | 13 % | 19 % |
+  | Söldner | 15 % | 18 % | 20 % | 18 % | 19 % |
+  | Veteran | 39 % | 23 % | 19 % | 20 % | 28 % |
+  | Henker | 28 % | 29 % | 24 % | 31 % | 45 % |
 - **Sie haben Angst:** Jeder Treffer jagt ihnen welche ein, und je weniger Leben sie noch haben, desto weniger legt sie sich. Wird sie zu groß, rennt er außer Sicht, sucht sich einen
   Winkel, den keiner einsieht, lädt dort nach, holt sich ein Herz und wagt sich erst dann wieder heraus. Schwer verwundet zieht er eine Blutspur hinter sich her: Man kann
   ihm folgen. Die sieben sind verschieden schreckhaft.
