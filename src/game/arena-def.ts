@@ -217,6 +217,8 @@ export interface ArenaDef {
   lintelTex?: number;
   /** Textur von Kanten, Stufen und Ufern – was man von unten an einem höheren Boden sieht */
   rimTex?: number;
+  /** Große Fenster über blankem Boden: Durch sie geht der Himmel unter dem Horizont weiter, im Boden steht er kopf (Renderer.floating) */
+  durchblick?: boolean;
   /** Textur der Ufer, vom Wasser aus gesehen (Standard: rimTex) */
   bankTex?: number;
   /** Textur der Oberseite niedriger Mauern, auf die man von weiter oben hinabsieht */

@@ -146,10 +146,14 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | `LOBBY` | Halle | 1 | Marmor, Säulen, Christbaum |
 | `FLOOR 04` | Großraumbüro, Kantine | 2 | Neonlicht, Kojen, Büros aus Glas |
 | `FLOOR 08` | Becken, Sauna, Ruheraum | 3 | das Bad: Türkis und Rosa, Wasser, Dampf |
+| `FLOOR 11` | Ballsaal, Suite, Speisesaal | 3 | das Hotel: endlose Flure mit Nummern an den Türen, Kronleuchter, ein Ball an Drähten |
 | `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht, keine Fenster; am Ende `THE ARCHIVIST` |
 | `FLOOR 17` | Halle der Tanks, Operationssaal, Quarantäne | 3 | die Labore: weiß und giftgrün, die Flure fast nur aus Glas |
+| `FLOOR 19` | Walhalle, Quallen, Fütterung | 3 | das Aquarium: Hinter den Fenstern liegt die Tiefsee, und etwas schwimmt um den Turm |
 | `FLOOR 21` | Kaltgang, Kühlung, Leitstand | 4 | Dunst; in der zweiten Welle fällt der Strom aus |
+| `FLOOR 23` | Spielsaal, Tresor, das große Rad | 3 | das Casino: Violett und Gold, dreißig Automaten, keine Fenster; am Ende `THE CROUPIER` |
 | `FLOOR 25` | offenes Geschoss, Kran, hinter den Planen | 3 | Rohbau: Baustrahler, Schnee, und wo die Fassade hinsollte, ist nichts |
+| `FLOOR 28` | Kirchenschiff, Beichte, Orgelempore | 3 | die Kapelle: schwarzer Marmor, Kerzen, farbiges Glas, Glocken an dünnen Ketten |
 | `FLOOR 30` | Atrium, Bar, Sammlung, Sitzungssaal | 5 | am Ende `THE CHAIRMAN` |
 | `FLOOR 34` | alter Baum, Treibhaus, Hof des Gründers | 3 | der verwilderte Dachgarten unter Glas, davor ein Irrgarten aus Hecken |
 | `THE ROOF` | Landeplatz | 3 | am Ende `THE LANDLORD` |
@@ -162,12 +166,20 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Was hochgeht:** Auf jedem Kampfplatz stehen Gasflaschen, im Labor auch Giftfässer. Ein Treffer genügt, es zischt kurz, dann reißt die Ladung alles im Umkreis mit: die Brut, den
   Spieler, das nächste Fass. Fässer hinterlassen eine ätzende Lache. Die Tanks im Labor bekommen erst Sprünge, dann platzen sie – in jedem dritten lebt es noch, in manchem liegt ein
   Herz (`src/game/turm/sprengt.ts`).
+- **Was herunterkommt:** Kronleuchter und Glocken halten ein paar Schüsse aus, die an ihnen enden oder unter ihnen hindurchgehen; dann reißt die Kette. Ein Schatten mit
+  glühendem Rand zeigt, wo es einschlägt: Was darunter steht, trifft es schwer, auch den Spieler, und ihr Licht geht mit ihnen aus (`src/game/turm/faellt.ts`).
+- **Spielautomaten:** Im Casino ist ein Schuss der Einsatz. Die Walzen laufen, dann kommt Munition, ein Herz oder ein Siegel heraus – oder drei Totenköpfe (die Brut klettert aus der
+  Schale) oder drei Bomben. Jeder Automat zahlt einmal, was, ist jedes Mal neu gemischt (`src/game/turm/automaten.ts`).
+- **Schaubecken:** Im Aquarium platzen die Becken wie die Tanks im Labor, nur kommt das Wasser mit und wirft um, was davorsteht.
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
 - **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
 - **Aussicht:** Hinter den Fenstern liegt ringsum die Stadt, aus der Höhe der jeweiligen Etage gesehen: unten steht man zwischen den Fassaden, oben darüber, mit Verkehr, Blaulicht
   am Fuß des Turms und Schnee. Ausgerechnet wird sie in `src/art/himmel/hochhaus.ts`, gezeichnet in `src/gfx/himmel/stadt.ts`.
-- **Bauen:** Eine Etage steht in `src/game/turm/etagen/`, gebaut aus Räumen mit `src/game/turm/bau.ts`; wie sie aussehen, sagt `stile.ts`, den Ablauf führt `turm.ts`.
+  Nur im Aquarium ist es die Tiefsee (`src/art/himmel/tiefsee.ts`, `src/gfx/himmel/tiefsee.ts`): Lichtschächte, Schwärme, eine versunkene Stadt und das Tier, das in knapp
+  anderthalb Minuten einmal herumschwimmt.
+- **Bauen:** Eine Etage steht in `src/game/turm/etagen/`, gebaut aus Räumen mit `src/game/turm/bau.ts`; wie sie aussehen, sagt `stile.ts`, den Ablauf führt `turm.ts`. Die Reihe der
+  Etagen steht in `etagen/index.ts`; der Spielstand merkt sich das Stockwerk, darum dürfen neue dazwischenkommen.
 
 ### Der Raum der Brut
 
@@ -2485,7 +2497,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
-- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 10) mit passender Bewaffnung; `&station=4` an deren vierter Station,
+- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 14) mit passender Bewaffnung; `&station=4` an deren vierter Station,
   mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,

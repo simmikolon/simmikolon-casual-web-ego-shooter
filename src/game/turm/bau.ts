@@ -17,7 +17,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Fund, Lauer, Lichtart, Sprengstoff, Tafel, TurmDef } from './plan';
+import type { Fund, Haengt, Lauer, Lichtart, Sprengstoff, Tafel, TurmDef } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -103,6 +103,8 @@ export class Bau {
   /** Scheiben und Fenster, die von Norden nach Süden verlaufen */
   private readonly laengs = new Set<number>();
   private ausblick = false;
+  /** Die Außenhaut, von innen durch die Fenster und gespiegelt im Boden zu sehen (k: Schritt über dem Boden) */
+  fassade = (k: number, x: number, z: number): number => T.BU_FASSADE + ((x + z) & 1) + 2 * (k & 1);
   readonly lights: LightDef[] = [];
   readonly fixed: FixedLight[] = [];
   readonly props: PropDef[] = [];
@@ -113,6 +115,9 @@ export class Bau {
   readonly lauer: Lauer[] = [];
   readonly funde: Fund[] = [];
   readonly sprengt: Sprengstoff[] = [];
+  /** Was herunterkommt, wenn man darauf schießt, und die Automaten (zimmer.ts stellt sie auf) */
+  readonly schwebt: Haengt[] = [];
+  readonly automaten: { x: number; z: number }[] = [];
 
   constructor(
     readonly w: number,
@@ -430,6 +435,10 @@ export class Bau {
   deko(sprite: string, x: number, z: number, w: number, o: Partial<PropDef> = {}): void {
     this.props.push({ sprite, x, y: 0, z, w, ...o });
   }
+  /** Kronleuchter oder Glocke an der Decke: Sie halten nicht ewig (faellt.ts) */
+  schwer(art: Haengt['art'], x: number, z: number, w: number): void {
+    this.schwebt.push({ art, x, z, w, y: this.stilAn(Math.floor(x), Math.floor(z))?.h ?? 4 });
+  }
   /** Hängt an einer Wand: `seite` ist die Wand des Raums, (x,z) der Ort in der offenen Zelle davor */
   bild(sprite: string, seite: Seite, x: number, z: number, y: number, w: number, o: Partial<PropDef> = {}): void {
     const X = seite === 'W' ? Math.floor(x) + 0.03 : seite === 'O' ? Math.floor(x) + 0.97 : x,
@@ -462,7 +471,7 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
@@ -509,7 +518,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, glasdach: this.daecher },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, glasdach: this.daecher },
     };
   }
 
@@ -534,7 +543,7 @@ export class Bau {
     // (reihum bekommt jeder Platz eine)
     for (let k = 0, leer = 0; k < zahl && leer < kampf.length; ) {
       const o = orte[(k + leer) % kampf.length];
-      const i = o.findIndex((p) => weit(p.x, p.z, this.sprengt.filter((s) => s.art !== 'tank'), 5));
+      const i = o.findIndex((p) => weit(p.x, p.z, this.sprengt.filter((s) => s.art === 'gas' || s.art === 'fass'), 5));
       if (i < 0) {
         leer++;
         continue;
@@ -579,7 +588,7 @@ export class Bau {
     const von = (x: number, z: number, dx: number, dz: number, k: number): number => {
       // (über einem Möbel an der Wand gilt der Raum, in dem es steht)
       const davor = (z - dz) * this.w + x - dx;
-      if (this.art[davor] === LEER || k < 0) return T.BU_FASSADE + ((dx !== 0 ? z : x) & 1) + 2 * (k & 1);
+      if (this.art[davor] === LEER || k < 0) return this.fassade(k, dx !== 0 ? 0 : x, dx !== 0 ? z : 0);
       const statt = this.wandStatt.get(z * this.w + x)?.(k, dx, dz);
       return statt ?? (this.stilAn(x - dx, z - dz) ?? this.stile[0]).wand(k, x, z, dx, dz);
     };

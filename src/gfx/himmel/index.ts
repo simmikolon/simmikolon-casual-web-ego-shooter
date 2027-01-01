@@ -6,8 +6,9 @@ import { KRYPTA_FS } from './krypta';
 import { RABENSTEIN_FS } from './rabenstein';
 import { SONNENGRAB_FS } from './sonnengrab';
 import { STADT_FS } from './stadt';
+import { TIEFSEE_FS } from './tiefsee';
 
-const FS: Partial<Record<Himmelsname, string>> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS, rabenstein: RABENSTEIN_FS, sonnengrab: SONNENGRAB_FS };
+const FS: Partial<Record<Himmelsname, string>> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS, rabenstein: RABENSTEIN_FS, sonnengrab: SONNENGRAB_FS, tiefsee: TIEFSEE_FS };
 
 /** Welcher Shader diesen Himmel zeichnet (die Stadt hat für alle Etagen denselben) */
 export const himmelFS = (name: Himmelsname): string => FS[name] ?? STADT_FS;

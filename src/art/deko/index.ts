@@ -1,12 +1,14 @@
 // Die Kulisse aller Karten in voller Feinheit (64 Bildpunkte je Schritt). Gezeichnet wird ein Bild erst, wenn eine Karte geladen wird, in der
 // es steht, und dann bleibt es liegen; in die Textur kommt immer nur die Kulisse der geladenen Karte (Renderer.setScenery).
 import type { Pix } from '../../gfx/pix';
+import type { TurmDef } from '../../game/turm/plan';
 import type { Arena } from '../../game/arena';
 import { beinhausDeko } from './beinhaus';
 import { beinhausFront } from './beinhaus-front';
 import { beuteDeko } from './beute';
 import { bueroDeko } from './buero';
 import { turmNeuDeko } from './turm-neu';
+import { turmDreiDeko } from './turm-drei';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
 import { geschossDeko } from './geschosse';
@@ -34,7 +36,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -44,6 +46,16 @@ const painted = (name: string): Pix => {
 };
 /** alle Bilder, deren Name so beginnt und mit einer Nummer endet – oder genau so heißt */
 const family = (stem: string): string[] => Object.keys(ALL).filter((n) => n.startsWith(stem) && /^\d*r?$/.test(n.slice(stem.length)));
+
+/** Was erst im Spiel dazukommt: herabgefallene Leuchter, laufende Walzen, gesprungene Becken */
+function sonderbar(t: TurmDef | undefined): string[] {
+  if (!t) return [];
+  const out: string[] = [];
+  for (const art of ['luester', 'glocke']) if (t.haengt.some((h) => h.art === art)) out.push('tu_' + art, `tu_${art}_liegt`);
+  if (t.automaten.length) out.push('tu_walze0', 'tu_walze1', 'tu_walze2', 'tu_walze3', 'tu_walze_gold', 'tu_walze_herz', 'tu_walze_schachtel', 'tu_walze_tod', 'tu_walze_bombe', 'tu_automat_aus');
+  if (t.sprengt.some((s) => s.art === 'becken')) out.push('tu_becken_riss', 'tu_becken_leer');
+  return out;
+}
 
 /** Was von der Kulisse in dieser Karte vorkommt: Bilder und ihre halb so großen Fassungen für die Ferne (`name~`) */
 export function scenery(A: Arena): Record<string, Pix> {
@@ -62,6 +74,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   if (d.gazers) for (const n of ['bh_gaffer', 'bh_riese']) stems.add(n);
   if (d.turm) for (const n of ['tu_rolltor', 'tu_aufzugtuer', 'tu_glastuer', 'tu_leuchte', 'tu_scheibe', 'tu_scheibe_o', 'tu_scheibe_rest', 'tu_fenster', 'tu_scherben', 'tu_fass', 'tu_gas', 'tu_tank_riss', 'tu_tank_leer']) stems.add(n);
   else if (A.gates.length > 0) stems.add('gate');
+  for (const n of sonderbar(d.turm)) stems.add(n);
   if (A.doors.length > 0 && !d.turm) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);
   const out: Record<string, Pix> = {};

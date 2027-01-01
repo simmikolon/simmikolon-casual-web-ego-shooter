@@ -47,3 +47,37 @@ export function funkt({ t, out, tone, burst }: Kit, zeichen: number): void {
   }
   knack(s + 0.08);
 }
+
+/** Kristall, an dem eine Kugel vorbeistreicht */
+export function zupft({ t, out, tone }: Kit, vol: number): void {
+  for (let i = 0; i < 5; i++) {
+    const f = 2600 + Math.random() * 3200;
+    tone('sine', f, f * 0.99, t + i * 0.03 + Math.random() * 0.03, 0.22, 0.045 * vol, out);
+  }
+}
+
+/** Die Glocke der Kapelle: tief, unrein, und es dauert, bis sie schweigt */
+export function schlaegt({ t, out, tone, burst }: Kit, vol: number): void {
+  for (const [f, v, d] of [[82, 0.3, 3.4], [164.6, 0.2, 2.6], [197, 0.15, 2], [247, 0.09, 1.6], [331, 0.1, 1.2], [494, 0.05, 0.8]] as const) tone('sine', f, f * 0.997, t, d, v * vol, out);
+  burst('bandpass', 900, 2, t, 0.08, 0.3 * vol, out);
+}
+
+/** Walzen laufen, eine nach der anderen rastet ein */
+export function walzen({ t, out, tone, burst }: Kit, vol: number): void {
+  for (let i = 0; i < 26; i++) burst('bandpass', 1900 + (i % 3) * 300, 6, t + i * 0.045, 0.02, 0.14 * vol, out);
+  for (const [i, d] of [0.55, 0.9, 1.25].entries()) tone('square', 520 + i * 130, 520 + i * 130, t + d, 0.07, 0.05 * vol, out), burst('lowpass', 400, 1, t + d, 0.06, 0.3 * vol, out);
+}
+/** Der Automat zahlt */
+export function muenzen({ t, out, tone }: Kit, vol: number): void {
+  for (let i = 0; i < 22; i++) {
+    const f = 2400 + Math.random() * 2600;
+    tone('triangle', f, f * 0.98, t + i * 0.055 + Math.random() * 0.03, 0.07, 0.06 * vol, out);
+  }
+  for (const [i, f] of [523, 659, 784, 1047].entries()) tone('square', f, f, t + i * 0.09, 0.1, 0.03 * vol, out);
+}
+
+/** Ein paar Tonnen Wasser auf einmal */
+export function rauscht({ t, out, burst }: Kit, vol: number): void {
+  burst('lowpass', 900, 0.6, t, 1.1, 0.7 * vol, out, 180);
+  burst('bandpass', 1600, 0.5, t + 0.05, 0.9, 0.24 * vol, out, 500);
+}

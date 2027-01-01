@@ -1,32 +1,47 @@
 // Die Etagen des Corvin Tower, von unten nach oben. Gebaut wird eine erst, wenn man sie betritt, und dann bleibt sie liegen.
+import type { Himmelsname } from '../../../art/himmel';
 import type { ArenaDef } from '../../arena-def';
+import { aquarium } from './aquarium';
 import { archiv } from './archiv';
 import { bad } from './bad';
 import { buero } from './buero';
+import { casino } from './casino';
 import { chefetage } from './chefetage';
 import { dach } from './dach';
 import { garten } from './garten';
+import { hotel } from './hotel';
 import { kabine } from './kabine';
+import { kapelle } from './kapelle';
 import { labor } from './labor';
 import { lobby } from './lobby';
 import { rechner } from './rechner';
 import { rohbau } from './rohbau';
 
-/** `fuerst`: am Ende der Etage wartet einer; `hoch`: so viele Meter liegt sie über der Straße (art/himmel/index.ts) */
-const BAUEN: { name: string; bau: () => ArenaDef; fuerst?: boolean; hoch: number }[] = [
-  { name: 'THE LOBBY', bau: lobby, hoch: 2.1 },
-  { name: '04 - OPEN PLAN', bau: buero, hoch: 15 },
-  { name: '08 - THE SPA', bau: bad, hoch: 28 },
-  { name: '13 - THE ARCHIVE', bau: archiv, hoch: 43, fuerst: true },
-  { name: '17 - THE LABS', bau: labor, hoch: 56 },
-  { name: '21 - DATA CENTRE', bau: rechner, hoch: 70 },
-  { name: '25 - UNFINISHED', bau: rohbau, hoch: 84 },
-  { name: '30 - EXECUTIVES', bau: chefetage, hoch: 102, fuerst: true },
-  { name: '34 - SKY GARDEN', bau: garten, hoch: 118 },
-  { name: 'THE ROOF', bau: dach, hoch: 136, fuerst: true },
+/**
+ * `nr`: das Stockwerk – daran erkennt der Spielstand die Etage, auch wenn neue dazwischenkommen; `fuerst`: am Ende wartet einer; `hoch`: so viele
+ * Meter liegt sie über der Straße; `blick`: die Stadt auf der Fahrt dorthin, und aus welcher Höhe sie gemalt ist (art/himmel/index.ts)
+ */
+const BAUEN: { nr: number; name: string; bau: () => ArenaDef; fuerst?: boolean; hoch: number; blick: [Himmelsname, number] }[] = [
+  { nr: 0, name: 'THE LOBBY', bau: lobby, hoch: 2.1, blick: ['stadt_lobby', 2.1] },
+  { nr: 4, name: '04 - OPEN PLAN', bau: buero, hoch: 15, blick: ['stadt_04', 15] },
+  { nr: 8, name: '08 - THE SPA', bau: bad, hoch: 28, blick: ['stadt_08', 28] },
+  { nr: 11, name: '11 - THE HOTEL', bau: hotel, hoch: 37, blick: ['stadt_11', 37] },
+  { nr: 13, name: '13 - THE ARCHIVE', bau: archiv, hoch: 43, blick: ['stadt_17', 56], fuerst: true },
+  { nr: 17, name: '17 - THE LABS', bau: labor, hoch: 56, blick: ['stadt_17', 56] },
+  { nr: 19, name: '19 - THE AQUARIUM', bau: aquarium, hoch: 63, blick: ['stadt_21', 70] },
+  { nr: 21, name: '21 - DATA CENTRE', bau: rechner, hoch: 70, blick: ['stadt_21', 70] },
+  { nr: 23, name: '23 - THE CASINO', bau: casino, hoch: 77, blick: ['stadt_25', 84], fuerst: true },
+  { nr: 25, name: '25 - UNFINISHED', bau: rohbau, hoch: 84, blick: ['stadt_25', 84] },
+  { nr: 28, name: '28 - THE CHAPEL', bau: kapelle, hoch: 95, blick: ['stadt_30', 102] },
+  { nr: 30, name: '30 - EXECUTIVES', bau: chefetage, hoch: 102, blick: ['stadt_30', 102], fuerst: true },
+  { nr: 34, name: '34 - SKY GARDEN', bau: garten, hoch: 118, blick: ['stadt_34', 118] },
+  { nr: 40, name: 'THE ROOF', bau: dach, hoch: 136, blick: ['stadt_dach', 136], fuerst: true },
 ];
 export const ETAGEN = BAUEN.length;
 export const etagenName = (i: number): string => BAUEN[i].name;
+/** Das Stockwerk zur Etage – und zurück (-1: gibt es nicht) */
+export const stockwerk = (i: number): number => BAUEN[i].nr;
+export const etageZu = (nr: number): number => BAUEN.findIndex((e) => e.nr === nr);
 
 const fertig: ArenaDef[] = [];
 export function etage(i: number): ArenaDef {
@@ -35,12 +50,12 @@ export function etage(i: number): ArenaDef {
   return (fertig[i] = { ...def, turm: { ...def.turm!, etage: i, gefallen: BAUEN.slice(0, i).filter((e) => e.fuerst).length } });
 }
 
-/** Die Fahrt hinauf zu dieser Etage (ab 1). Nur die dreizehnte hat kein eigenes Bild der Stadt: dort hat sie keine Fenster */
+/** Die Fahrt hinauf zu dieser Etage (ab 1) */
 const fahrten: ArenaDef[] = [];
 export function fahrt(i: number): ArenaDef {
   if (fahrten[i]) return fahrten[i];
   const { turm } = etage(i);
-  const himmel = (['stadt_lobby', 'stadt_04', 'stadt_08', 'stadt_17', 'stadt_17', 'stadt_21', 'stadt_25', 'stadt_30', 'stadt_34', 'stadt_dach'] as const)[i];
-  const def = kabine(i, BAUEN[i - 1].hoch, BAUEN[i].hoch, i === 3 ? BAUEN[4].hoch : BAUEN[i].hoch, himmel, turm!.label);
+  const { hoch, blick } = BAUEN[i];
+  const def = kabine(i, BAUEN[i - 1].hoch, hoch, blick[1], blick[0], turm!.label);
   return (fahrten[i] = { ...def, turm: { ...def.turm!, etage: i } });
 }

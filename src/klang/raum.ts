@@ -20,6 +20,10 @@ const TON: Record<Raumart, Ton> = {
   garten: { rauscht: [['bandpass', 300, 1.6, 0.1, 0.08, 90], ['highpass', 3000, 0.4, 0.016, 0.06, 700]] },
   dach: { rauscht: [['bandpass', 420, 2.2, 0.3, 0.13, 170], ['bandpass', 1050, 3, 0.07, 0.19, 320], ['lowpass', 170, 0.6, 0.16]] },
   kabine: { rauscht: [['bandpass', 240, 1.2, 0.16, 0.5, 30], ['bandpass', 700, 2.6, 0.05, 0.16, 180]], summt: [['sawtooth', 62, 0.012], ['sine', 124, 0.02]] },
+  hotel: { rauscht: [['lowpass', 150, 0.8, 0.24, 0.05, 30], ['bandpass', 480, 3, 0.03, 0.06, 90]], summt: [['sine', 60, 0.03], ['triangle', 180.4, 0.004]] },
+  tiefsee: { rauscht: [['lowpass', 130, 1.1, 0.4, 0.07, 50], ['bandpass', 260, 4, 0.08, 0.05, 90]], summt: [['sine', 41, 0.07], ['sine', 61.6, 0.02]] },
+  casino: { rauscht: [['bandpass', 700, 0.6, 0.03], ['lowpass', 170, 0.6, 0.14]], summt: [['sine', 130.8, 0.012], ['sine', 196.4, 0.009], ['triangle', 329.2, 0.004]] },
+  kapelle: { rauscht: [['bandpass', 320, 2.6, 0.1, 0.05, 110], ['lowpass', 140, 0.7, 0.22]], summt: [['sine', 65.4, 0.05], ['sine', 98.2, 0.028], ['triangle', 131.2, 0.006]] },
 };
 
 export class Raumton {
@@ -124,6 +128,29 @@ const musik = ({ t, out, tone }: Kit): void => {
   for (const [i, n] of [659, 659, 659, 659, 659, 659, 659, 784, 523, 587, 659].entries()) tone('triangle', n * 0.5, n * 0.5 * w(0.965, 1.01), t + i * 0.36 + (i > 2 ? 0.3 : 0) + (i > 5 ? 0.3 : 0), 0.3, 0.014, out, 0.03);
 };
 
+/** Unter Wasser ruft etwas, das größer ist als der Saal */
+const walruf = ({ t, out, tone }: Kit): void => {
+  const f = w(70, 120);
+  tone('sine', f, f * w(1.6, 2.6), t, 1.6, 0.12, out, 0.5);
+  tone('sine', f * 2.1, f * 1.2, t + 1.5, 1.9, 0.07, out, 0.4);
+  tone('triangle', f * 4, f * 5.2, t + 1.9, 1.1, 0.012, out, 0.3);
+};
+/** Ein Klavier, zwei Zimmer weiter: dieselben vier Töne */
+const klavier = ({ t, out, tone }: Kit): void => {
+  for (const [i, n] of [440, 523.3, 493.9, 329.6].entries()) tone('triangle', n, n * 0.995, t + i * w(0.5, 0.62), 0.9, 0.026, out), tone('sine', n * 2, n * 2, t + i * 0.56, 0.4, 0.007, out);
+};
+/** Irgendwo gewinnt einer. Es klingt jedes Mal gleich */
+const gewinn = ({ t, out, tone }: Kit): void => {
+  for (let i = 0; i < 12; i++) tone('square', [523, 659, 784, 1047][i % 4], [523, 659, 784, 1047][i % 4], t + i * 0.08, 0.06, 0.009, out);
+};
+/** Gesang ohne Worte, von sehr vielen und sehr weit unten */
+const chor = ({ t, out, tone }: Kit): void => {
+  for (const [f, d] of [[110, 0], [164.8, 0.2], [174.6, 1.6], [220, 0.4]] as const) tone('triangle', f, f * 0.985, t + d, 2.6, 0.022, out, 0.7);
+};
+const laeutet = ({ t, out, tone }: Kit): void => {
+  for (const [f, v] of [[82, 0.07], [164.6, 0.05], [247, 0.025]] as const) tone('sine', f, f, t, 2.8, v, out);
+};
+
 const EREIGNIS: Record<Raumart, readonly ((k: Kit) => void)[]> = {
   halle: [musik, schrei, aechzt],
   buero: [telefon, telefon, schrei, piept],
@@ -136,5 +163,9 @@ const EREIGNIS: Record<Raumart, readonly ((k: Kit) => void)[]> = {
   garten: [tropft, boe, schrei],
   dach: [boe, aechzt],
   kabine: [aechzt],
+  hotel: [klavier, telefon, schrei, aechzt],
+  tiefsee: [walruf, walruf, blubbert, aechzt],
+  casino: [gewinn, gewinn, piept, schrei],
+  kapelle: [chor, laeutet, aechzt, chor],
 };
 export const ereignis = (k: Kit, art: Raumart): void => EREIGNIS[art][Math.floor(Math.random() * EREIGNIS[art].length)](k);

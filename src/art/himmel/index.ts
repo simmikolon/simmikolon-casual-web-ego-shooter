@@ -8,12 +8,14 @@ import { stadt } from './hochhaus';
 import { krypta } from './krypta';
 import { rabenstein } from './rabenstein';
 import { sonnengrab } from './sonnengrab';
+import { tiefsee } from './tiefsee';
 
 /** Der Blick aus dem Corvin Tower, je Etage aus ihrer Höhe (Meter) */
 const HOEHEN = {
   stadt_lobby: () => stadt(2.1),
   stadt_04: () => stadt(15),
   stadt_08: () => stadt(28),
+  stadt_11: () => stadt(37),
   stadt_17: () => stadt(56),
   stadt_21: () => stadt(70),
   stadt_25: () => stadt(84),
@@ -21,7 +23,7 @@ const HOEHEN = {
   stadt_34: () => stadt(118),
   stadt_dach: () => stadt(136),
 };
-const MALER = { kloster: () => kloster(), krypta, rabenstein, sonnengrab, ...HOEHEN };
+const MALER = { kloster: () => kloster(), krypta, rabenstein, sonnengrab, tiefsee, ...HOEHEN };
 export type Himmelsname = keyof typeof MALER;
 
 export interface Himmelsbild extends Flaeche {

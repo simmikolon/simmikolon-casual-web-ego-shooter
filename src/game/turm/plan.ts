@@ -37,15 +37,24 @@ export interface Tafel {
   phase: number;
 }
 
-/** Was man besser nicht trifft (sprengt.ts): Giftfass, Gasflasche – oder ein Tank, in dem etwas schwimmt (x, z: Mitte) */
+/** Was man besser nicht trifft (sprengt.ts): Giftfass, Gasflasche – oder ein Tank oder Schaubecken, in dem etwas schwimmt (x, z: Mitte) */
 export interface Sprengstoff {
-  art: 'fass' | 'gas' | 'tank';
+  art: 'fass' | 'gas' | 'tank' | 'becken';
   x: number;
   z: number;
 }
 
+/** Was über einem hängt, bis man es herunterschießt (faellt.ts): `y` ist die Decke, `w` seine Breite */
+export interface Haengt {
+  art: 'luester' | 'glocke';
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
-export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine';
+export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle';
 
 export interface TurmDef {
   /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
@@ -61,6 +70,9 @@ export interface TurmDef {
   funde: Fund[];
   tafeln: Tafel[];
   sprengt: Sprengstoff[];
+  haengt: Haengt[];
+  /** Spielautomaten (automaten.ts) */
+  automaten: { x: number; z: number }[];
   /** So viele Gasflaschen stehen auf den Kampfplätzen (bau.ts sucht ihnen Ecken) */
   gas?: number;
   raum: Raumart;

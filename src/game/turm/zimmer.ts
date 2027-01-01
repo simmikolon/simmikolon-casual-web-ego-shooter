@@ -3,7 +3,7 @@ import type { RGB } from '../../gfx/renderer';
 import type { EType } from '../data/enemies';
 import type { Fund } from './plan';
 import { type Bau, type Leuchtart, type Seite, type Zimmer } from './bau';
-import { am, KARTON, KARTON2, KOFFER, KOJE, KUEBEL, RACK, REGAL, SOFA, TISCH } from './stile';
+import { am, AUTOMAT, KARTON, KARTON2, KOFFER, KOJE, KUEBEL, RACK, REGAL, SCHAUBECKEN, SOFA, TISCH } from './stile';
 
 const SCHIRM: RGB = [0.16, 0.34, 0.75],
   GRUEN: RGB = [0.12, 0.6, 0.38];
@@ -156,3 +156,23 @@ export const liegt = (b: Bau, zimmer: Zimmer[], ...was: [number, Omit<Fund, 'x' 
     b.schein(p.x, 0.9, p.z, 2.4, f.kind === 'waffe' ? [0.1, 0.5, 0.65] : [0.3, 0.26, 0.14]);
   }
 };
+
+/** Ein Spielautomat (automaten.ts): false = hier passt er nicht */
+export function automat(b: Bau, x: number, z: number): boolean {
+  if (!b.stell(AUTOMAT, x, z)) return false;
+  b.automaten.push({ x: x + 0.5, z: z + 0.5 });
+  return true;
+}
+/** Ein Schaubecken, raumhoch: Es leuchtet, und es platzt (sprengt.ts) */
+export function becken(b: Bau, x: number, z: number, k = 1): boolean {
+  if (!b.stell(SCHAUBECKEN, x, z)) return false;
+  b.schein(x + 0.5, 1.5, z + 0.5, 4.6, [0.1 * k, 0.5 * k, 0.72 * k]);
+  b.sprengt.push({ art: 'becken', x: x + 0.5, z: z + 0.5 });
+  return true;
+}
+/** Kerzen: ein Ständer und sein Licht (es flackert nicht, es atmet) */
+export function kerzen(b: Bau, x: number, z: number, lebt = false): void {
+  b.deko('tu_staender', x, z, 1.1);
+  if (lebt) b.glimmt(x, 1.7, z, 6.4, [1.9, 1.04, 0.42], 'atmet', am(x, z));
+  else b.schein(x, 1.7, z, 6.4, [1.15, 0.64, 0.26]);
+}

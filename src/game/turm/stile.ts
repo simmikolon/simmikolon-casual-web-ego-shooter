@@ -92,6 +92,45 @@ export const HECKEN: Stil = { ...GARTEN, boden: (x, z) => (am(x, z, 5) < 0.24 ? 
 export const TEICH: Stil = { ...GARTEN, boden: T.WATER, wasser: true };
 export const TREIBHAUS: Stil = { ...GARTEN, boden: (x, z) => ((x + 100) % 6 < 2 || (z + 100) % 7 < 2 ? pfad(x, z) : wiese(x, z)), mist: 0.22 };
 
+// ---------------------------------------------------------------- Hotel
+const hotelteppich = (x: number, z: number): number => (am(x, z) < 0.03 ? T.TU_HT_TEPPICH_BLUT : T.TU_HT_TEPPICH);
+/** In jeder zweiten Mauerzelle eine Tür mit Nummer; manche steht einen Spalt offen */
+const zimmerwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  const tuer = ((dx !== 0 ? z : x) & 1) === 0 && r < 0.72,
+    spalt = am(x, z, 7) < 0.16;
+  if (k === 0) return tuer ? (spalt ? T.TU_HT_SPALT0 : T.TU_HT_TUER0) : r > 0.95 ? T.TU_HT_WAND_BLUT : T.TU_HT_WAND0;
+  if (k === 1) return tuer ? (spalt ? T.TU_HT_SPALT1 : T.TU_HT_TUER1) : r > 0.9 ? T.TU_HT_WAND_RISS : T.TU_HT_WAND1;
+  return T.TU_HT_FRIES;
+};
+export const HOTEL: Stil = { h: 2.5, boden: hotelteppich, decke: T.TU_HT_DECKE, wand: zimmerwand };
+export const HOTEL_DUNKEL: Stil = { ...HOTEL, dark: true };
+/** Salon und Zimmer: dieselbe Tapete, ohne Türen */
+export const SALON: Stil = { h: 3.5, boden: hotelteppich, decke: T.TU_HT_DECKE, wand: wand(T.TU_HT_WAND0, T.TU_HT_WAND1, [[T.TU_HT_WAND_BLUT, 0.06]], [2, T.TU_HT_FRIES]) };
+export const BALLSAAL: Stil = { h: 6, boden: (x, z) => (am(x, z) < 0.025 ? T.TU_HT_PARKETT_BLUT : T.TU_HT_PARKETT), decke: T.TU_HT_DECKE, wand: (k, x, z, dx) => (((dx !== 0 ? z : x) & 3) === 1 ? (k === 0 ? T.TU_HT_WAND0 : k === 2 ? T.TU_HT_FRIES : T.TU_HT_WAND1) : k === 0 ? T.TU_HT_SPIEGEL0 : k === 1 ? T.TU_HT_SPIEGEL1 : T.TU_HT_SPIEGEL2) };
+
+// ---------------------------------------------------------------- Aquarium
+const nass = (x: number, z: number): number => (am(x, z) < 0.3 ? T.TU_AQ_NASS : T.TU_AQ_BODEN);
+export const TIEFE: Stil = { h: 2.75, boden: nass, decke: T.TU_AQ_DECKE, wand: wand(T.TU_AQ_WAND0, T.TU_AQ_WAND1, [[T.TU_AQ_BLUT, 0.06]], [1, T.TU_AQ_WELLE]) };
+export const TIEFE_DUNKEL: Stil = { ...TIEFE, dark: true };
+export const TIEFE_HALLE: Stil = { ...TIEFE, h: 5, wand: wand(T.TU_AQ_WAND0, T.TU_AQ_WAND1, [[T.TU_AQ_BLUT, 0.04]], [2, T.TU_AQ_WELLE]) };
+export const TIEFE_BECKEN: Stil = { ...TIEFE_HALLE, boden: T.WATER, wasser: true };
+
+// ---------------------------------------------------------------- Casino
+const spielteppich = (x: number, z: number): number => (am(x, z) < 0.02 ? T.TU_CA_TEPPICH_BLUT : T.TU_CA_TEPPICH);
+export const CASINO: Stil = { h: 3.5, boden: spielteppich, decke: T.TU_CA_DECKE, wand: wand(T.TU_CA_WAND0, T.TU_CA_WAND1, [], [2, T.TU_CA_WAND2]) };
+export const CASINO_GANG: Stil = { h: 2.75, boden: spielteppich, decke: T.TU_CA_DECKE, wand: wand(T.TU_CA_WAND0, T.TU_CA_WAND2) };
+export const CASINO_DUNKEL: Stil = { ...CASINO_GANG, dark: true };
+export const TRESOR: Stil = { h: 3.5, boden: T.BU_MARMOR_D, decke: T.BU_DECKE_D, wand: (k, x, z) => (am(x, z, k) < 0.22 ? T.TU_CA_FACH_AUF : T.TU_CA_FACH) };
+export const ROULETTE: Stil = { ...CASINO, h: 5, boden: (x, z) => (am(x, z) < 0.03 ? T.BU_MARMOR_BLUT : T.BU_MARMOR_D) };
+
+// ---------------------------------------------------------------- Kapelle
+const onyx = (x: number, z: number): number => (am(x, z, 2) < 0.05 ? T.TU_KA_GRAB : (x + z * 3) % 11 === 0 ? T.TU_KA_RABE : T.TU_KA_BODEN);
+export const KRYPTA: Stil = { h: 3, boden: onyx, decke: T.TU_KA_DECKE, wand: wand(T.TU_KA_WAND0, T.TU_KA_WAND1, [], [2, T.TU_KA_WAND2]), mist: 0.2 };
+export const KRYPTA_DUNKEL: Stil = { ...KRYPTA, dark: true };
+export const KAPELLE: Stil = { h: 7, boden: onyx, decke: T.TU_KA_DECKE, wand: wand(T.TU_KA_WAND0, T.TU_KA_WAND1, [], [4, T.TU_KA_WAND2]) };
+export const KAPELLE_NEBEN: Stil = { ...KAPELLE, h: 4, wand: wand(T.TU_KA_WAND0, T.TU_KA_WAND1, [], [2, T.TU_KA_WAND2]) };
+
 // ---------------------------------------------------------------- Leuchten
 export const GIFTGRUEN: Leuchtart = { tile: T.BU_LICHT_K, col: [0.26, 0.9, 0.34], r: 5.4 };
 /** (weiße Wände: da genügt ein Drittel) */
@@ -104,6 +143,9 @@ export const GOLDLICHT: Leuchtart = { tile: T.BU_LICHT_O, col: [0.98, 0.64, 0.28
 export const BLAU: Leuchtart = { tile: T.BU_LICHT_B, col: [0.18, 0.4, 1], r: 5.6 };
 export const PINK: Leuchtart = { tile: T.BU_LICHT_P, col: [0.95, 0.24, 0.8], r: 5.6 };
 export const SPOT: Leuchtart = { tile: T.BU_SPOT, col: [0.95, 0.68, 0.36], r: 4.6 };
+
+export const KERZENLICHT: Leuchtart = { tile: T.BU_SPOT, col: [1, 0.56, 0.22], r: 5 };
+export const VIOLETT: Leuchtart = { tile: T.BU_LICHT_P, col: [0.52, 0.2, 1], r: 5.8 };
 
 // ---------------------------------------------------------------- Möbel
 export const TISCH: Moebel = { h: 0.5, seite: T.BU_TISCH, oben: (x, z) => (am(x, z) < 0.12 ? T.BU_TISCH_BLUT : am(x, z) < 0.5 ? T.BU_TISCHP : T.BU_TISCHP2) };
@@ -134,6 +176,24 @@ export const BRETTER: Moebel = { h: 0.45, seite: T.TU_SCHAL, oben: T.TU_SCHAL };
 export const PLANE: Moebel = { h: 2.25, seite: T.TU_PLANE, oben: T.TU_SCHAL, hoch: () => T.TU_PLANE };
 export const BEET: Moebel = { h: 0.6, seite: T.TU_BEET, oben: T.TU_GRAS };
 export const HECKE: Moebel = { h: 1.25, seite: T.TU_HECKE, oben: T.TU_HECKEP, hoch: () => T.TU_HECKE };
+
+export const BETT: Moebel = { h: 0.5, seite: T.TU_HT_BETT, oben: T.TU_HT_BETTP };
+export const KOPFKISSEN: Moebel = { h: 0.56, seite: T.TU_HT_BETT, oben: T.TU_HT_KISSEN };
+export const TAFEL: Moebel = { h: 0.56, seite: T.TU_HT_TUCH, oben: T.TU_HT_TUCHP };
+export const SAALSAEULE: Moebel = { h: 8, seite: T.TU_HT_WAND1, hoch: (k) => (k === 0 ? T.TU_HT_WAND0 : k === 2 ? T.TU_HT_FRIES : T.TU_HT_WAND1) };
+export const SCHAUBECKEN: Moebel = { h: 3, seite: T.TU_AQ_BECKEN0, oben: T.BU_METALL1, hoch: (k) => T.TU_AQ_BECKEN0 + Math.min(2, k) };
+export const RIFF: Moebel = { h: 0.9, seite: T.TU_AQ_RIFF, oben: T.TU_AQ_RIFFP };
+export const RIFF_HOCH: Moebel = { h: 2, seite: T.TU_AQ_RIFF, oben: T.TU_AQ_RIFFP, hoch: () => T.TU_AQ_RIFF };
+export const AUTOMAT: Moebel = { h: 2, seite: T.TU_CA_AUTOMAT0, oben: T.BU_KOJEO, hoch: (k) => T.TU_CA_AUTOMAT0 + k };
+export const KARTENTISCH: Moebel = { h: 0.56, seite: T.TU_CA_TISCH, oben: T.TU_CA_KARTEN };
+export const TABLEAU: Moebel = { h: 0.56, seite: T.TU_CA_TISCH, oben: T.TU_CA_TABLEAU };
+export const BARREN: Moebel = { h: 0.9, seite: T.TU_CA_BARREN, oben: T.TU_CA_BARRENP };
+export const LACKSAEULE: Moebel = { h: 8, seite: T.TU_CA_WAND1, hoch: (k) => (k === 0 ? T.TU_CA_WAND0 : k === 2 ? T.TU_CA_WAND2 : T.TU_CA_WAND1) };
+export const KIRCHENBANK: Moebel = { h: 0.55, seite: T.TU_KA_BANK, oben: T.TU_KA_BANKP };
+export const PFEILER: Moebel = { h: 8, seite: T.TU_KA_PFEILER1, hoch: (k) => (k === 0 ? T.TU_KA_PFEILER0 : T.TU_KA_PFEILER1) };
+export const BEICHTSTUHL: Moebel = { h: 2, seite: T.TU_KA_BEICHT0, oben: T.TU_KA_BANKP, hoch: (k) => T.TU_KA_BEICHT0 + k };
+export const GRABMAL: Moebel = { h: 0.6, seite: T.TU_KA_WAND1, oben: T.TU_KA_GRAB };
+export const ORGEL: Moebel = { h: 8, seite: T.TU_KA_ORGEL1, hoch: (k) => (k === 0 ? T.TU_KA_ORGEL0 : T.TU_KA_ORGEL1) };
 
 // ---------------------------------------------------------------- Farbstimmung
 const HIMMEL: Theme['sky'] = { top: [0.012, 0.014, 0.04], horizon: [0.16, 0.07, 0.2], auroraA: [0.1, 0.2, 0.5], auroraB: [0.5, 0.15, 0.5], moon: [0.95, 0.9, 0.82], moonDark: [0.55, 0.5, 0.52], halo: [0.35, 0.3, 0.5], ridge: [0.01, 0.01, 0.02] };

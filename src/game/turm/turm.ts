@@ -18,6 +18,8 @@ import type { Game } from '../game';
 import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
+import { Automaten } from './automaten';
+import { Faellt } from './faellt';
 import { Fahrt } from './fahrt';
 import { Funk } from './funk';
 import { Glas } from './glas';
@@ -73,6 +75,8 @@ export class Turm {
 
   readonly glas: Glas;
   readonly sprengt: Sprengt;
+  readonly faellt: Faellt;
+  readonly automaten: Automaten;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
   readonly kabine: Fahrt | null;
@@ -84,6 +88,8 @@ export class Turm {
   ) {
     this.glas = new Glas(g);
     this.sprengt = new Sprengt(g, def.sprengt);
+    this.faellt = new Faellt(g, def.haengt);
+    this.automaten = new Automaten(g, def.automaten);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
     this.wartet = def.lauer.map(() => true);
@@ -161,6 +167,8 @@ export class Turm {
     const { g, def } = this;
     this.glas.update(dt);
     this.sprengt.update(dt);
+    this.faellt.update(dt);
+    this.automaten.update(dt);
     this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
@@ -217,11 +225,15 @@ export class Turm {
   schuss(ax: number, az: number, bx: number, bz: number): void {
     this.glas.schuss(ax, az, bx, bz);
     this.sprengt.schuss(ax, az, bx, bz);
+    this.faellt.schuss(ax, az, bx, bz);
+    this.automaten.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
     this.glas.druckwelle(x, z, R);
     this.sprengt.druckwelle(x, z, R);
+    this.faellt.druckwelle(x, z, R);
+    this.automaten.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -270,6 +282,8 @@ export class Turm {
   draw(r: Renderer, cam: Camera, time: number): void {
     this.glas.draw(r, cam);
     this.sprengt.draw(r, cam, time);
+    this.faellt.draw(r, cam, time);
+    this.automaten.draw(r, cam, time);
     this.kabine?.draw(r, cam);
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
