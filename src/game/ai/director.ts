@@ -453,8 +453,9 @@ export class Director {
         const far = bat ? 1.3 : type === 'bloater' ? 0.3 : PACK_SPREAD;
         x += rand(-far, far);
         z += rand(-far, far);
-        // wer locker steht, darf nicht in der Mauer landen, nicht dahinter und nicht in der Glut
-        if (far > 0.3 && (g.arena.collides(x, z, 0.3) || (!bat && (g.arena.inPit(x, z) || !g.arena.los(x, z, p.x, p.z, g.arena.solid))))) {
+        // wer neben der Pforte steht, darf nicht in der Mauer landen (wer auch nur ein Stück hineinragt, kommt nie wieder los), nicht dahinter
+        // und nicht in der Glut
+        if (g.arena.collides(x, z, Math.max(0.3, ENEMIES[type].radius * 0.8)) || (!bat && (g.arena.inPit(x, z) || !g.arena.los(x, z, p.x, p.z, g.arena.solid)))) {
           x = p.x;
           z = p.z;
         }

@@ -71,7 +71,7 @@ export class Squads {
         // im Grüppchen: dicht bei dem, der eben von dieser Seite kam
         x = last.x + rand(-1.1, 1.1);
         z = last.z + rand(-1.1, 1.1);
-        if (A.collides(x, z, 0.3)) {
+        if (A.collides(x, z, Math.max(0.3, def.radius * 0.8))) {
           x = last.x;
           z = last.z;
         }

@@ -18,6 +18,8 @@ import { WIDE } from '../data/waves';
 const RIFT_MIN = 9,
   RIFT_MAX = 22,
   RIFT_NEAR = 6.5,
+  /** so viel Platz (m zu jeder Seite) braucht auch der Breiteste, der zu Fuß antritt: wer in die Mauer ragt, kommt nie wieder los */
+  BREIT = 0.48,
   RIFT_FOLLOW = 4,
   /** zwei Pforten in der ersten Welle, ab diesen Wellen eine dritte und eine vierte */
   RIFT_THREE = 2,
@@ -216,7 +218,7 @@ export class Rifts {
     for (let tries = 0; tries < 10; tries++) {
       const x = r.x + rand(-2.4, 2.4),
         z = r.z + rand(-2.4, 2.4);
-      if (A.collides(x, z, 0.4) || A.inPit(x, z) || Math.hypot(x - g.x, z - g.z) < RIFT_NEAR - 1) continue;
+      if (A.collides(x, z, BREIT) || A.inPit(x, z) || Math.hypot(x - g.x, z - g.z) < RIFT_NEAR - 1) continue;
       const steps = this.stepsAt(x, z, r.loose);
       if (steps < 0 || Math.abs(steps - base) > 4 || !A.los(x, z, r.x, r.z, A.solid)) continue;
       return { x, z };

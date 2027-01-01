@@ -872,7 +872,12 @@ export class Arsenal {
 
   /** Was ein Großer bei sich trägt: von allem eine doppelte Schachtel, von besonderer Munition eine einfache (die des Fürsten fliegt einem zu) */
   trove(x: number, z: number, lord = false): void {
-    this.kaliber.forEach((k, i, all) => this.lege({ cal: k, zahl: KALIBER[k].box * (KALIBER[k].selten ? 1 : 2) }, x + (i - (all.length - 1) / 2) * 0.5, z, lord));
+    const A = this.g.arena;
+    this.kaliber.forEach((k, i, all) => {
+      const X = x + (i - (all.length - 1) / 2) * 0.5;
+      // (was in der Mauer landete, bekäme er nie)
+      this.lege({ cal: k, zahl: KALIBER[k].box * (KALIBER[k].selten ? 1 : 2) }, A.los(x, z, X, z, A.solid) ? X : x, z, lord);
+    });
   }
 
   private lege(was: Pick<Pickup, 'cal' | 'zahl' | 'waffe'>, x: number, z: number, homing = false): void {
