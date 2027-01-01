@@ -1,4 +1,4 @@
-// Station 7: die Aschekammer. Wer kein Grab mehr bekam, den verbrannte man. An der Ostwand stehen die Öfen; aus zweien läuft die Glut in Rinnen durch die
+// Station 7: die Aschekammer. Wer kein Grab mehr bekam, den verbrannte man. An der Ostwand stehen die Öfen; neben ihnen stürzt die Glut herab und läuft in Rinnen durch die
 // Halle, schmale Brücken führen hinüber. In den Wänden stehen die Urnen. Hinaus geht es nach Norden, jenseits der oberen Rinne.
 import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
@@ -17,7 +17,7 @@ const MAP = [
   '##############OO###########',
   '####aaaaaaaaaaaaaaaaaaa####',
   '##Haaaaaaaaaaaaaaaaaaaaaa##',
-  '#aaaaaaaaaaaaaaaaaaaaaaaaa#',
+  '#aaaaaaaaaaaaaaaaaaaaaa%%%L',
   '#aaaaaaaaa%%%%==%%%==%%%%%L',
   '#aaaaaaaa%%%%%==%%%==%%%%%L',
   '#aaaa...................aa#',
@@ -32,7 +32,7 @@ const MAP = [
   '#aaaa...................aa#',
   '#aaaaaaaa%%%%%==%%%==%%%%%L',
   '#aaaaaaaaa%%%%==%%%==%%%%%L',
-  '#aaaaaaaaaaaaaaaaaaaaaaaaa#',
+  '#aaaaaaaaaaaaaaaaaaaaaa%%%L',
   '##Haaaaaaaaaaaaaaaaaaaaaa##',
   '####aaaaaaaaaaaaaaaaaaa####',
   '###########################',
@@ -68,7 +68,7 @@ const cells: Record<string, CellType> = {
   '#': mauer(WAND, wand),
   V: durchgang(WAND, T.KR_FACE, T.KR_DAIS, true, true),
   O: durchgang(WAND, T.KR_FACE, T.KR_DAIS, true),
-  L: mauer(WAND, (k) => (k < 2 ? T.LAVAFALL : k === 2 ? T.FALLMOUTH : k === 4 ? T.KR_FRIES : T.KR_FACE), { footTex: T.LAVAFALL }),
+  L: mauer(WAND, (k) => (k < 4 ? T.LAVAFALL : k === 4 ? T.FALLMOUTH : T.KR_FACE), { footTex: T.LAVAFALL }),
   E: mauer(WAND, ofen),
   Q: mauer(WAND, (k) => (k === 0 || k === 3 ? T.KR_PIER : k === 4 ? T.KR_PIER3 : T.KR_PIER2)),
   Y: { solid: true, height: 1, ceil: 0, form: feuerschale(T.KR_CAP, T.HELL_EISEN, T.HELL_KOHLE) },
@@ -97,7 +97,7 @@ export const ASCHEKAMMER: Bau = {
       const m = (z: number): number => CZ + s * (CZ - z);
       w.wand('kr_koenig' + (s < 0 ? 0 : 2), 25.9, 0, m(7), 84, WEST, fern);
       w.lampe('hfire', 24.5, m(9.5), 0.98, 0.67, 7.5, FEUER, 1.15);
-      w.schein(23.6, m(5), 1, 9.5, GLUT, 1.5);
+      w.schein(23.6, m(4.5), 1.9, 9, GLUT, 0.85, fern);
       w.schein(12.4, m(5), 0.7, 7.5, GLUT, 1.1);
       w.dunst('fume', 24.2, m(5));
       w.dunst('fume', 17.4, m(4.8));
@@ -106,7 +106,7 @@ export const ASCHEKAMMER: Bau = {
         w.put('kr_kalt', x, m(2), 42, feuer(x + s));
         w.schein(x, m(2.3), 1.1, 7, CYAN, 1.05);
       }
-      w.fackel(1, m(6.5), 1, 0, 'o', 1.1);
+      w.fackel(1, m(6.5), 1, 0, 'c', 1.1);
       w.fackel(1, m(2.9 + 0.6), 1, 0, 'c', 1.1);
       w.hoch('kr_ampel', 6.6, DECKE, m(8.6), 28, { hang: true, ...feuer(s), ...fern });
       w.schein(6.6, m(8.6), 3.4, 7.5, AMBER, 1.05);
@@ -146,10 +146,12 @@ export const ASCHEKAMMER: Bau = {
 
     // ---- festes Licht: das Feuer der Öfen steht quer durch die Halle
     w.strahl(25, 1.2, CZ, 20, [1, 0.52, 0.18] as RGB, 2.2, [-1, -0.04, 0], 0.5);
-    w.strahl(22.6, 0.8, CZ, 10, GLUT, 2, [1, 0.75, 0], 0.9);
+    w.strahl(22.6, 0.8, CZ, 10, GLUT, 1.3, [1, 0.75, 0], 0.9);
     for (const s of [-1, 1]) {
-      w.strahl(18, 0.5, CZ + s * 6, 12, GLUT, 1.2, [0, 1, s * 0.5], 1.1);
-      w.strahl(6, 1, CZ + s * 8, 9, AMBER, 0.6);
+      w.strahl(18, 0.5, CZ + s * 6, 12, GLUT, 0.8, [0, 1, s * 0.5], 1.1);
+      // (von Westen kommt es kalt: wer eintritt, lässt das Blau der Totenfeuer hinter sich und geht auf die Glut zu)
+      w.strahl(1.5, 2.6, CZ + s * 4, 15, CYAN, 1.9, [1, 0, s * 0.15], 0.9);
+      w.strahl(23, 2.4, CZ + s * 6.5, 15, GLUT, 1.5, [-1, 0, -s * 0.12], 0.6);
     }
   },
 };

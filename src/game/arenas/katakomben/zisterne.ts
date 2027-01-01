@@ -1,37 +1,38 @@
 // Station 4: die Zisterne. Aus den Grabwänden sickert es hier zusammen. Sechzehn Säulen stehen im flachen Wasser und spiegeln sich darin; trocken
-// sind nur die Dämme; die Platten um den Altar liegen blank auf Höhe des Wassers. Im Osten stürzt das Wasser aus der Wand, im Süden führt ein Damm hinaus.
+// sind nur die Dämme; die Platten um den Altar liegen blank auf Höhe des Wassers. Im Osten stürzt das Wasser aus der Wand,
+// und links und rechts davon die Glut: Wo sie die Zisterne trifft, ist sie zu schwarzem Glas erstarrt. Im Süden führt ein Damm hinaus.
 import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Tex, h2 } from '../../arena';
 import { AQUA, CYAN, VIOLET } from '../common';
-import { KERZE, SUD } from '../level/farben';
+import { GLUT, KERZE, SUD } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
 import { klettert } from './bewuchs';
 import { brennt, kerzen, platten, schiefer } from './gebein';
 
 /**
- *   # Mauer   W Wasserfall   V Fallgitter von Westen   O Fallgitter   w Wasser (flach)   P Säule   = Damm   t blanke Platten   : Runenring   B Altar   S Totenkiste   N Nachen
+ *   # Mauer   W Wasserfall   L Glutfall   % Glut   k erstarrte Glut   V Fallgitter von Westen   O Fallgitter   w Wasser (flach)   P Säule   = Damm   t blanke Platten   : Runenring   B Altar   S Totenkiste   N Nachen
  */
 const MAP = [
   '##############################',
   '#####wwwwwwwwwwwwwwwwwwww#####',
   '###wwwwwwwwwwwwwwwwwwwwwwww###',
   '##wwwwwwwwwwwwwwwwwwwwwwwwww##',
-  '#wwwPwwwwPwwwwwwwwwwPwwwwPwww#',
-  '#wwwwwwwwwwwwwwwwwwwwwwwwwwwwW',
-  '#wwwwwwwwwwwttttttwwwwwwwwwwwW',
-  '#wwwwwwwwwwttttttttwwwwwwwwww#',
+  '#wwwPwwwwPwwwwwwwwwwPwwwwPwk%L',
+  '#wwwwwwwwwwwwwwwwwwwwwwwwwkk%L',
+  '#wwwwwwwwwwwttttttwwwwwwwwwk%L',
+  '#wwwwwwwwwwttttttttwwwwwwwwkk#',
   '#wwwPwwwwPwt::::::twPwwwwPwww#',
   '#wwwwwwwwwwt:tttt:twwwwwwwwwwW',
   'V===========:tBBt:twwwwwwwwwwW',
   'V===========:tBBt:twwwwwwwwwwW',
   '#wwwwwwwwwwt:tttt:twwwwwwwwwwW',
   '#wwwPwwwwPwt::::::twPwwwwPwww#',
-  '#wwwwwwwwwwttttttttwwwwwwwwww#',
-  '#wwwwwwwwwwwttttttwwwwwwwwwwwW',
-  '#wwwwwwwwwwwww==wwwwwwNNNwwwwW',
-  '#wwwPwwwwPwwww==wwwwPwwwwPwww#',
+  '#wwwwwwwwwwttttttttwwwwwwwwkk#',
+  '#wwwwwwwwwwwttttttwwwwwwwwwk%L',
+  '#wwwwwwwwwwwww==wwwwwwNNNwkk%L',
+  '#wwwPwwwwPwwww==wwwwPwwwwPwk%L',
   '##wwwwSwwwwwww==wwwwwwwSwwww##',
   '###wwwwwwwwwww==wwwwwwwwwww###',
   '#####wwwwwwwww==wwwwwwwww#####',
@@ -55,6 +56,7 @@ const unter = (floorTex: Tex, more: Partial<CellType> = {}): CellType => offen(f
 const cells: Record<string, CellType> = {
   '#': mauer(WAND, wand),
   W: mauer(WAND, (k) => (k < FALL ? T.WATERFALL : k === FALL ? T.BH_FRIES : T.OSS_STONE), { footTex: T.WATERFALL }),
+  L: mauer(WAND, (k) => (k < FALL ? T.LAVAFALL : k === FALL ? T.FALLMOUTH : T.OSS_STONE), { footTex: T.LAVAFALL }),
   V: durchgang(WAND, T.OSS_STONE, platten, true, true),
   O: durchgang(WAND, T.OSS_STONE, platten, true),
   P: mauer(WAND, (k) => (k === 0 ? T.BH_PIER0 : k < 4 ? T.BH_PIER0 + 1 : T.BH_PIER0 + 2)),
@@ -62,12 +64,14 @@ const cells: Record<string, CellType> = {
   N: block(0.5, T.BH_BOAT, T.BH_BOATTOP, { roofTex: T.OSS_VAULT }),
   B: { ...ALTAR, roofTex: T.OSS_VAULT },
   w: unter(wasser),
+  '%': unter(T.LAVA, { lava: true }),
+  k: unter((x, z) => (streu(x, z, 5) < 0.45 ? T.KR_OBS2 : T.KR_OBS)),
   '=': unter(T.BH_CAP, { riserTex: T.BH_RETAIN }),
   t: unter(schiefer),
   ':': unter(T.BH_RUNE),
 };
-/** Die Fälle im Osten: Mitte ihres Fußes */
-export const ZISTERNE_FAELLE: [number, number][] = [[28.9, 6], [28.9, 11], [28.9, 16]];
+/** Der Wasserfall im Osten: Mitte seines Fußes */
+export const ZISTERNE_FAELLE: [number, number][] = [[28.9, 11]];
 export const zisterneNass = (x: number, z: number): boolean => MAP[Math.floor(z)]?.[Math.floor(x)] === 'w';
 
 const TIEF: RGB = [0.1, 0.6, 0.72];
@@ -80,10 +84,13 @@ export const ZISTERNE: Bau = {
     const fern = { far: true };
     w.lampe('crystal', C, 11, 0.72, 0.78, 9, VIOLET);
 
-    // ---- die Fälle: kaltes Licht über dem Wasser
-    for (const z of [6, 11, 16]) {
-      w.schein(27.4, z, 1.6, 9, AQUA, 1.25, { far: true });
-      for (const d of [-0.6, 0.6]) w.dunst('mist', 28.5, z + d);
+    // ---- die Fälle: in der Mitte kaltes Licht über dem Wasser, zu beiden Seiten Glut, und wo sie sich treffen, dampft es
+    w.schein(27.4, 11, 1.6, 9, AQUA, 1.7, fern);
+    for (const d of [-0.6, 0.6]) w.dunst('mist', 28.5, 11 + d);
+    for (const z of [5.5, 16.5]) {
+      w.schein(27.2, z, 1.7, 9.5, GLUT, 1.5, fern);
+      w.dunst('fume', 28.3, z);
+      w.dunst('mist', 26.8, z < 11 ? 7.2 : 14.8);
     }
     for (const z of [8.5, 13.5]) {
       w.wand('hgerippe', 28.95, 1, z, 28, WEST);
@@ -127,8 +134,8 @@ export const ZISTERNE: Bau = {
     for (const [x, z, r] of [[6.6, 10.4, 0.8], [13, 3.4, 0.6], [19.6, 15, 0.9], [24.6, 8.4, 0.7], [11.4, 16.6, 0.5]]) w.dunst('drip', x, z, { rate: r, phase: x }, DECKE);
 
     // ---- hier wächst am meisten: neben den Fällen ist die Wand grün, an den Säulen steigt es aus dem Wasser
-    klettert(w, 'moos1', 29, 7.95, WEST);
-    klettert(w, 'moos2', 29, 14.1, WEST);
+    klettert(w, 'moos2', 29, 8.38, WEST);
+    klettert(w, 'moos2', 29, 13.62, WEST);
     klettert(w, 'moos0', 1, 6.2, EAST);
     klettert(w, 'ranke1', 1, 14.6, EAST, 1.1);
     klettert(w, 'moos1', 9.8, 1, SOUTH);
@@ -136,8 +143,9 @@ export const ZISTERNE: Bau = {
     klettert(w, 'moos2', 11.4, 21, NORTH);
     for (const [x, z, face] of [[9.5, 9, SOUTH], [21, 8.5, EAST], [20, 13.5, WEST], [9.5, 17, NORTH]] as const) klettert(w, 'moos2', x, z, face, 0.74);
 
-    // ---- festes Licht: von den Fällen her durch den Säulenwald, das Wasser wirft es an die Decke
-    for (const z of [6, 11, 16]) w.strahl(28, 2.4, z, 17, CYAN, 1.5, [-1, -0.1, (11 - z) * 0.04], 0.5);
+    // ---- festes Licht: von den Fällen her durch den Säulenwald, in der Mitte kalt, außen glühend; das Wasser wirft es an die Decke
+    w.strahl(28, 2.4, 11, 17, CYAN, 1.9, [-1, -0.1, 0], 0.5);
+    for (const z of [5.5, 16.5]) w.strahl(28, 2.2, z, 15, GLUT, 1.5, [-1, -0.1, (11 - z) * 0.03], 0.55);
     for (const s of [-1, 1]) w.strahl(C + s * 8, 0.4, 11, 12, TIEF, 1.1, [0, 1, 0], 1.2);
     w.strahl(C, 4.6, 11, 8, KERZE, 0.8, [0, -1, 0], 0.9);
     // (und am Eingang kommt es durch das Gitter mit herein)
