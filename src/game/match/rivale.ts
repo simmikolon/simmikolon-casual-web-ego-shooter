@@ -130,6 +130,8 @@ export class Rivale implements Kaempfer {
   private readonly weiss = new Map<Kaempfer, Spur>();
   private siehtT = 0;
   /** so weit (Bogenmaß) zielt er gerade daneben */
+  /** auf sein Ziel schießen schon genug andere */
+  private wartet = false;
   private readonly hand = new Hand();
   /** in diese Richtung (Bogenmaß) will er schießen */
   private haelt = 0;
@@ -306,12 +308,14 @@ export class Rivale implements Kaempfer {
       this.weiss.set(o, { x: o.x, z: o.z, vx: o.vx, vz: o.vz, t: jetzt });
       // wen nimmt er sich vor? Den Nächsten – eher den, der auf ihn schießt, und ungern wechselt er mitten im Kampf. Wer schon andere am Hals hat, den lässt er eher in Ruhe:
       // Sonst fallen alle über denselben her, und das ist meist der Spieler
-      const wert = d + (o === this.ziel ? -3.5 : 0) + (trafMich ? -4 : 0) + (o.gefeit ? 12 : 0) + (o === this.ziel ? 0 : 1.8 * this.m.bots.filter((b) => b !== this && b.ziel === o).length) + (was <= 0 ? 1.5 : 0);
+      const wert = d + (o === this.ziel ? -3.5 : 0) + (trafMich ? -4 : 0) + (o.gefeit ? 12 : 0) + (o === this.ziel ? 0 : (this.m.bedraengt(o, this) >= this.k.zusammen ? 7 : 0) + 1.8 * this.m.bots.filter((b) => b !== this && b.ziel === o).length) + (was <= 0 ? 1.5 : 0);
       if (wert < bw) {
         bw = wert;
         best = o;
       }
     }
+    // schießen schon genug andere auf ihn, lauert er nur – bis der ihn selbst trifft
+    this.wartet = !!best && this.m.bedraengt(best, this) >= this.k.zusammen && !(this.von === best && jetzt - this.vonT < 2.5);
     if (best !== this.ziel) {
       // ein Neuer: erst einmal daneben
       if (best) this.hand.neu(this.k);
@@ -400,7 +404,7 @@ export class Rivale implements Kaempfer {
 
   private schiesst(e: Enemy, dt: number): void {
     const { ziel, waffe } = this;
-    if (!ziel || !this.scharf || this.panisch || this.greift || this.laedtK >= 0 || e.daze > 0 || this.schubT > 0 || ziel.gefeit) return;
+    if (!ziel || !this.scharf || this.wartet || this.panisch || this.greift || this.laedtK >= 0 || e.daze > 0 || this.schubT > 0 || ziel.gefeit) return;
     const d = Math.hypot(ziel.x - e.x, ziel.z - e.z);
     const G = GRIFF[waffe]!,
       W = WAFFEN[waffe];
