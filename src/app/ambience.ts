@@ -22,6 +22,8 @@ export function ambience(app: App): void {
   audio.setRain(!nass || quiet ? 0 : inTitle ? 0.6 : 1, app.game.roof);
   // in der Nebelklamm raunt der Nebel, je dichter er um einen steht
   audio.setMist(!app.game.arena.hasMist || quiet ? 0 : inTitle ? app.game.mist.fog * 0.5 : app.game.mist.fog);
+  // im Turm klingt jede Etage anders
+  audio.setRaum(quiet || inTitle ? null : (app.game.turm?.def.raum ?? null));
   // der Ton, in dem ein Basilisk starrt, klingt nur, solange gespielt wird – in Pause, Segenswahl und Menüs schweigt er
   if (app.mode !== 'playing') audio.stare(0, 0);
 }

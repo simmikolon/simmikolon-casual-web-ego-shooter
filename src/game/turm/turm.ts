@@ -17,14 +17,20 @@ import type { WavePlan } from '../data/waves';
 import type { Game } from '../game';
 import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
+import { ereignis } from '../../klang/raum';
+import { Fahrt } from './fahrt';
+import { Funk } from './funk';
 import { Glas } from './glas';
+import { Sprengt } from './sprengt';
 import { helligkeit, type TurmDef } from './plan';
 
 /** So nah (Schritte) muss man kommen, damit sich regt, was in den Fluren wartet – und so nah, wenn man es schon sehen kann */
 const WACH = 6,
   WACH_SICHT = 11;
 /** So lange (s) fährt der Aufzug, ehe die nächste Etage kommt */
-const FAHRT = 2.4;
+const FAHRT = 1.5;
+/** So oft (s) regt sich irgendwo etwas */
+const EREIGNIS = [7, 19] as const;
 /** Pause zwischen zwei Wellen – und nach einem Fürsten */
 const PAUSE = 14,
   PAUSE_FUERST = 24;
@@ -66,12 +72,20 @@ export class Turm {
   private warOffen = false;
 
   readonly glas: Glas;
+  readonly sprengt: Sprengt;
+  readonly funk: Funk;
+  /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
+  readonly kabine: Fahrt | null;
+  private ereignisT = 6;
 
   constructor(
     private readonly g: Game,
     readonly def: TurmDef,
   ) {
     this.glas = new Glas(g);
+    this.sprengt = new Sprengt(g, def.sprengt);
+    this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
+    this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
     this.wartet = def.lauer.map(() => true);
   }
 
@@ -106,6 +120,8 @@ export class Turm {
 
   /** Oben im Bild: wo man ist */
   get ort(): string {
+    // (in der Kabine zählen die Stockwerke mit)
+    if (this.kabine) return this.def.label + ' - ' + Math.round(this.kabine.hoehe) + ' M UP';
     const S = this.g.stations!;
     const { waves } = S.now;
     if (!waves) return this.def.label;
@@ -114,7 +130,7 @@ export class Turm {
   /** ... und was sich eben geöffnet hat */
   get auf(): string {
     const S = this.g.stations!;
-    return S.at === S.list.length - 2 ? 'THE ELEVATOR IS HERE' : S.now.waves ? 'THE SHUTTER IS OPEN' : S.at ? 'FIND THE OPEN SHUTTER' : 'FIGHT YOUR WAY UP';
+    return this.kabine ? 'CATCH YOUR BREATH' : S.at === S.list.length - 2 ? 'THE ELEVATOR IS HERE' : S.now.waves ? 'THE SHUTTER IS OPEN' : S.at ? 'FIND THE OPEN SHUTTER' : 'FIGHT YOUR WAY UP';
   }
 
   /** Der Spieler betritt die n-te Station. Ist es die Kabine nach oben, geht es los; sonst steht da, wo er ist */
@@ -128,6 +144,7 @@ export class Turm {
       return true;
     }
     const { name, tip, waves } = S.now;
+    this.funk.ort(waves);
     if (!waves) {
       // (Flure: hier kommt keine Welle, nur, was darin wartet)
       g.notes.stage(name, 3, { over: this.def.label, sub: tip ?? 'SOMETHING IS IN HERE', subCol: WHITE });
@@ -143,11 +160,30 @@ export class Turm {
   update(dt: number): void {
     const { g, def } = this;
     this.glas.update(dt);
+    this.sprengt.update(dt);
+    this.funk.update(dt);
+    this.ereignisT -= dt;
+    if (this.ereignisT <= 0) {
+      this.ereignisT = rand(EREIGNIS[0], EREIGNIS[1]);
+      g.sfx.play(ereignis, def.raum);
+    }
+    if (this.kabine) {
+      this.kabine.update(dt);
+      if (this.kabine.oben && !this.oben) {
+        this.oben = true;
+        g.sfx.play(gong);
+      }
+      return;
+    }
     // (der Gong, sobald der nächste Aufzug aufgeht)
     const S = g.stations!;
     if (S.open !== this.warOffen) {
       this.warOffen = S.open;
-      if (S.open && this.istAufzug(g.arena.gates.find((t) => S.now.forth && t.cells.includes(S.now.forth[1] * g.arena.w + S.now.forth[0]))!)) g.sfx.play(gong);
+      if (S.open && this.istAufzug(g.arena.gates.find((t) => S.now.forth && t.cells.includes(S.now.forth[1] * g.arena.w + S.now.forth[0]))!)) {
+        g.sfx.play(gong);
+        // (unten in der Kabine steht er ja schon)
+        if (S.at) this.funk.ende();
+      }
     }
     if (this.fahrt >= 0 && !g.dead) {
       this.fahrt += dt;
@@ -175,6 +211,17 @@ export class Turm {
     const x = t.x + rand(0.2, 0.8),
       z = t.z + rand(0.2, 0.8);
     for (let i = 0; i < 9; i++) g.parts.spawn(x, t.y - 0.05, z, rand(-0.9, 0.9), rand(-0.6, 0.3), rand(-0.9, 0.9), rand(0.35, 0.8), 0.028, SPARK, 6, 1);
+  }
+
+  /** Eine Kugel (oder eine Klinge) fliegt von (ax,az) nach (bx,bz) */
+  schuss(ax: number, az: number, bx: number, bz: number): void {
+    this.glas.schuss(ax, az, bx, bz);
+    this.sprengt.schuss(ax, az, bx, bz);
+  }
+  /** Eine Explosion */
+  druckwelle(x: number, z: number, R: number): void {
+    this.glas.druckwelle(x, z, R);
+    this.sprengt.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -222,6 +269,8 @@ export class Turm {
   /** Die flackernden Leuchtfelder */
   draw(r: Renderer, cam: Camera, time: number): void {
     this.glas.draw(r, cam);
+    this.sprengt.draw(r, cam, time);
+    this.kabine?.draw(r, cam);
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
     const hell = 1 - 0.95 * this.g.dark;

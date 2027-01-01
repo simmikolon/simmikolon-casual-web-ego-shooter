@@ -130,6 +130,88 @@ const fass = (): Pix =>
       for (let y = 0; y < l; y++) p.rect(x, 3 + y, 2, 1, emi(y > l - 4 ? '#c8ff8a' : '#4fd84a'));
     }
   });
+/** Zwei Gasflaschen auf einem Karren; am Ventil brennt ein Lämpchen */
+const gasflasche = (): Pix =>
+  bild(62, 88, (p) => {
+    // der Karren: Blech, Griff, Räder
+    p.rect(5, 78, 52, 5, STAHL[2]), p.rect(5, 78, 52, 1, STAHL[5]);
+    for (const x of [10, 52]) p.disc(x, 83, 4, 4, STAHL[0]), p.disc(x, 83, 2, 2, STAHL[4]);
+    for (const x of [3, 57]) p.rect(x, 24, 2, 56, STAHL[x < 30 ? 5 : 2]);
+    const flasche = (x0: number, R: Col[]): void => {
+      for (let y = 15; y < 78; y++) {
+        // (oben rundet sie sich zum Hals)
+        const b = y < 24 ? 12 * Math.sqrt(1 - ((24 - y) / 10) ** 2) : 12;
+        for (let x = -b; x <= b; x++) {
+          const k = Math.cos((x / 12.5 + 0.28) * 1.5);
+          p.set(x0 + x, y, R[Math.max(0, Math.min(R.length - 1, Math.floor(k * (R.length - 0.6) + (y % 31 === 0 ? -1 : 0))))]);
+        }
+      }
+      p.rect(x0 - 3, 9, 7, 6, STAHL[3]), p.rect(x0 - 3, 9, 2, 6, STAHL[6]);
+      p.rect(x0 - 6, 6, 13, 3, STAHL[4]), p.rect(x0 - 6, 6, 13, 1, STAHL[6]);
+      p.rect(x0 - 1, 3, 3, 3, emi('#6fe6ff'));
+    };
+    flasche(18, ramp('#0c1c30', '#15345a', '#1f5386', '#2f7cb8', '#58aede', '#a8e0f6'));
+    flasche(44, ORANGE);
+    // die Kette davor, und die Raute mit der Flamme
+    for (let x = 5; x < 58; x++) p.set(x, 56 + Math.round(Math.sin(x * 0.55)), STAHL[x % 3 ? 5 : 1]), x % 3 && p.set(x, 57 + Math.round(Math.sin(x * 0.55)), STAHL[3]);
+    for (const x0 of [18, 44]) {
+      for (let y = -8; y <= 8; y++) for (let x = -8 + Math.abs(y); x <= 8 - Math.abs(y); x++) p.set(x0 + x, 39 + y, Math.abs(x) + Math.abs(y) > 6 ? SCHWARZ : emi('#ffe27a'));
+      p.disc(x0, 40, 2, 3, SCHWARZ), p.rect(x0, 34, 1, 4, SCHWARZ);
+    }
+  });
+/** Tank, das Glas hat Sprünge: nur die Risse, sie liegen über der Kachel */
+const tankRiss = (): Pix => {
+  const p = new Pix(64, 192);
+  const rng = mulberry32(881);
+  const hell = emi('#e8fff0'),
+    matt = emi('#9cf0b8');
+  for (const [cx, cy, n] of [[38, 74, 9], [22, 118, 7]]) for (let i = 0; i < n; i++) {
+    let a = (i / n) * Math.PI * 2 + rng() * 0.5,
+      x = cx,
+      y = cy;
+    for (let k = 0; k < 14 + rng() * 26; k++) {
+      if (k % 6 === 5) a += (rng() - 0.5) * 1.3;
+      x += Math.cos(a), y += Math.sin(a);
+      if (x < 4 || x > 59 || y < 28 || y > 158) break;
+      p.set(x, y, k < 12 ? hell : matt);
+    }
+    for (let q = 0; q < 1; q += 0.12) p.set(cx + Math.cos(a + q) * 9, cy + Math.sin(a + q) * 9, matt);
+  }
+  return p;
+};
+/** Tank, geplatzt: dunkle Röhre, abgerissene Schläuche, unten steht noch ein Rest, ringsum Zacken aus Glas */
+const tankLeer = (): Pix => {
+  const p = new Pix(64, 192);
+  const rng = mulberry32(882);
+  for (let y = 0; y < 192; y++) for (let x = 0; x < 64; x++) {
+    const r = Math.abs(x - 31.5) / 32;
+    if (y < 26 || y > 160) p.set(x, y, STAHL[Math.max(0, Math.min(6, Math.floor(2.3 - r * 2 + (y % 13 === 0 ? -1 : y % 13 === 1 ? 1 : 0))))]);
+    else if (r > 0.94) p.set(x, y, STAHL[3]);
+    else if (y > 142) p.set(x, y, y < 145 ? emi('#8cf07c') : emi(y < 150 ? '#2a9a3c' : '#14602a'));
+    else p.set(x, y, hex(r > 0.7 ? '#0c1a12' : (x + y * 3) % 23 < 2 ? '#0e1f15' : '#07100b'));
+  }
+  for (const [x, l] of [[20, 58], [31, 34], [43, 76]]) for (let y = 0; y < l; y++) {
+    const X = x + Math.sin(y * 0.09 + x) * 4;
+    p.rect(X, 26 + y, 3, 1, STAHL[1]), p.set(X, 26 + y, STAHL[4]);
+    if (y > l - 5) p.set(X + 1, 26 + y, emi('#b8ffb0'));
+  }
+  // die Zacken: was vom Glas noch im Rahmen steckt
+  for (const oben of [true, false]) for (let x = 4; x < 60; ) {
+    const b = 5 + Math.floor(rng() * 9),
+      l = 8 + rng() * (oben ? 26 : 34);
+    for (let k = 0; k < b && x + k < 60; k++) {
+      const h = l * (1 - Math.abs(k / b - 0.4) * 1.5);
+      for (let y = 0; y < h; y++) p.set(x + k, oben ? 26 + y : 160 - y, k === 0 || y > h - 2 ? emi('#c9ffd8') : (k + y) % 5 === 0 ? emi('#5cc88a') : hex('#1c4a33'));
+    }
+    x += b;
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = 8 + rng() * 48,
+      l = 12 + rng() * 40;
+    for (let y = 0; y < l; y++) p.set(x, 161 + y * 0.7, emi(y % 5 ? '#3fbf4c' : '#a8ff90'));
+  }
+  return p;
+};
 /** Operationsleuchte: vier Spiegel an einem Arm */
 const oplampe = (): Pix =>
   bild(96, 72, (p) => {
@@ -405,6 +487,9 @@ export const turmNeuDeko: Deko = {
   tu_mikroskop: mikroskop,
   tu_kolben: kolben,
   tu_fass: fass,
+  tu_gas: gasflasche,
+  tu_tank_riss: tankRiss,
+  tu_tank_leer: tankLeer,
   tu_oplampe: oplampe,
   tu_bahre: bahre,
   tu_bio: biogefahr,

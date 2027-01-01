@@ -116,6 +116,8 @@ export function archiv(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 13',
+      raum: 'archiv',
+      gas: 4,
       vor: 6,
       plaene: [
         { cost: 48, rate: 0.85, room: 0.6, shape: 'swell' },

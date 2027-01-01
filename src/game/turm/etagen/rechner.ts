@@ -113,6 +113,8 @@ export function rechner(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 21',
+      raum: 'server',
+      gas: 6,
       vor: 8,
       plaene: [
         { cost: 62, rate: 1, room: 0.7, shape: 'steady' },

@@ -138,6 +138,8 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 
 Ein Versuch: Heiligabend im Corvin Tower, ganz unten in der Lobby, und der einzige Weg führt nach oben. Gespielt wird mit den
 [klassischen Waffen](#die-klassischen-waffen), anfangs nur mit Pistole und Machete; alles andere liegt auf den Etagen. Wer fällt, beginnt die Etage noch einmal mit dem, womit er sie betreten hat.
+Und wer aufhört, macht später dort weiter: Mit jeder Fahrt im Aufzug merkt sich der Browser die nächste Etage samt Waffen, Leben, Segen und Punkten. Auf der Seite des Turms steht
+dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sich dabei ändern.
 
 | Etage | Kampfplätze | Wellen | |
 | --- | --- | --- | --- |
@@ -157,6 +159,12 @@ Ein Versuch: Heiligabend im Corvin Tower, ganz unten in der Lobby, und der einzi
 - **Glas:** Viele Räume trennen nur Scheiben. Man sieht hindurch und schießt hindurch – dann zerspringen sie, und der Weg ist frei, auch für die Brut, die sich
   ihrerseits dagegen wirft. Ein Schub, die Machete und jede Explosion schaffen es auch. Panzerglas zwischen zwei Kampfplätzen und die Fenster nach draußen halten
   (`src/game/turm/glas.ts`).
+- **Was hochgeht:** Auf jedem Kampfplatz stehen Gasflaschen, im Labor auch Giftfässer. Ein Treffer genügt, es zischt kurz, dann reißt die Ladung alles im Umkreis mit: die Brut, den
+  Spieler, das nächste Fass. Fässer hinterlassen eine ätzende Lache. Die Tanks im Labor bekommen erst Sprünge, dann platzen sie – in jedem dritten lebt es noch, in manchem liegt ein
+  Herz (`src/game/turm/sprengt.ts`).
+- **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
+  ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
+- **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
 - **Aussicht:** Hinter den Fenstern liegt ringsum die Stadt, aus der Höhe der jeweiligen Etage gesehen: unten steht man zwischen den Fassaden, oben darüber, mit Verkehr, Blaulicht
   am Fuß des Turms und Schnee. Ausgerechnet wird sie in `src/art/himmel/hochhaus.ts`, gezeichnet in `src/gfx/himmel/stadt.ts`.
 - **Bauen:** Eine Etage steht in `src/game/turm/etagen/`, gebaut aus Räumen mit `src/game/turm/bau.ts`; wie sie aussehen, sagt `stile.ts`, den Ablauf führt `turm.ts`.

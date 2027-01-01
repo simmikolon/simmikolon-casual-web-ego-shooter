@@ -2,7 +2,7 @@
 import { ARENAS } from '../game/arenas';
 import { WAVES } from '../game/data/waves';
 import { DIFFICULTIES } from '../game/difficulty';
-import { ETAGEN, etagenName } from '../game/turm/etagen';
+import { ETAGEN } from '../game/turm/etagen';
 import type { Ui } from '../hud';
 import { broodHit } from '../hud/brut';
 import { arenaHit } from '../hud/titel';
@@ -76,7 +76,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
       : null,
     trial: app.trial ? { name: app.trial.kin.name, kills: app.trial.kills } : null,
     duell: { arena: app.duell.def.name, wahl: app.duell.wahl, sel: app.duell.sel, nachSel: app.duell.nachSel },
-    turm: { etage: etagenName(app.turm.wahl), nr: app.turm.wahl, von: ETAGEN, sel: app.turm.sel, nachSel: app.turm.nachSel },
+    turm: { ...app.turm.bild, von: ETAGEN, sel: app.turm.sel, nachSel: app.turm.nachSel },
     pauseSel: app.pauseSel,
     deadSel: app.deadSel,
   };

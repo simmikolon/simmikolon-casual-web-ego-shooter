@@ -85,7 +85,10 @@ export function play(app: App, dt: number, want: Intent): void {
   if (app.game.rules.done) {
     // (im Turm geht es mit dem Aufzug weiter, bis aufs Dach)
     if (turm && !turm.def.dach) app.turm.hinauf();
-    else app.leave();
+    else {
+      if (turm) app.turm.geschafft();
+      app.leave();
+    }
     return;
   }
   if (app.game.dead) {

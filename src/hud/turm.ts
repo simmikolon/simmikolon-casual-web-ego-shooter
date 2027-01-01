@@ -16,6 +16,8 @@ export interface TurmUi {
   etage: string;
   nr: number;
   von: number;
+  /** ein angefangener Aufstieg ist gewählt: das hat man bei sich (sonst null) */
+  stand: { hp: number; waffen: number; score: number } | null;
   sel: number;
   nachSel: number;
 }
@@ -50,7 +52,7 @@ export function turmHit(W: number, H: number, fx: number, fy: number): { row: nu
 
 export function drawTurm(r: Renderer, ui: Ui): void {
   const { hud } = r;
-  const { etage, nr, von, sel } = ui.turm;
+  const { etage, nr, von, stand, sel } = ui.turm;
   const { clock, pageT: t, diff } = ui;
   const cx = r.W / 2,
     x0 = Math.round(cx - W0 / 2);
@@ -64,12 +66,12 @@ export function drawTurm(r: Renderer, ui: Ui): void {
     if (on && t > 0.4) ticks(r, x, y, W0, ROW_H, clock);
     const ty = y + 8,
       vx = x + WERT_X;
-    hud.text(NAMES[i], x + 14, ty, 1, on ? WHITE : ASH, 0, on ? 0.3 : 0);
+    hud.text(i === TURM_ETAGE && stand ? 'YOUR CLIMB' : NAMES[i], x + 14, ty, 1, on ? WHITE : ASH, 0, on ? 0.3 : 0);
     if (i === TURM_STUFE) {
       const w = hud.textWidth(diff.name) + 50;
       tally(hud, vx - w / 2, ty, DIFFICULTIES.indexOf(diff) + 1, DIFFICULTIES.length, diff.col, 0.4);
       hud.text(diff.name, vx - w / 2 + 50, ty, 1, diff.col, 0, 0.3);
-    } else hud.text(etage, vx, ty, 1, on ? WHITE : BONE, 0.5, on ? 0.3 : 0);
+    } else hud.text(etage, vx, ty, 1, stand ? NEON : on ? WHITE : BONE, 0.5, on ? 0.3 : 0);
     if (on) {
       barb(r, vx - ARROW, y + 11, true, true, clock);
       barb(r, vx + ARROW, y + 11, false, true, clock);
@@ -83,7 +85,7 @@ export function drawTurm(r: Renderer, ui: Ui): void {
       hud.fill(X, y, 11, 6, [0.03, 0.03, 0.05]);
       hud.fill(X + 1, y + 1, 9, 4, i === nr ? NEON : i < nr ? [0.16, 0.2, 0.26] : [0.3, 0.27, 0.2], i === nr ? 0.7 : 0);
     }
-    inked(hud, sel === TURM_STUFE ? diff.desc : nr ? 'YOU ARRIVE ARMED FOR THIS FLOOR' : 'PISTOL, MACHETE - THE REST LIES UPSTAIRS', cx, y + 10, 1, ASH, 0.5);
+    inked(hud, sel === TURM_STUFE ? diff.desc : stand ? `${stand.hp} HEALTH - ${stand.waffen} WEAPONS - ${stand.score} POINTS` : nr ? 'YOU ARRIVE ARMED FOR THIS FLOOR' : 'PISTOL, MACHETE - THE REST LIES UPSTAIRS', cx, y + 10, 1, ASH, 0.5);
   }
   const back = sel === TURM_BACK,
     go = sel === TURM_GO;
@@ -92,7 +94,7 @@ export function drawTurm(r: Renderer, ui: Ui): void {
   const gx = x0 + BACK_W + 5,
     gw = W0 - BACK_W - 5;
   row(r, gx, FOOT_Y, gw, FOOT_H, go, clock);
-  word(hud, 'GO IN', gx + gw / 2, FOOT_Y + 3, go ? HOT_INK : STEEL_INK, go ? 0.35 : 0);
+  word(hud, stand ? 'CONTINUE' : 'GO IN', gx + gw / 2, FOOT_Y + 3, go ? HOT_INK : STEEL_INK, go ? 0.35 : 0);
   if (!ui.pad) return;
   badge(r, 'B', x0 + BACK_W - 4, FOOT_Y + FOOT_H / 2);
   if (go) badge(r, 'A', gx + gw - 4, FOOT_Y + FOOT_H / 2);

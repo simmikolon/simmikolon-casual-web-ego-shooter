@@ -128,7 +128,7 @@ export class Feel {
   /** Eine Explosion bei (x, z): je näher, desto mehr. power: 1 = Granate */
   blast(x: number, z: number, power = 1): void {
     const g = this.g;
-    g.turm?.glas.druckwelle(x, z, 1.2 + 2.4 * power);
+    g.turm?.druckwelle(x, z, 1.2 + 2.4 * power);
     const dx = g.x - x,
       dz = g.z - z;
     const d = Math.hypot(dx, dz);

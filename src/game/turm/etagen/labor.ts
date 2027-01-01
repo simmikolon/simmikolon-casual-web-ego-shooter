@@ -19,6 +19,7 @@ function tisch(b: Bau, x: number, z: number, n: number): boolean {
 function tank(b: Bau, x: number, z: number): void {
   if (!b.stell(TANK, x, z)) return;
   b.schein(x + 0.5, 1.4, z + 0.5, 4.4, TANKLICHT);
+  b.sprengt.push({ art: 'tank', x: x + 0.5, z: z + 0.5 });
 }
 /** Zelle: Tisch, Bahre, Tank oder Fässer */
 function zelle(b: Bau, r: Zimmer): void {
@@ -27,7 +28,7 @@ function zelle(b: Bau, r: Zimmer): void {
   if (art === 0) tisch(b, x0 + 1, z0, 3);
   else if (art === 1) b.deko('tu_bahre', x0 + 2.4, z0 + 1.2, 2), b.haengt('tu_oplampe', x0 + 2.4, z0 + 1.6, 1.2), b.schein(x0 + 2.4, 1.9, z0 + 1.6, 3.4, [0.3, 0.36, 0.4]), b.flach('tu_spur', x0 + 2, z0 + 2.4, 2, rng() * 6);
   else if (art === 2) tank(b, rng() < 0.5 ? x0 : x1, z0), tank(b, rng() < 0.5 ? x0 : x1, z1);
-  else for (const [a, c] of [[0.5, 0.5], [1.3, 0.7], [0.7, 1.3]]) b.deko('tu_fass', x1 + 1 - a, z1 + 1 - c, 0.72);
+  else for (const [a, c] of [[0.5, 0.5], [1.3, 0.7], [0.7, 1.3]]) b.sprengt.push({ art: 'fass', x: x1 + 1 - a, z: z1 + 1 - c });
   toter(b, r, 0.3);
 }
 
@@ -98,7 +99,7 @@ export function labor(): ArenaDef {
   const altar3 = koffer(b, 29, 10);
   for (const [x, n] of [[18, 6], [25, 14], [34, 6], [40, 12], [20, 13], [31, 4]]) b.boden(T.TU_LAB_GIFT, x, n), b.schein(x + 0.5, 0.3, n + 0.5, 3.6, TANKLICHT);
   for (const [x, n] of [[18, 9], [22, 4], [36, 4], [39, 9], [23, 15], [34, 15]]) tank(b, x, n);
-  for (const [x, n] of [[16, 15.4], [16.9, 15.8], [16, 14.5], [43.4, 4.8], [44.2, 5.5], [26.6, 5], [33, 12.6]]) b.deko('tu_fass', x + 0.2, n, 0.72);
+  for (const [x, n] of [[16, 15.4], [16.9, 15.8], [16, 14.5], [43.4, 4.8], [44.2, 5.5], [26.6, 5], [33, 12.6]]) b.sprengt.push({ art: 'fass', x: x + 0.2, z: n });
   for (const [x, n] of [[24, 8], [34, 10.4], [20, 11.4], [39, 6.4]]) b.deko('', x, n, 1, { emit: 'mist', y: 0.2 });
   b.stell(KARTON, 44, 16), b.stell(KARTON, 15, 4);
   tisch(b, 25, 5, 3), tisch(b, 35, 13, 3);
@@ -135,6 +136,8 @@ export function labor(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 17',
+      raum: 'labor',
+      gas: 2,
       vor: 7,
       plaene: [
         { cost: 54, rate: 0.95, room: 0.65, shape: 'surges' },

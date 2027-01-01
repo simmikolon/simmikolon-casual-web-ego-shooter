@@ -1771,6 +1771,7 @@ export class Game {
     if (A.hasMist) this.mist.draw(r, cam, time, rx, rz);
     if (A.gates.length > 0) this.gates.draw(r, cam, time);
     this.stations?.draw(r, cam, time);
+    r.sinkt = 1;
     this.turm?.draw(r, cam, time);
 
     // ---- was am Boden liegt, darauf die Monster

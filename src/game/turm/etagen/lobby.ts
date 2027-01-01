@@ -115,6 +115,8 @@ export function lobby(): ArenaDef {
     ],
     turm: {
       label: 'LOBBY',
+      raum: 'halle',
+      gas: 3,
       vor: 1,
       plaene: [{ cost: 22, rate: 0.55, room: 0.45, shape: 'steady' }],
       fuersten: [],

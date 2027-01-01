@@ -134,6 +134,8 @@ export function bad(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 08',
+      raum: 'bad',
+      gas: 5,
       vor: 4,
       plaene: [
         { cost: 40, rate: 0.75, room: 0.55, shape: 'steady' },

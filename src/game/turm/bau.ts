@@ -17,7 +17,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Fund, Lauer, Lichtart, Tafel, TurmDef } from './plan';
+import type { Fund, Lauer, Lichtart, Sprengstoff, Tafel, TurmDef } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -112,6 +112,7 @@ export class Bau {
   private readonly daecher: NonNullable<TurmDef['glasdach']> = [];
   readonly lauer: Lauer[] = [];
   readonly funde: Fund[] = [];
+  readonly sprengt: Sprengstoff[] = [];
 
   constructor(
     readonly w: number,
@@ -461,10 +462,11 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
+    this.gasflaschen(o.turm.gas ?? 0, stations);
     if (this.ausblick) this.aushoehlen();
     const cells: Record<string, CellType> = {};
     const zeichen = new Map<string, string>();
@@ -507,8 +509,41 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, glasdach: this.daecher },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, glasdach: this.daecher },
     };
+  }
+
+  /** Stellt so viele Gasflaschen an Wände und Möbel der Kampfplätze: nie dorthin, wo man ankommt oder etwas liegt, und nie zwei beisammen */
+  private gasflaschen(zahl: number, stations: StationDef[]): void {
+    const weit = (x: number, z: number, l: { x: number; z: number }[], d: number): boolean => l.every((p) => Math.hypot(p.x - x, p.z - z) > d);
+    const kampf = stations.filter((s) => s.waves);
+    const rng = mulberry32(this.w * 101 + this.h * 7 + zahl);
+    const orte = kampf.map((): { x: number; z: number; wurf: number }[] => []);
+    this.je(1, 1, this.w - 2, this.h - 2, (x, z) => {
+      if (!this.frei(x, z)) return;
+      const wurf = rng();
+      const an = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([a, b]) => [MAUER, BLOCK].includes(this.art[this.i(x + a, z + b)]));
+      if (!an.length || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => [TUER, TOR].includes(this.art[this.i(x + a, z + b)]))) return;
+      const p = { x: x + 0.5 + an[0][0] * 0.2, z: z + 0.5 + an[0][1] * 0.2, wurf };
+      if (!weit(p.x, p.z, stations.map((s) => s.start), 3.4) || !weit(p.x, p.z, this.funde, 1.6) || !weit(p.x, p.z, this.props.filter((q) => !q.hang && !q.flat && !q.face), 0.9)) return;
+      const nah = kampf.map((s) => Math.hypot(s.altar.x - p.x, s.altar.z - p.z));
+      const n = nah.indexOf(Math.min(...nah));
+      if (nah[n] > 3.4 && nah[n] < 13) orte[n].push(p);
+    });
+    for (const o of orte) o.sort((a, b) => a.wurf - b.wurf);
+    // (reihum bekommt jeder Platz eine)
+    for (let k = 0, leer = 0; k < zahl && leer < kampf.length; ) {
+      const o = orte[(k + leer) % kampf.length];
+      const i = o.findIndex((p) => weit(p.x, p.z, this.sprengt.filter((s) => s.art !== 'tank'), 5));
+      if (i < 0) {
+        leer++;
+        continue;
+      }
+      this.sprengt.push({ art: 'gas', x: o[i].x, z: o[i].z });
+      o.splice(i, 1);
+      leer = 0;
+      k++;
+    }
   }
 
   /** Hat die Etage Fenster, bleibt von der Mauer ringsum nur die Außenwand stehen: alles dahinter ist Luft */

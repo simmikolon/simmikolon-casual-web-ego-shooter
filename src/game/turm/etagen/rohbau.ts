@@ -140,6 +140,8 @@ export function rohbau(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 25',
+      raum: 'baustelle',
+      gas: 8,
       vor: 10,
       plaene: [
         { cost: 76, rate: 1.05, room: 0.75, shape: 'rush' },

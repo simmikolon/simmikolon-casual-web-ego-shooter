@@ -74,6 +74,8 @@ export function dach(): ArenaDef {
     ],
     turm: {
       label: 'THE ROOF',
+      raum: 'dach',
+      gas: 6,
       vor: 16,
       plaene: [
         { cost: 120, rate: 1.4, room: 0.9, shape: 'steady' },

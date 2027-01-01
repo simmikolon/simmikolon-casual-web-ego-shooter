@@ -5,6 +5,8 @@ import { KLOSTER_FS } from './kloster';
 import { f } from './kopf';
 
 const HELFER = `
+// im Aufzug steht man noch tiefer als das Bild: so viel steiler geht es hinab, was unter einem liegt, rückt näher
+uniform float uSinkt;
 vec3 neon(float n){ return n < 0.25 ? vec3(1.0, 0.28, 0.8) : n < 0.5 ? vec3(0.2, 0.85, 1.0) : n < 0.7 ? vec3(0.55, 0.4, 1.0) : n < 0.88 ? vec3(1.0, 0.68, 0.24) : vec3(0.35, 1.0, 0.6); }
 // Schnee: drei Lagen, die nächste fällt am schnellsten
 float schnee(vec2 p){
@@ -26,6 +28,7 @@ const STADT = `  // ---- die Stadt
   float neben = atan(((fc.x / uRes.x) * 2.0 - 1.0) * uTanX);
   float steil = (fc.y - uRes.y * 0.5) / (uRes.x * 0.5 / uTanX) * cos(neben);
   if (unten) steil = -steil;
+  if (steil < 0.0) steil *= uSinkt;
   float flocken = schnee(vec2(ang * ${f(STEIGUNG)}, unten ? -fc.y : fc.y));
   int zeile = int(floor(steil * ${f(STEIGUNG)})) + ${UNTEN};
   vec4 S = bild(x, ${STADT_AB} + clamp(zeile, 0, ${HOEHE - 1}));

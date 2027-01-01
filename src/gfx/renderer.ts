@@ -803,6 +803,8 @@ export class Renderer {
   /** Was an der Arena klebt (Blut und Schlimmeres) */
   readonly stains: Stains;
   private readonly glut: Glut;
+  /** Im gläsernen Aufzug: so viel höher als man selbst steht der Himmel, der hinter den Scheiben hängt (turm/fahrt.ts; sonst 1) */
+  sinkt = 1;
   private readonly himmel: Himmel;
   /** Gegnerkontrast (Einstellung): Monster bekommen Saum und Mindestlicht – 0 aus, 1 normal, 2 stark, siehe game/draw/kontrast.ts */
   contrast = 1;
@@ -1789,6 +1791,7 @@ export class Renderer {
       if (gemalt) {
         gl.uniform1f(sky.u('uBlut'), sc.blood ?? 0);
         gl.uniform2f(sky.u('uBlitz'), sc.blitz?.[0] ?? 0, sc.blitz?.[1] ?? 0);
+        gl.uniform1f(sky.u('uSinkt'), this.sinkt);
         this.himmel.bind(sky);
       } else {
         // das Feuermeer liegt ein gutes Stück unter den Mauern

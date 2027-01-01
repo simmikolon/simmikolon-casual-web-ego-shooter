@@ -141,6 +141,8 @@ export function chefetage(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 30',
+      raum: 'chef',
+      gas: 5,
       vor: 12,
       plaene: [
         { cost: 84, rate: 1.15, room: 0.8, shape: 'steady' },

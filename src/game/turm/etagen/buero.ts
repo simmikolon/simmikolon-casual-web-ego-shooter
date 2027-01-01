@@ -113,6 +113,8 @@ export function buero(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 04',
+      raum: 'buero',
+      gas: 4,
       vor: 2,
       plaene: [
         { cost: 34, rate: 0.7, room: 0.5, shape: 'steady' },

@@ -1,15 +1,30 @@
 // Der Turm, von außen gesehen: ab welcher Etage man einsteigt (gemerkt), der Weg von einer in die nächste und was danach im Bild steht. Gespielt wird
 // er in game/turm/. Immer mit den klassischen Waffen.
+//
+// Der Spielstand: Steigt man in den Aufzug, merkt sich der Browser die nächste Etage und alles, was man bei sich hat. Im Titel steht er dann als
+// erster Einstieg da (`weiter`), bis man oben hinaus ist oder ein neuer Aufstieg seinen ersten Aufzug erreicht.
 import { clamp } from '../core/util';
 import type { ArenaDef } from '../game/arena-def';
-import { etage, ETAGEN } from '../game/turm/etagen';
+import { etage, ETAGEN, etagenName, fahrt } from '../game/turm/etagen';
+import { funkstille } from '../game/turm/funk';
 import type { Gepaeck } from '../game/turm/turm';
 import { TURM_GO } from '../hud/turm';
 import { params } from '../params';
 import type { App } from './app';
 import { store } from './store';
 
+/** Ein angefangener Aufstieg (Fassung: ändert sich das Gepäck, gilt ein alter nicht mehr) */
+interface Stand {
+  v: 1;
+  etage: number;
+  gepaeck: Gepaeck;
+}
+const STAND = 'turm.stand';
+
 export class Turmfahrt {
+  private stand: Stand | null = this.geladen();
+  /** Im Titel ist der angefangene Aufstieg gewählt, nicht eine Etage */
+  weiter = this.stand !== null;
   /** die gewählte Etage (Titel) – und die, auf der man gerade ist */
   wahl = clamp(Math.round(store.get('turm.etage', 0)), 0, ETAGEN - 1);
   etage = 0;
@@ -21,21 +36,48 @@ export class Turmfahrt {
 
   constructor(private readonly app: App) {}
 
-  get def(): ArenaDef {
-    return etage(this.wahl);
+  private geladen(): Stand | null {
+    const s = store.lies<Stand>(STAND);
+    return s && s.v === 1 && s.etage > 0 && s.etage < ETAGEN && s.gepaeck?.hp > 0 && s.gepaeck.tasche ? s : null;
+  }
+  private merke(stand: Stand | null): void {
+    // (was der Autopilot erreicht, ist nicht der Aufstieg des Spielers)
+    if (this.app.bot) return;
+    this.stand = stand;
+    this.weiter = stand !== null;
+    store.leg(STAND, stand);
   }
 
+  /** Hier geht es los (Index der Etage) – und was man vom Angefangenen wissen will */
+  get ab(): number {
+    return this.weiter && this.stand ? this.stand.etage : this.wahl;
+  }
+  get bild(): { etage: string; nr: number; stand: { hp: number; waffen: number; score: number } | null } {
+    const { ab, stand } = this;
+    const g = this.weiter ? stand?.gepaeck : undefined;
+    return { etage: etagenName(ab), nr: ab, stand: g ? { hp: Math.ceil(g.hp), waffen: g.tasche?.waffen.length ?? 0, score: g.score } : null };
+  }
+
+  get def(): ArenaDef {
+    return etage(this.ab);
+  }
+
+  /** Reihum: der angefangene Aufstieg (wenn es einen gibt), dann die Etagen von unten nach oben */
   dreh(um: number): void {
-    this.wahl = (this.wahl + um + ETAGEN) % ETAGEN;
-    store.set('turm.etage', this.wahl);
+    const vorn = this.stand ? 1 : 0,
+      alle = ETAGEN + vorn;
+    const n = ((this.weiter ? 0 : this.wahl + vorn) + um + alle) % alle;
+    this.weiter = n < vorn;
+    if (!this.weiter) store.set('turm.etage', (this.wahl = n - vorn));
     this.app.audio.click();
     this.app.zeig(this.def);
   }
 
-  /** Hinein: von der gewählten Etage an */
+  /** Hinein: von der gewählten Etage an – oder dort weiter, wo man war */
   start(): void {
-    this.etage = this.wahl;
-    this.gepaeck = null;
+    this.etage = this.ab;
+    this.gepaeck = this.weiter && this.stand ? this.stand.gepaeck : null;
+    funkstille();
     this.betritt();
   }
 
@@ -44,13 +86,25 @@ export class Turmfahrt {
     this.betritt();
   }
 
-  /** Der Aufzug ist oben */
+  /** Der Aufzug ist losgefahren: erst die Kabine – und ist die oben, die nächste Etage */
   hinauf(): void {
-    this.gepaeck = this.app.game.turm!.packt();
-    this.etage++;
+    const turm = this.app.game.turm!;
+    this.gepaeck = turm.packt();
+    if (!turm.kabine) {
+      this.etage++;
+      this.merke({ v: 1, etage: this.etage, gepaeck: this.gepaeck });
+      this.app.betritt(fahrt(this.etage));
+      this.app.game.turm!.packtAus(this.gepaeck);
+      return;
+    }
     this.betritt();
     // (ein Segen für die geschaffte Etage)
     if (this.app.game.perkLeft) this.app.game.owed++;
+  }
+
+  /** Oben hinaus: Hier gibt es nichts mehr fortzusetzen */
+  geschafft(): void {
+    this.merke(null);
   }
 
   private betritt(): void {
@@ -66,6 +120,7 @@ export class Turmfahrt {
 
   /** Zum Testen: ?turm=3 beginnt gleich auf der dritten Etage */
   ausUrl(): void {
+    this.weiter = false;
     this.wahl = clamp(Math.round(Number(params.get('turm')) || 1) - 1, 0, ETAGEN - 1);
     this.start();
   }

@@ -2,6 +2,8 @@
 // Effekte + ein kleiner Step-Sequencer, dessen Musik mit dem Rausch-Level anzieht.
 import { clamp } from './core/util';
 import { Regen } from './klang/gewitter';
+import { Raumton } from './klang/raum';
+import type { Raumart } from './game/turm/plan';
 
 const midi = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -101,6 +103,7 @@ export class Audio {
 
   /** Der Rabenstein: Regen (siehe setRain) */
   private rain: Regen | null = null;
+  private raum: Raumton | null = null;
 
   private paused = false;
 
@@ -1187,6 +1190,12 @@ export class Audio {
     if (Math.abs(v - this.mistVol) < 0.01) return;
     this.mistVol = v;
     this.mistGain.gain.setTargetAtTime(v * 0.42, ctx.currentTime, 0.4);
+  }
+
+  /** Der Raumton im Turm (null: keiner) */
+  setRaum(art: Raumart | null): void {
+    if (!this.ctx || (!art && !this.raum)) return;
+    (this.raum ??= new Raumton(this.ctx, this.noise, this.sfxBus)).set(art);
   }
 
   /** Es regnet: v = wie sehr es schüttet (0 = gar nicht), roof = 1: man steht unter einem Dach. Die Quelle entsteht erst, wenn sie gebraucht wird. */

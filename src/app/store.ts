@@ -18,6 +18,22 @@ export const store = {
       /* privater Modus o. Ä. – dann wird eben nichts gemerkt */
     }
   },
+  /** Etwas Größeres, als JSON (null: weg damit) */
+  lies<V>(key: string): V | null {
+    try {
+      return JSON.parse(localStorage.getItem('neongruft.' + key) ?? 'null') as V | null;
+    } catch {
+      return null;
+    }
+  },
+  leg(key: string, v: unknown): void {
+    try {
+      if (v === null) localStorage.removeItem('neongruft.' + key);
+      else localStorage.setItem('neongruft.' + key, JSON.stringify(v));
+    } catch {
+      /* siehe oben */
+    }
+  },
 };
 
 /**

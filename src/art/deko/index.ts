@@ -60,7 +60,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   if (d.newts) stems.add('kr_echse');
   if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
   if (d.gazers) for (const n of ['bh_gaffer', 'bh_riese']) stems.add(n);
-  if (d.turm) for (const n of ['tu_rolltor', 'tu_aufzugtuer', 'tu_glastuer', 'tu_leuchte', 'tu_scheibe', 'tu_scheibe_o', 'tu_scheibe_rest', 'tu_fenster', 'tu_scherben']) stems.add(n);
+  if (d.turm) for (const n of ['tu_rolltor', 'tu_aufzugtuer', 'tu_glastuer', 'tu_leuchte', 'tu_scheibe', 'tu_scheibe_o', 'tu_scheibe_rest', 'tu_fenster', 'tu_scherben', 'tu_fass', 'tu_gas', 'tu_tank_riss', 'tu_tank_leer']) stems.add(n);
   else if (A.gates.length > 0) stems.add('gate');
   if (A.doors.length > 0 && !d.turm) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);

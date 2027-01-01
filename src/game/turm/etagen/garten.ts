@@ -147,6 +147,8 @@ export function garten(): ArenaDef {
     ],
     turm: {
       label: 'FLOOR 34',
+      raum: 'garten',
+      gas: 5,
       vor: 14,
       plaene: [
         { cost: 104, rate: 1.3, room: 0.85, shape: 'surges' },

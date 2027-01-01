@@ -37,6 +37,16 @@ export interface Tafel {
   phase: number;
 }
 
+/** Was man besser nicht trifft (sprengt.ts): Giftfass, Gasflasche – oder ein Tank, in dem etwas schwimmt (x, z: Mitte) */
+export interface Sprengstoff {
+  art: 'fass' | 'gas' | 'tank';
+  x: number;
+  z: number;
+}
+
+/** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
+export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine';
+
 export interface TurmDef {
   /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
   etage?: number;
@@ -50,6 +60,12 @@ export interface TurmDef {
   lauer: Lauer[];
   funde: Fund[];
   tafeln: Tafel[];
+  sprengt: Sprengstoff[];
+  /** So viele Gasflaschen stehen auf den Kampfplätzen (bau.ts sucht ihnen Ecken) */
+  gas?: number;
+  raum: Raumart;
+  /** Keine Etage, sondern die Fahrt dorthin: von dieser Höhe (Meter) auf diese; draußen hängt das Bild der Stadt aus der dritten */
+  fahrt?: [number, number, number];
   /** Womit man sie betritt, wenn man nicht von unten kommt (Waffen: zweimal genannt = ein Paar) */
   gepaeck: WaffenId[];
   /** Glasdächer (im Freien): hier liegen Sparren in der Höhe y */
