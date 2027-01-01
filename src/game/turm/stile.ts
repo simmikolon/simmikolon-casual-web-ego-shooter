@@ -131,6 +131,52 @@ export const KRYPTA_DUNKEL: Stil = { ...KRYPTA, dark: true };
 export const KAPELLE: Stil = { h: 7, boden: onyx, decke: T.TU_KA_DECKE, wand: wand(T.TU_KA_WAND0, T.TU_KA_WAND1, [], [4, T.TU_KA_WAND2]) };
 export const KAPELLE_NEBEN: Stil = { ...KAPELLE, h: 4, wand: wand(T.TU_KA_WAND0, T.TU_KA_WAND1, [], [2, T.TU_KA_WAND2]) };
 
+// ---------------------------------------------------------------- Personalabteilung
+const filz = (x: number, z: number): number => (am(x, z) < 0.025 ? T.TU_HR_TEPPICH_BLUT : T.TU_HR_TEPPICH);
+/** (in Augenhöhe hängt ab und zu ein Plakat) */
+const personalwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  return k === 0 ? (r < 0.06 ? T.TU_HR_WAND_BLUT : T.TU_HR_WAND0) : k === 1 && r > 0.9 ? T.TU_HR_PLAKAT : T.TU_HR_WAND1;
+};
+export const PERSONAL: Stil = { h: 2.75, boden: filz, decke: platten, wand: personalwand };
+export const PERSONAL_DUNKEL: Stil = { ...PERSONAL, dark: true };
+export const PERSONAL_SAAL: Stil = { ...PERSONAL, h: 3.5 };
+/** Die Wände sind Schubladen, bis unter die Decke */
+export const AKTENSAAL: Stil = { ...PERSONAL_SAAL, wand: (k, x, z) => (am(x, z, k) < 0.08 ? T.TU_HR_AKTE_AUF : T.TU_HR_AKTE) };
+
+// ---------------------------------------------------------------- Heizung und Technik
+const kellerboden = (x: number, z: number): number => (am(x, z) < 0.24 ? T.TU_TE_NASS : T.TU_TE_BODEN);
+/** Sockel, darüber laufen Rohre; hier und da sitzt ein Handrad */
+const rohrwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  return k === 0 ? (r < 0.07 ? T.TU_TE_BLUT : T.TU_TE_WAND0) : k === 1 ? (r > 0.86 ? T.TU_TE_WAND2 : T.TU_TE_WAND1) : k % 3 === 0 ? T.TU_TE_WAND1 : T.TU_TE_WAND0;
+};
+export const HEIZUNG: Stil = { h: 2.75, boden: kellerboden, decke: T.TU_TE_DECKE, wand: rohrwand };
+export const HEIZUNG_DUNKEL: Stil = { ...HEIZUNG, dark: true };
+export const HEIZUNG_DAMPF: Stil = { ...HEIZUNG, mist: 0.36, mistTint: 1 };
+export const ROSTGANG: Stil = { ...HEIZUNG, boden: T.TU_TE_ROST };
+export const PUMPENHALLE: Stil = { ...HEIZUNG, h: 4 };
+export const KESSELHAUS: Stil = { ...HEIZUNG, h: 6 };
+
+// ---------------------------------------------------------------- Bank und Haupttresor
+const bankboden = (x: number, z: number): number => (x % 4 === 1 && z % 4 === 1 ? T.TU_VA_ROSETTE : T.TU_VA_HALLE);
+export const BANK: Stil = { h: 2.75, boden: bankboden, decke: T.TU_VA_DECKE, wand: wand(T.TU_VA_WAND0, T.TU_VA_WAND1, [], [2, T.TU_VA_WAND2]) };
+export const BANK_DUNKEL: Stil = { ...BANK, dark: true };
+export const SCHALTERHALLE: Stil = { ...BANK, h: 5, wand: wand(T.TU_VA_WAND0, T.TU_VA_WAND1, [], [4, T.TU_VA_WAND2]) };
+export const SCHLEUSE: Stil = { h: 3.9, boden: T.TU_VA_BODEN, decke: T.TU_VA_DECKE, wand: (k, x, z) => (k === 1 && am(x, z) < 0.24 ? T.TU_VA_PANZER1 : T.TU_VA_PANZER0) };
+export const HORT: Stil = { ...SCHLEUSE, h: 6 };
+/** Schließfächer vom Boden bis zur Decke */
+export const FAECHER: Stil = { ...TRESOR, boden: T.TU_VA_BODEN, decke: T.TU_VA_DECKE };
+
+// ---------------------------------------------------------------- Großrechner
+const rechenboden = (x: number, z: number): number => (am(x, z) < 0.05 ? T.TU_MF_KABEL : T.TU_MF_BODEN);
+const rechenwand = (k: number, x: number, z: number, dx: number, dz: number): number => (k === 0 ? (am(x + dx * 0.3, z + dz * 0.3) < 0.07 ? T.TU_MF_BLUT : T.TU_MF_WAND0) : k === 1 || k === 4 ? T.TU_MF_WAND2 : T.TU_MF_WAND1);
+export const RECHENWERK: Stil = { h: 2.75, boden: rechenboden, decke: T.TU_MF_DECKE, wand: rechenwand };
+export const RECHENWERK_DUNKEL: Stil = { ...RECHENWERK, dark: true };
+export const RECHENWERK_DUNST: Stil = { ...RECHENWERK, mist: 0.36, mistTint: 1 };
+export const BANDSAAL: Stil = { ...RECHENWERK, h: 3.5 };
+export const RECHENKERN: Stil = { ...RECHENWERK, h: 6 };
+
 // ---------------------------------------------------------------- Leuchten
 export const GIFTGRUEN: Leuchtart = { tile: T.BU_LICHT_K, col: [0.26, 0.9, 0.34], r: 5.4 };
 /** (weiße Wände: da genügt ein Drittel) */
@@ -194,6 +240,26 @@ export const PFEILER: Moebel = { h: 8, seite: T.TU_KA_PFEILER1, hoch: (k) => (k 
 export const BEICHTSTUHL: Moebel = { h: 2, seite: T.TU_KA_BEICHT0, oben: T.TU_KA_BANKP, hoch: (k) => T.TU_KA_BEICHT0 + k };
 export const GRABMAL: Moebel = { h: 0.6, seite: T.TU_KA_WAND1, oben: T.TU_KA_GRAB };
 export const ORGEL: Moebel = { h: 8, seite: T.TU_KA_ORGEL1, hoch: (k) => (k === 0 ? T.TU_KA_ORGEL0 : T.TU_KA_ORGEL1) };
+
+export const AKTENSCHRANK: Moebel = { h: 2, seite: T.TU_HR_AKTE, oben: T.TU_HR_AKTEP, hoch: (k, x, z) => (am(x, z, k) < 0.14 ? T.TU_HR_AKTE_AUF : T.TU_HR_AKTE) };
+export const AKTENBOCK: Moebel = { h: 1, seite: T.TU_HR_AKTE, oben: T.TU_HR_AKTEP };
+export const STELLWAND: Moebel = { h: 1.25, seite: T.TU_HR_STELL, oben: T.TU_HR_STELLP };
+export const PULT: Moebel = { h: 0.75, seite: T.TU_HR_PULT, oben: T.TU_HR_PULTP };
+/** Ein Kessel ist drei Zellen breit: in der Mitte Feuertür und Uhren, daneben genietetes Blech */
+export const KESSEL: Moebel = { h: 3, seite: T.TU_TE_KESSEL0, oben: T.TU_TE_KESSEL2, hoch: (k) => T.TU_TE_KESSEL0 + Math.min(2, k) };
+export const KESSELBLECH: Moebel = { h: 3, seite: T.TU_TE_KESSEL2, oben: T.TU_TE_KESSEL2, hoch: () => T.TU_TE_KESSEL2 };
+export const PUMPE: Moebel = { h: 1, seite: T.TU_TE_PUMPE, oben: T.TU_TE_PUMPEP };
+export const TRAFO: Moebel = { h: 2, seite: T.TU_TE_TRAFO0, oben: T.BU_METALL1, hoch: (k) => T.TU_TE_TRAFO0 + Math.min(1, k) };
+export const SCHALTKASTEN: Moebel = { h: 2, seite: T.TU_TE_KASTEN0, oben: T.BU_METALL1, hoch: (k) => T.TU_TE_KASTEN0 + Math.min(1, k) };
+export const SCHALTER: Moebel = { h: 1, seite: T.TU_VA_SCHALTER, oben: T.TU_VA_SCHALTERP };
+export const BANKSAEULE: Moebel = { h: 8, seite: T.TU_VA_WAND1, hoch: (k) => (k === 0 ? T.TU_VA_WAND0 : k === 4 ? T.TU_VA_WAND2 : T.TU_VA_WAND1) };
+export const BARREN_HOCH: Moebel = { h: 1.8, seite: T.TU_CA_BARREN, oben: T.TU_CA_BARRENP, hoch: () => T.TU_CA_BARREN };
+export const BARREN_TURM: Moebel = { h: 2.7, seite: T.TU_CA_BARREN, oben: T.TU_CA_BARRENP, hoch: () => T.TU_CA_BARREN };
+export const BANDMASCHINE: Moebel = { h: 2, seite: T.TU_MF_BAND0, oben: T.BU_METALL1, hoch: (k) => T.TU_MF_BAND0 + Math.min(1, k) };
+export const KONSOLE: Moebel = { h: 0.85, seite: T.TU_MF_KONSOLE, oben: T.TU_MF_KONSOLEP };
+/** Der Kern von CORVAC, 3 × 3: in der Mitte jeder Seite sitzt das, womit er denkt */
+export const KERN: Moebel = { h: 8, seite: T.TU_MF_KERN0, hoch: (k) => (k % 3 === 0 ? T.TU_MF_KERN0 : T.TU_MF_KERN2) };
+export const KERN_HIRN: Moebel = { h: 8, seite: T.TU_MF_KERN0, hoch: (k) => (k === 1 || k === 4 ? T.TU_MF_KERN1 : k % 3 === 0 ? T.TU_MF_KERN0 : T.TU_MF_KERN2) };
 
 // ---------------------------------------------------------------- Farbstimmung
 const HIMMEL: Theme['sky'] = { top: [0.012, 0.014, 0.04], horizon: [0.16, 0.07, 0.2], auroraA: [0.1, 0.2, 0.5], auroraB: [0.5, 0.15, 0.5], moon: [0.95, 0.9, 0.82], moonDark: [0.55, 0.5, 0.52], halo: [0.35, 0.3, 0.5], ridge: [0.01, 0.01, 0.02] };

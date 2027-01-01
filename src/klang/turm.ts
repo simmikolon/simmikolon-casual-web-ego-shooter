@@ -58,14 +58,14 @@ export function zupft({ t, out, tone }: Kit, vol: number): void {
 
 /** Die Glocke der Kapelle: tief, unrein, und es dauert, bis sie schweigt */
 export function schlaegt({ t, out, tone, burst }: Kit, vol: number): void {
-  for (const [f, v, d] of [[82, 0.3, 3.4], [164.6, 0.2, 2.6], [197, 0.15, 2], [247, 0.09, 1.6], [331, 0.1, 1.2], [494, 0.05, 0.8]] as const) tone('sine', f, f * 0.997, t, d, v * vol, out);
+  for (const [f, v, d] of [[82, 0.21, 3.4], [164.6, 0.14, 2.6], [197, 0.1, 2], [247, 0.065, 1.6], [331, 0.07, 1.2], [494, 0.035, 0.8]] as const) tone('sine', f, f * 0.997, t, d, v * vol, out);
   burst('bandpass', 900, 2, t, 0.08, 0.3 * vol, out);
 }
 
 /** Walzen laufen, eine nach der anderen rastet ein */
 export function walzen({ t, out, tone, burst }: Kit, vol: number): void {
-  for (let i = 0; i < 26; i++) burst('bandpass', 1900 + (i % 3) * 300, 6, t + i * 0.045, 0.02, 0.14 * vol, out);
-  for (const [i, d] of [0.55, 0.9, 1.25].entries()) tone('square', 520 + i * 130, 520 + i * 130, t + d, 0.07, 0.05 * vol, out), burst('lowpass', 400, 1, t + d, 0.06, 0.3 * vol, out);
+  for (let i = 0; i < 26; i++) burst('bandpass', 1900 + (i % 3) * 300, 6, t + i * 0.045, 0.02, 0.34 * vol, out);
+  for (const [i, d] of [0.55, 0.9, 1.25].entries()) tone('square', 520 + i * 130, 520 + i * 130, t + d, 0.07, 0.1 * vol, out), burst('lowpass', 400, 1, t + d, 0.06, 0.6 * vol, out);
 }
 /** Der Automat zahlt */
 export function muenzen({ t, out, tone }: Kit, vol: number): void {
@@ -80,4 +80,27 @@ export function muenzen({ t, out, tone }: Kit, vol: number): void {
 export function rauscht({ t, out, burst }: Kit, vol: number): void {
   burst('lowpass', 900, 0.6, t, 1.1, 0.7 * vol, out, 180);
   burst('bandpass', 1600, 0.5, t + 0.05, 0.9, 0.24 * vol, out, 500);
+}
+
+/** Dampf unter Druck, `dauer` Sekunden lang: erst der Schlag, dann das Fauchen, das langsam abfällt */
+export function faucht({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  burst('lowpass', 300, 1, t, 0.12, 0.5 * vol, out);
+  burst('bandpass', 2600, 0.5, t, dauer * 0.6, 0.34 * vol, out, 1900);
+  burst('highpass', 3400, 0.5, t + 0.05, dauer, 0.24 * vol, out, 2200);
+  tone('sine', 1650, 1100, t, dauer * 0.8, 0.02 * vol, out, 0.1);
+}
+/** Strom, der sich einen neuen Weg sucht */
+export function knistert({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('lowpass', 500, 0.8, t, 0.16, 0.5 * vol, out);
+  for (let i = 0; i < 16; i++) burst('highpass', 2600 + Math.random() * 3000, 1, t + Math.random() * 0.7, 0.02 + Math.random() * 0.03, 0.32 * vol, out);
+  tone('sawtooth', 100, 92, t, 0.55, 0.09 * vol, out);
+  tone('square', 1900, 300, t, 0.12, 0.05 * vol, out);
+}
+/** Der Alarm der Bank: zwei Töne, viermal */
+export function heult({ t, out, tone }: Kit): void {
+  for (let i = 0; i < 4; i++) {
+    tone('square', 622, 622, t + i * 0.44, 0.2, 0.035, out, 0.01);
+    tone('square', 466, 466, t + i * 0.44 + 0.22, 0.2, 0.035, out, 0.01);
+    tone('sine', 1244, 1244, t + i * 0.44, 0.2, 0.02, out, 0.01);
+  }
 }

@@ -3,7 +3,7 @@ import type { RGB } from '../../gfx/renderer';
 import type { EType } from '../data/enemies';
 import type { Fund } from './plan';
 import { type Bau, type Leuchtart, type Seite, type Zimmer } from './bau';
-import { am, AUTOMAT, KARTON, KARTON2, KOFFER, KOJE, KUEBEL, RACK, REGAL, SCHAUBECKEN, SOFA, TISCH } from './stile';
+import { AKTENBOCK, AKTENSCHRANK, am, AUTOMAT, BANDMASCHINE, KARTON, KARTON2, KESSEL, KESSELBLECH, KOFFER, KOJE, KONFERENZ, KONSOLE, KUEBEL, PUMPE, RACK, REGAL, SCHALTKASTEN, SCHAUBECKEN, SOFA, TISCH } from './stile';
 
 const SCHIRM: RGB = [0.16, 0.34, 0.75],
   GRUEN: RGB = [0.12, 0.6, 0.38];
@@ -175,4 +175,51 @@ export function kerzen(b: Bau, x: number, z: number, lebt = false): void {
   b.deko('tu_staender', x, z, 1.1);
   if (lebt) b.glimmt(x, 1.7, z, 6.4, [1.9, 1.04, 0.42], 'atmet', am(x, z));
   else b.schein(x, 1.7, z, 6.4, [1.15, 0.64, 0.26]);
+}
+
+/** Gespräch unter vier Augen: Einer davon ist noch da */
+export function gespraech(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1 } = r;
+  const x = x0 + 1 + Math.floor(rng() * (x1 - x0 - 2));
+  if (b.stell(KONFERENZ, x, z0 + 1, x + 1, z0 + 1)) b.deko('tu_papier', x + 1, z0 + 1.5, 0.9, { flat: true, y: 0.515, rot: rng() * 6 });
+  b.deko('tu_bewerber', x + 1, z0 + 0.5, 0.98);
+  b.deko(rng() < 0.5 ? 'tu_stuhl' : 'tu_stuhl_um', x + 0.8, z0 + 2.6, rng() < 0.5 ? 0.66 : 0.9);
+}
+/** Aktenkammer: Schränke an den Wänden, und einer hat den Stapel nicht mehr halten können */
+export function aktenkammer(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.62) b.stell(rng() < 0.7 ? AKTENSCHRANK : AKTENBOCK, x, z);
+  if (rng() < 0.6) b.deko('tu_aktenberg', x0 + 1 + rng() * (x1 - x0 - 1), (z0 + z1 + 1) / 2, 1.25);
+  else toter(b, r, 0.5);
+}
+/** Pumpen und Rohre unter der Decke */
+export function pumpraum(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.3) b.stell(PUMPE, x, z);
+  if (rng() < 0.7) b.haengt('tu_rohrbuendel', (x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2, 2.6);
+  toter(b, r, 0.25);
+}
+/** Kessel, 3 × 2 Zellen, die Feuertür zeigt nach Süden; davor atmet die Glut */
+export function kessel(b: Bau, x: number, z: number): void {
+  b.block(KESSELBLECH, x, z, x + 2, z + 1);
+  b.block(KESSEL, x + 1, z + 1);
+  b.haengt('tu_rohrbuendel', x + 1.5, z + 2.1, 3.4);
+  b.glimmt(x + 1.5, 0.8, z + 2.9, 8.5, [2.1, 0.92, 0.26], 'atmet', am(x, z));
+  b.schein(x + 1.5, 1.7, z + 2.9, 5, [1.1, 0.66, 0.28]);
+}
+/** Ein Schaltkasten: Er hält drei Treffer, dann entlädt er sich (sprengt.ts) */
+export function schaltkasten(b: Bau, x: number, z: number): boolean {
+  if (!b.stell(SCHALTKASTEN, x, z)) return false;
+  b.sprengt.push({ art: 'kasten', x: x + 0.5, z: z + 0.5 });
+  b.schein(x + 0.5, 1.5, z + 0.5, 3.4, [0.16, 0.5, 0.72]);
+  return true;
+}
+/** Rechenzimmer: Bandmaschinen, eine Konsole, Lochkarten */
+export function rechenzimmer(b: Bau, r: Zimmer): void {
+  const { rng, x0, z0, x1, z1 } = r;
+  const z = rng() < 0.5 ? z0 : z1;
+  for (let x = x0; x <= x1; x++) if (rng() < 0.55) b.stell(BANDMASCHINE, x, z);
+  if (rng() < 0.6) b.stell(KONSOLE, x0 + 1, z === z0 ? z1 : z0, x0 + 2, z === z0 ? z1 : z0);
+  b.flach('tu_lochkarten', x0 + 1 + rng() * (x1 - x0), (z0 + z1 + 1) / 2, 1.6, rng() * 6);
+  toter(b, r, 0.3);
 }

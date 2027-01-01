@@ -189,7 +189,8 @@ export class Stations {
       const f = this.forth[i],
         b = this.back[i];
       if (f) this.set(f, i >= this.at);
-      if (b) this.set(b, i <= this.at);
+      // (das Gitter zum nächsten Ort hin ist dessen hinteres: Es bleibt zu)
+      if (b && (i <= this.at || b !== this.forth[i - 1])) this.set(b, i <= this.at);
     });
     this.settle();
     this.from = this.to = this.mood(this.at);

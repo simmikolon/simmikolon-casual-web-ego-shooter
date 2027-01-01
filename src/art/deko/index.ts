@@ -9,6 +9,7 @@ import { beuteDeko } from './beute';
 import { bueroDeko } from './buero';
 import { turmNeuDeko } from './turm-neu';
 import { turmDreiDeko } from './turm-drei';
+import { turmVierDeko } from './turm-vier';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
 import { geschossDeko } from './geschosse';
@@ -36,7 +37,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -54,6 +55,10 @@ function sonderbar(t: TurmDef | undefined): string[] {
   for (const art of ['luester', 'glocke']) if (t.haengt.some((h) => h.art === art)) out.push('tu_' + art, `tu_${art}_liegt`);
   if (t.automaten.length) out.push('tu_walze0', 'tu_walze1', 'tu_walze2', 'tu_walze3', 'tu_walze_gold', 'tu_walze_herz', 'tu_walze_schachtel', 'tu_walze_tod', 'tu_walze_bombe', 'tu_automat_aus');
   if (t.sprengt.some((s) => s.art === 'becken')) out.push('tu_becken_riss', 'tu_becken_leer');
+  if (t.sprengt.some((s) => s.art === 'kasten')) out.push('tu_kasten_aus');
+  if (t.ventile.length) out.push('tu_ventil');
+  if (t.schranken.length) out.push('tu_sender', 'tu_sender_aus');
+  if (t.rundtuer) out.push('tu_grosstuer');
   return out;
 }
 

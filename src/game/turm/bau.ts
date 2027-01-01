@@ -17,7 +17,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Fund, Haengt, Lauer, Lichtart, Sprengstoff, Tafel, TurmDef } from './plan';
+import type { Fund, Haengt, Lauer, Lichtart, Schranke, Sprengstoff, Tafel, TurmDef, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -118,6 +118,9 @@ export class Bau {
   /** Was herunterkommt, wenn man darauf schießt, und die Automaten (zimmer.ts stellt sie auf) */
   readonly schwebt: Haengt[] = [];
   readonly automaten: { x: number; z: number }[] = [];
+  readonly ventile: Ventil[] = [];
+  readonly schranken: Schranke[] = [];
+  readonly alarm: Lauer[] = [];
 
   constructor(
     readonly w: number,
@@ -445,6 +448,11 @@ export class Bau {
       Z = seite === 'N' ? Math.floor(z) + 0.03 : seite === 'S' ? Math.floor(z) + 0.97 : z;
     this.props.push({ sprite, x: X, y, z: Z, w, face: LAUF[seite], ...o });
   }
+  /** Dampfventil an der Wand `seite` des Raums, in der offenen Zelle (x,z) davor (dampf.ts) */
+  ventil(seite: Seite, x: number, z: number): void {
+    const [a, b] = { N: [0, 1], S: [0, -1], W: [1, 0], O: [-1, 0] }[seite];
+    this.ventile.push({ x: seite === 'W' ? Math.floor(x) : seite === 'O' ? Math.floor(x) + 1 : x, z: seite === 'N' ? Math.floor(z) : seite === 'S' ? Math.floor(z) + 1 : z, a, b });
+  }
   flach(sprite: string, x: number, z: number, w: number, rot = 0): void {
     this.props.push({ sprite, x, y: 0.015, z, w, flat: true, rot });
   }
@@ -471,7 +479,7 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten' | 'ventile' | 'schranken' | 'alarm'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
@@ -518,7 +526,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, glasdach: this.daecher },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, glasdach: this.daecher },
     };
   }
 

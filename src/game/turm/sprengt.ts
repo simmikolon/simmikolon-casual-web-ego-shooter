@@ -2,12 +2,12 @@
 // erwischt, und reißen mit, was danebensteht: die Brut, den Spieler, das nächste Fass. Zwischen Treffer und Knall bleibt ein Augenblick, in dem
 // es zischt. Ein Fass hinterlässt eine Lache, die beide Seiten verätzt. Die Tanks im Labor bekommen erst Sprünge, dann platzen sie, und was
 // darin schwamm, steht auf eigenen Füßen: in manchen lebt es noch, in wenigen liegt etwas Brauchbares. Aus den Schaubecken des Aquariums kommt
-// dazu das Wasser, und das reißt alles mit, was davorsteht.
+// dazu das Wasser, und das reißt alles mit, was davorsteht. Ein Schaltkasten, der drei Treffer abbekommt, entlädt sich in alles, was in der Nähe ist.
 //
 // Wo sie stehen, sagt die Etage (TurmDef.sprengt); Turm meldet Schüsse und Explosionen (schuss, druckwelle).
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
-import { klirr, rauscht, zischt } from '../../klang/turm';
+import { klirr, knistert, rauscht, zischt } from '../../klang/turm';
 import { PLAYER_R, WHITE } from '../common';
 import type { Game } from '../game';
 import type { Sprengstoff } from './plan';
@@ -25,15 +25,19 @@ const TANK_HAELT = 5;
 const LACHE = { R: 1.35, t: 7, takt: 0.5, brut: 1, selbst: 4 };
 /** Der Schwall aus einem Schaubecken: so weit, so viel Schaden, und so heftig stößt er */
 const SCHWALL = { R: 4.6, brut: 5, stoss: 11 };
+/** Die Entladung aus einem Schaltkasten: so weit, so viele trifft sie höchstens; so viel Schaden an Brut und Spieler (der steht zum Glück isoliert) */
+const STROM = { R: 6.5, zahl: 7, brut: 13, selbst: 9, nah: 2.1 };
+const KASTEN_HAELT = 3;
 const DICK = 0.36;
-/** Aus Glas, steht fest an seinem Platz */
-const glaesern = (s: Sprengstoff): boolean => s.art === 'tank' || s.art === 'becken';
+/** Ein Möbel: steht fest an seinem Platz, und eine Kugel muss an ihm enden */
+const glaesern = (s: Sprengstoff): boolean => s.art === 'tank' || s.art === 'becken' || s.art === 'kasten';
 
 const GIFT: RGB = [0.5, 1, 0.3],
   GIFT_DUNKEL: RGB = [0.1, 0.3, 0.07],
   FLAMME: RGB = [0.45, 0.82, 1],
   SCHERBE: RGB = [0.7, 1, 0.85],
-  WASSER: RGB = [0.3, 0.78, 1];
+  WASSER: RGB = [0.3, 0.78, 1],
+  FUNKE: RGB = [0.55, 0.9, 1];
 const tmpL: [number, number, number] = [1, 1, 1];
 
 interface Ding extends Sprengstoff {
@@ -51,12 +55,13 @@ export class Sprengt {
   /** so viele sind schon hochgegangen bzw. geplatzt (für die Auswertung) */
   knalle = 0;
   geplatzt = 0;
+  entladen = 0;
 
   constructor(
     private readonly g: Game,
     def: readonly Sprengstoff[],
   ) {
-    this.list = def.map((s, nr) => ({ ...s, nr, y: glaesern(s) ? 0 : g.arena.groundAt(s.x, s.z), haelt: glaesern(s) ? TANK_HAELT : 1, zuend: -1, weg: false }));
+    this.list = def.map((s, nr) => ({ ...s, nr, y: glaesern(s) ? 0 : g.arena.groundAt(s.x, s.z), haelt: s.art === 'kasten' ? KASTEN_HAELT : glaesern(s) ? TANK_HAELT : 1, zuend: -1, weg: false }));
   }
 
   /** Eine Kugel fliegt von (ax,az) nach (bx,bz): Was sie streift, geht hoch – ein Tank nur, wenn sie an ihm endet */
@@ -97,13 +102,14 @@ export class Sprengt {
     const { g } = this;
     s.haelt -= n;
     if (s.haelt <= 0) this.platzt(s);
-    else for (let i = 0; i < 5; i++) g.parts.spawn(s.x + rand(-0.55, 0.55), rand(0.9, 1.9), s.z + rand(-0.55, 0.55), rand(-1, 1), rand(-0.4, 1), rand(-1, 1), 0.5, 0.024, i & 1 ? SCHERBE : s.art === 'becken' ? WASSER : GIFT, 8, 0.8);
+    else for (let i = 0; i < 5; i++) g.parts.spawn(s.x + rand(-0.55, 0.55), rand(0.9, 1.9), s.z + rand(-0.55, 0.55), rand(-1, 1), rand(-0.4, 1), rand(-1, 1), 0.5, 0.024, s.art === 'kasten' ? FUNKE : i & 1 ? SCHERBE : s.art === 'becken' ? WASSER : GIFT, 8, 0.8);
   }
 
   /** Ein Tank platzt: das Glas, die Brühe – und was darin war, kommt auf der Seite heraus, auf der Platz ist */
   private platzt(s: Ding): void {
     const { g } = this;
     s.weg = true;
+    if (s.art === 'kasten') return this.entlaedt(s);
     this.geplatzt++;
     const frei = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
       .map(([a, b]) => ({ x: s.x + a, z: s.z + b, a, b }))
@@ -125,6 +131,30 @@ export class Sprengt {
     const was = (s.nr * 7 + 3) % 24;
     if (was % 3 === 0) g.director.spawnPack(nass ? 'leaper' : was % 2 ? 'imp' : 'spitter', nass || was % 2 ? 2 : 1, { x: frei.x, z: frei.z });
     else if (was % 8 === 1) g.pickups.push({ x: frei.x, z: frei.z, y: g.arena.groundAt(frei.x, frei.z) + 0.3, kind: 'heart', t: 0, ttl: 1e9, orbit: false, homing: false });
+  }
+
+  /** Der Schaltkasten: Der Strom springt auf die nächsten über, die er sehen kann */
+  private entlaedt(s: Ding): void {
+    const { g } = this;
+    this.entladen++;
+    const sicht = (x: number, z: number): boolean => {
+      const d = Math.hypot(x - s.x, z - s.z) || 1;
+      return g.arena.los(s.x + ((x - s.x) / d) * 0.95, s.z + ((z - s.z) / d) * 0.95, x, z, g.arena.shot);
+    };
+    const ziele = g.enemies.filter((e) => g.solidFoe(e) && Math.hypot(e.x - s.x, e.z - s.z) < STROM.R && sicht(e.x, e.z)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z));
+    for (const e of ziele.slice(0, STROM.zahl)) {
+      g.arcs.push({ pts: [s.x, 1.3, s.z, e.x, e.y + e.def.h * 0.55, e.z], t: 0, life: 0.34, col: FUNKE });
+      g.damage(e, STROM.brut, 0, 0, e.x, e.y + e.def.h * 0.55, e.z, true);
+    }
+    // (wo niemand steht, schlägt er in den Boden)
+    for (let i = ziele.length; i < 4; i++) {
+      const w = rand(0, 6.283);
+      g.arcs.push({ pts: [s.x, 1.3, s.z, s.x + Math.cos(w) * 1.7, 0.05, s.z + Math.sin(w) * 1.7], t: 0, life: 0.3, col: FUNKE });
+    }
+    g.parts.burst(s.x, 1.2, s.z, 60, FUNKE, 6, 0.9, 0.03, 7, 1, true);
+    g.flashes.push({ x: s.x, y: 1.3, z: s.z, radius: 9, col: FUNKE, t: 0, life: 0.45, ball: 0 });
+    g.sfx.play(knistert, g.volAt(s.x, s.z) * 1.3);
+    if (Math.hypot(g.x - s.x, g.z - s.z) < STROM.nah) g.hurt(STROM.selbst, s.x, s.z, 'kasten');
   }
 
   /** Das Wasser schießt nach (a,b) heraus: Was davorsteht, fliegt */
@@ -211,7 +241,7 @@ export class Sprengt {
         d = Math.hypot(dx, dz);
       if (d > 34 || (d > 3 && dx * Math.cos(cam.yaw) + dz * Math.sin(cam.yaw) < 0)) continue;
       if (glaesern(s)) {
-        if (s.weg || s.haelt < TANK_HAELT) this.tank(r, cam, s, d);
+        if (s.weg || (s.art !== 'kasten' && s.haelt < TANK_HAELT)) this.tank(r, cam, s, d);
         continue;
       }
       if (s.weg) continue;
@@ -228,13 +258,15 @@ export class Sprengt {
 
   /** Über den vier Seiten des Möbels liegt, was aus ihm geworden ist */
   private tank(r: Renderer, cam: Camera, s: Ding, d: number): void {
-    const rect = r.prop((s.art === 'tank' ? 'tu_tank_' : 'tu_becken_') + (s.weg ? 'leer' : 'riss'), d, 1);
+    const kasten = s.art === 'kasten';
+    if (kasten && !s.weg) return;
+    const rect = r.prop(kasten ? 'tu_kasten_aus' : (s.art === 'tank' ? 'tu_tank_' : 'tu_becken_') + (s.weg ? 'leer' : 'riss'), d, 1);
     if (!rect) return;
     const O = 0.506;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if ((cam.x - s.x) * a + (cam.z - s.z) * b < O) continue;
       r.lights.sample(s.x + a * 0.8, 1.2, s.z + b * 0.8, tmpL, 0.25);
-      r.world.wallQuad(rect, s.x + a * O + b * 0.5, s.z + b * O - a * 0.5, s.x + a * O - b * 0.5, s.z + b * O + a * 0.5, 0, 3, 0, 0, rect.w, rect.h, tmpL);
+      r.world.wallQuad(rect, s.x + a * O + b * 0.5, s.z + b * O - a * 0.5, s.x + a * O - b * 0.5, s.z + b * O + a * 0.5, 0, kasten ? 2 : 3, 0, 0, rect.w, rect.h, tmpL);
     }
   }
 }

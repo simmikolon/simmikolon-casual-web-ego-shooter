@@ -21,9 +21,12 @@ const TON: Record<Raumart, Ton> = {
   dach: { rauscht: [['bandpass', 420, 2.2, 0.3, 0.13, 170], ['bandpass', 1050, 3, 0.07, 0.19, 320], ['lowpass', 170, 0.6, 0.16]] },
   kabine: { rauscht: [['bandpass', 240, 1.2, 0.16, 0.5, 30], ['bandpass', 700, 2.6, 0.05, 0.16, 180]], summt: [['sawtooth', 62, 0.012], ['sine', 124, 0.02]] },
   hotel: { rauscht: [['lowpass', 150, 0.8, 0.24, 0.05, 30], ['bandpass', 480, 3, 0.03, 0.06, 90]], summt: [['sine', 60, 0.03], ['triangle', 180.4, 0.004]] },
-  tiefsee: { rauscht: [['lowpass', 130, 1.1, 0.4, 0.07, 50], ['bandpass', 260, 4, 0.08, 0.05, 90]], summt: [['sine', 41, 0.07], ['sine', 61.6, 0.02]] },
+  tiefsee: { rauscht: [['lowpass', 130, 1.1, 0.4, 0.07, 50], ['bandpass', 260, 4, 0.08, 0.05, 90]], summt: [['sine', 41, 0.03], ['sine', 61.6, 0.014]] },
   casino: { rauscht: [['bandpass', 700, 0.6, 0.03], ['lowpass', 170, 0.6, 0.14]], summt: [['sine', 130.8, 0.012], ['sine', 196.4, 0.009], ['triangle', 329.2, 0.004]] },
-  kapelle: { rauscht: [['bandpass', 320, 2.6, 0.1, 0.05, 110], ['lowpass', 140, 0.7, 0.22]], summt: [['sine', 65.4, 0.05], ['sine', 98.2, 0.028], ['triangle', 131.2, 0.006]] },
+  kapelle: { rauscht: [['bandpass', 320, 2.6, 0.1, 0.05, 110], ['lowpass', 140, 0.7, 0.22]], summt: [['sine', 65.4, 0.022], ['sine', 98.2, 0.014], ['triangle', 131.2, 0.006]] },
+  heizung: { rauscht: [['lowpass', 120, 1, 0.3, 0.3, 24], ['bandpass', 1900, 0.5, 0.016, 0.08, 500]], summt: [['sine', 48, 0.026], ['sawtooth', 96.5, 0.005]] },
+  bank: { rauscht: [['lowpass', 210, 0.5, 0.14, 0.04, 30], ['bandpass', 760, 0.8, 0.014]], summt: [['sine', 110, 0.012], ['triangle', 660.8, 0.0014]] },
+  rechenwerk: { rauscht: [['bandpass', 480, 0.6, 0.09, 0.11, 30], ['highpass', 3200, 0.5, 0.012]], summt: [['sine', 73.4, 0.018], ['square', 146.8, 0.0022], ['sine', 148.6, 0.01]] },
 };
 
 export class Raumton {
@@ -151,6 +154,21 @@ const laeutet = ({ t, out, tone }: Kit): void => {
   for (const [f, v] of [[82, 0.07], [164.6, 0.05], [247, 0.025]] as const) tone('sine', f, f, t, 2.8, v, out);
 };
 
+/** Ein Rohr schlägt, dann lässt irgendwo ein Ventil nach */
+const rohrschlag = ({ t, out, tone, burst }: Kit): void => {
+  for (let i = 0, s = 0; i < 4; i++, s += w(0.12, 0.3)) tone('triangle', w(190, 260), 150, t + s, 0.16, 0.04, out), burst('bandpass', 1400, 8, t + s, 0.05, 0.05, out);
+  burst('highpass', 2600, 0.6, t + 1.2, 1.1, 0.03, out, 1800);
+};
+/** Münzen laufen durch ein Zählwerk, allein */
+const zaehlt = ({ t, out, tone }: Kit): void => {
+  for (let i = 0; i < 18; i++) tone('triangle', w(2600, 3600), 2600, t + i * 0.07, 0.04, 0.022, out);
+};
+/** Die Maschine denkt: Relais, dann eine Antwort in drei Tönen */
+const rechnet = ({ t, out, tone, burst }: Kit): void => {
+  for (let i = 0; i < 16; i++) burst('bandpass', w(1400, 2400), 7, t + i * 0.05 + w(0, 0.02), 0.015, 0.16, out);
+  for (const [i, f] of [392, 311, 466].entries()) tone('square', f, f, t + 0.95 + i * 0.16, 0.12, 0.016, out);
+};
+
 const EREIGNIS: Record<Raumart, readonly ((k: Kit) => void)[]> = {
   halle: [musik, schrei, aechzt],
   buero: [telefon, telefon, schrei, piept],
@@ -167,5 +185,8 @@ const EREIGNIS: Record<Raumart, readonly ((k: Kit) => void)[]> = {
   tiefsee: [walruf, walruf, blubbert, aechzt],
   casino: [gewinn, gewinn, piept, schrei],
   kapelle: [chor, laeutet, aechzt, chor],
+  heizung: [rohrschlag, rohrschlag, aechzt, tropft],
+  bank: [zaehlt, telefon, schrei, aechzt],
+  rechenwerk: [rechnet, rechnet, piept, aechzt],
 };
 export const ereignis = (k: Kit, art: Raumart): void => EREIGNIS[art][Math.floor(Math.random() * EREIGNIS[art].length)](k);

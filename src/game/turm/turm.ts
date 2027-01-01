@@ -19,11 +19,13 @@ import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
 import { Automaten } from './automaten';
+import { Dampf } from './dampf';
 import { Faellt } from './faellt';
 import { Fahrt } from './fahrt';
 import { Funk } from './funk';
 import { Glas } from './glas';
 import { Sprengt } from './sprengt';
+import { Strahlen } from './strahlen';
 import { helligkeit, type TurmDef } from './plan';
 
 /** So nah (Schritte) muss man kommen, damit sich regt, was in den Fluren wartet – und so nah, wenn man es schon sehen kann */
@@ -36,6 +38,8 @@ const EREIGNIS = [7, 19] as const;
 /** Pause zwischen zwei Wellen – und nach einem Fürsten */
 const PAUSE = 14,
   PAUSE_FUERST = 24;
+/** So groß (Halbmesser) ist die runde Tür des Haupttresors */
+const RUND = 1.78;
 /** So viel vom fehlenden Leben bringt die Fahrt zurück */
 const ERHOLT = 0.5;
 
@@ -77,6 +81,8 @@ export class Turm {
   readonly sprengt: Sprengt;
   readonly faellt: Faellt;
   readonly automaten: Automaten;
+  readonly dampf: Dampf;
+  readonly strahlen: Strahlen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
   readonly kabine: Fahrt | null;
@@ -90,6 +96,8 @@ export class Turm {
     this.sprengt = new Sprengt(g, def.sprengt);
     this.faellt = new Faellt(g, def.haengt);
     this.automaten = new Automaten(g, def.automaten);
+    this.dampf = new Dampf(g, def.ventile);
+    this.strahlen = new Strahlen(g, def.schranken, def.alarm);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
     this.wartet = def.lauer.map(() => true);
@@ -169,6 +177,8 @@ export class Turm {
     this.sprengt.update(dt);
     this.faellt.update(dt);
     this.automaten.update(dt);
+    this.dampf.update(dt);
+    this.strahlen.update(dt);
     this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
@@ -227,6 +237,8 @@ export class Turm {
     this.sprengt.schuss(ax, az, bx, bz);
     this.faellt.schuss(ax, az, bx, bz);
     this.automaten.schuss(ax, az, bx, bz);
+    this.dampf.schuss(ax, az, bx, bz);
+    this.strahlen.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
@@ -234,6 +246,8 @@ export class Turm {
     this.sprengt.druckwelle(x, z, R);
     this.faellt.druckwelle(x, z, R);
     this.automaten.druckwelle(x, z, R);
+    this.dampf.druckwelle(x, z, R);
+    this.strahlen.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -284,6 +298,8 @@ export class Turm {
     this.sprengt.draw(r, cam, time);
     this.faellt.draw(r, cam, time);
     this.automaten.draw(r, cam, time);
+    this.dampf.draw(r, cam, time);
+    this.strahlen.draw(r, cam, time);
     this.kabine?.draw(r, cam);
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
@@ -329,7 +345,8 @@ export class Turm {
         const weg = gt.pos * gt.half * 0.95;
         wand('tu_aufzugtuer', -gt.half - weg, -weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
         wand('tu_aufzugtuer', gt.half + weg, weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
-      } else {
+      } else if (this.def.rundtuer && gt.cells.includes(this.def.rundtuer[1] * A.w + this.def.rundtuer[0])) this.rundtuer(r, gt, quer, d, s > 0 ? 1 : -1);
+      else {
         const hoch = gt.pos * (gt.height - 0.25);
         for (let c = 0; c < gt.cells.length; c++) wand('tu_rolltor', c - gt.half, c + 1 - gt.half, gt.y + hoch, gt.y + gt.height, 0, 4 - (gt.height - hoch), 1, 4);
       }
@@ -344,6 +361,24 @@ export class Turm {
         else r.world.wallQuad(white, gt.x - 0.4, gt.z + off, gt.x + 0.4, gt.z + off, y, y + 0.09, 1, 1, 3, 3, WHITE, c, 1);
       }
     }
+  }
+
+  /** Die Tür des Haupttresors: eine Scheibe aus Stahl vor der Wand, die zur Seite rollt */
+  private rundtuer(r: Renderer, gt: Gate, quer: boolean, d: number, s: number): void {
+    const rect = r.prop('tu_grosstuer', d, RUND * 2);
+    if (!rect) return;
+    const weg = gt.pos * RUND * 2.1,
+      w = weg / RUND + Math.PI / 4,
+      off = s * 0.54;
+    // (gesehen wird sie von der Seite s; rechts ist dort, wohin die Wand von links nach rechts läuft)
+    const lauf = quer ? s : -s;
+    const ecke = (k: number): [number, number, number] => {
+      const a = Math.cos(w - k * (Math.PI / 2) + Math.PI / 2) * RUND * Math.SQRT2,
+        y = gt.y + 1.3 + Math.sin(w - k * (Math.PI / 2) + Math.PI / 2) * RUND * Math.SQRT2,
+        u = weg - a * lauf;
+      return quer ? [gt.x + off, y, gt.z + u] : [gt.x + u, y, gt.z + off];
+    };
+    r.world.quad(rect, ecke(0), ecke(1), ecke(2), ecke(3), 0, 0, rect.w, rect.h, tmpL);
   }
 
   /** Glastüren: sie fahren zur Seite in die Wand */

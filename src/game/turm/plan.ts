@@ -37,9 +37,9 @@ export interface Tafel {
   phase: number;
 }
 
-/** Was man besser nicht trifft (sprengt.ts): Giftfass, Gasflasche – oder ein Tank oder Schaubecken, in dem etwas schwimmt (x, z: Mitte) */
+/** Was man besser nicht trifft (sprengt.ts): Giftfass, Gasflasche, Schaltkasten – oder ein Tank oder Schaubecken, in dem etwas schwimmt (x, z: Mitte) */
 export interface Sprengstoff {
-  art: 'fass' | 'gas' | 'tank' | 'becken';
+  art: 'fass' | 'gas' | 'tank' | 'becken' | 'kasten';
   x: number;
   z: number;
 }
@@ -53,8 +53,24 @@ export interface Haengt {
   w: number;
 }
 
+/** Ein Ventil an der Wand (dampf.ts): Es sitzt bei (x,z) und bläst nach (a,b) */
+export interface Ventil {
+  x: number;
+  z: number;
+  a: number;
+  b: number;
+}
+
+/** Eine Lichtschranke zwischen zwei Sendern (strahlen.ts) */
+export interface Schranke {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+}
+
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
-export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle';
+export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk';
 
 export interface TurmDef {
   /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
@@ -73,6 +89,12 @@ export interface TurmDef {
   haengt: Haengt[];
   /** Spielautomaten (automaten.ts) */
   automaten: { x: number; z: number }[];
+  ventile: Ventil[];
+  schranken: Schranke[];
+  /** Wer kommt, wenn eine Schranke anschlägt, und von wo */
+  alarm: Lauer[];
+  /** Dieses Rolltor (seine erste Zelle) ist die runde Tür des Haupttresors */
+  rundtuer?: [number, number];
   /** So viele Gasflaschen stehen auf den Kampfplätzen (bau.ts sucht ihnen Ecken) */
   gas?: number;
   raum: Raumart;
