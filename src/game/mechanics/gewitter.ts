@@ -80,9 +80,10 @@ export class Gewitter {
     return this.rods.length > 0;
   }
 
+  /** In einem Level gewittert es nur an der Station, die Räder hat: Stations ruft das an jedem neuen Ort. */
   init(): void {
     const g = this.g;
-    this.rods = (g.arena.def.rods ?? []).map((r, i) => ({ ...r, y: g.arena.groundAt(r.x + 1.2, r.z), t: -1, at: 1, seed: i * 17 }));
+    this.rods = ((g.stations?.now ?? g.arena.def).rods ?? []).map((r, i) => ({ ...r, y: g.arena.groundAt(r.x + 1.2, r.z), t: -1, at: 1, seed: i * 17 }));
   }
 
   /** Lädt sich ein Rad auf? Dann die Sekunden, bis das erste einschlägt (sonst 0). */

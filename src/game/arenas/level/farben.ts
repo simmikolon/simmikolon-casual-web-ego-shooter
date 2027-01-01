@@ -1,4 +1,4 @@
-// Lichtfarben des Abstiegs, die mehrere Orte brauchen
+// Lichtfarben, die mehrere Orte der Level brauchen
 import type { RGB } from '../../../gfx/renderer';
 
 export const KERZE: RGB = [1, 0.66, 0.28];

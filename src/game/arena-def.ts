@@ -179,6 +179,8 @@ export interface StationDef {
   bossKind?: ArenaDef['bossKind'];
   /** Hier treibt Funkenflug, und der Funkensturm zieht auf (siehe ArenaDef.embers) */
   embers?: boolean;
+  /** Hier gewittert es, und der Blitz fährt in diese Räder (siehe ArenaDef.rods) */
+  rods?: RodDef[];
   /** steht bei der Ankunft unter dem Namen */
   tip?: string;
 }

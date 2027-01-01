@@ -21,7 +21,7 @@ import { ECHSEN, GLUTGRUFT } from './abstieg/glutgruft';
 import { HOELLENTOR, titan } from './abstieg/hoellentor';
 import { KIRCHE } from './abstieg/kirche';
 import { MARTER } from './abstieg/marter';
-import { einrichtung, plan, type Platz } from './abstieg/werk';
+import { einrichtung, plan, type Platz } from './level/werk';
 
 /** Wo jeder Teil liegt; y = sein Boden in Viertelschritten */
 const ACKER: Platz = { bau: FRIEDHOF, x: 0, z: 70, y: 12 },

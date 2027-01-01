@@ -1,10 +1,10 @@
 // Die Wege dazwischen: Treppen hinab und ein Stollen durch das Gebein. Hier wird nicht gekämpft – man hört nur, was unten wartet.
 import { T } from '../../../art/tiles/ids';
 import { type CellType, type Seg, h2 } from '../../arena';
-import { GLUT, KERZE } from './farben';
+import { GLUT, KERZE } from '../level/farben';
 import { schaedel } from './gebein';
-import { treppe } from './stein';
-import type { Bau } from './werk';
+import { treppe } from '../level/stein';
+import type { Bau } from '../level/werk';
 
 const DECKE = 2.5;
 const waende = (h: number, unten: (r: number) => number, mitte: (r: number) => number): Seg[] =>

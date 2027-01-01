@@ -488,7 +488,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "daa1ce9d325fde30"
+      "bild": "a5b1f5fe5037fbba"
     },
     "bild-beinhaus": {
       "stand": {
@@ -651,6 +651,29 @@
       },
       "bild": "74dbc07b04375f34"
     },
+    "bild-schlucht": {
+      "stand": {
+        "t": 13.40917,
+        "score": 209,
+        "kills": 25,
+        "wave": 3,
+        "hp": 120,
+        "pos": [
+          21.67796,
+          1,
+          26.19561,
+          10.93707
+        ],
+        "level": 2,
+        "alive": 11,
+        "dead": false,
+        "gegner": 11,
+        "gegnerSumme": 299.87194,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "e2854fb08a46a699"
+    },
     "bild-sonnengrab": {
       "stand": {
         "t": 41.47583,
@@ -719,6 +742,29 @@
         "boss": false
       },
       "bild": "5df7e9e82aa67b59"
+    },
+    "bild-zwingburg": {
+      "stand": {
+        "t": 40.01667,
+        "score": 4166,
+        "kills": 23,
+        "wave": 12,
+        "hp": 120,
+        "pos": [
+          69,
+          4.5,
+          13,
+          12.56637
+        ],
+        "level": 2,
+        "alive": 0,
+        "dead": false,
+        "gegner": 0,
+        "gegnerSumme": 0,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "2bdc6ac964c1bca2"
     },
     "kern-arc": {
       "stand": {
@@ -907,6 +953,9 @@
     },
     "sim-sonnengrab": {
       "sim": "SIM sonnengrab pilger\nrun 0: t=360s kills=482 score=59681 wave=7 geschafft=6 relikt=4@16/23/174 wahl=lead/plasma/lead schuss=1329 ampullen=26 leer=0 wellen=72:2:21:0,71:0:22:0,51:0:29:0 gedränge=[1.8^8/7 3.2^9/13] zurück=0 takt=4.4/2.8/3.5/3.2/1.3/0.7 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=270s:84:4.2:37:8.0|0s:0:0.0:0:0.0 halt=23.0.0.0.0.7.47.0.24.10.2:0:0.76 20.0.0.0.0.5.60.0.15.9.6:13:0.60 2.0.0.0.0.1.33.0.65.0.6:41:0.24 0.0.0.0.0.0.0.0.100.0.0:0:0.00 41.10.0.0.0.2.19.0.28.10.4:0:1.19 28.17.0.1.0.0.23.0.31.11.2:0:1.26 0.0.0.0.0.0.0.0.100.0.9:0:1.89 24.16.0.0.0.1.13.0.46.10.0:0:1.15 51.0.0.0.0.1.19.0.29.12.6:0:1.30 0.0.0.0.0.0.0.0.100.0.1:0:2.07 39.0.0.0.0.0.58.0.3.9.9:0:1.18 38.4.0.0.0.6.37.0.15.17.0:0:1.09 verlauf=52/37/1.8/23/0/3/17 14/63/3.0/1/60/1/14 14/6/3.4/56/21/1/14 0/0/1.0/100/0/0/0 25/45/2.8/17/0/1/25 18/44/4.4/6/30/1/18 0/8/3.9/65/13/0/0 0/39/2.4/52/0/0/0 0/89/6.0/0/0/0/0 0/3/6.0/85/0/0/0 0/64/6.0/11/0/0/0 23/84/5.7/0/20/2/12 cores=3 kerne=arc:0,blast:0,plasma:1,saw:0,burn:0,lead:2 entl=6 nova=5 sprung=42 rammen=36/44/0/14 gnade=7/4/5/95/0 glut=0 fürst=1 altar=2 kraft=3 licht=1/0 segen=domino+ember+boom multi=12 male=28 dieb=0/2 galle=0 eigentor=9 funken=0/0 brocken=0/0 brand=0 nebel=0 sog=7 leere=0/4 wurf=6/80 lampe=0 türen=0 rotten=3/0 grauen=2/0/0/0 feuer=46/12/5 sturz=7/0/4 marodeur=2/0/2/0 gerippe=5/2/2 maul=3/0/0 schaden=revenant:35,leaper:25,knall:18,spit:17,fire:14,curse:14,skull:12,imp:11 brut=revenant:15,grunt:106,spitter:25,imp:147,skull:101,thief:2,pyro:28,bloater:11,lord:1,leaper:19,alb:4,rattler:4,toad:2,bat:25,maw:4,wraith:8,brute:1,marauder:2 mut=hunt lv%=24/10/0/28/0/39 | 30s:hp68/n12/x2 60s:hp114/n1/x4 90s:hp120/n0/x1 120s:hp120/n0/x1 150s:hp95/n10/x4 180s:hp107/n8/x6 210s:hp120/n0/x1 240s:hp120/n10/x6 270s:hp120/n3/x6 300s:hp120/n0/x6 330s:hp120/n19/x6 360s:hp117/n12/x6"
+    },
+    "sim-zwingburg": {
+      "sim": "SIM zwingburg pilger\nrun 0: t=360s kills=745 score=119490 wave=8 geschafft=7 relikt=4@8/24/108 wahl=plasma/-/arc/blast schuss=770 ampullen=52 leer=0 wellen=84:2:17:0,49:4:15:0,41:3:13:0,52:0:19:0 gedränge=[1.0^5/5 1.8^8/7] zurück=0 takt=2.3/2.1/1.2/1.2/0.9/0.7 0.0/0.0/0.0/0.0/0.0/0.0 fürstkampf=264s:140:4.9:32:4.8|6s:87:6.0:0:3.3 halt=19.0.0.0.0.9.49.0.23.9.4:0:0.46 24.0.0.0.0.19.52.0.4.9.1:0:0.66 3.0.0.0.0.24.43.0.30.1.9:75:0.79 10.0.0.0.0.0.16.0.74.1.5:0:1.19 52.0.0.0.0.0.28.0.20.6.4:0:0.90 20.0.0.0.0.3.11.0.66.3.5:0:1.80 51.2.0.0.0.0.17.0.30.5.5:0:1.90 20.1.0.0.0.1.44.0.34.6.7:0:1.18 65.0.0.0.0.0.21.0.14.6.4:0:1.16 0.0.0.0.0.0.0.0.100.0.2:0:1.58 43.3.0.1.0.0.14.0.39.7.0:0:1.63 46.0.0.0.0.0.25.0.29.6.1:18:1.33 verlauf=25/55/2.2/11/0/2/17 9/54/3.2/3/0/1/9 18/10/4.0/9/52/2/10 0/23/4.8/63/0/0/0 11/96/5.9/11/11/1/11 0/37/4.7/52/0/0/0 19/121/6.0/5/19/1/19 43/47/3.9/44/43/1/43 0/141/6.0/3/0/0/0 0/6/3.4/85/0/0/0 30/62/3.6/20/30/2/15 15/93/6.0/5/0/1/15 cores=3 kerne=arc:1,blast:1,plasma:1,saw:0,burn:0,lead:0 entl=1 nova=0 sprung=37 rammen=33/34/3/0 gnade=8/4/6/120/0 glut=0 fürst=1 altar=3 kraft=4 licht=0/0 segen=twin+swift+boom+heavy multi=8 male=62 dieb=1/2 galle=0 eigentor=4 funken=0/0 brocken=0/0 brand=0 nebel=1 lampe=0 türen=0 rotten=3/1 grauen=2/0/0/0 feuer=27/5/4 sturz=5/0/2 marodeur=2/0/3/0 gerippe=1/0/0 maul=2/1/0 schaden=brute:43,curse:36,knall:19,leaper:17,skull:17,fire:15,slag:15,imp:7 brut=imp:178,leaper:22,grunt:135,skull:165,bloater:104,pyro:23,thief:2,revenant:11,lord:2,bat:49,spitter:19,alb:10,toad:3,wraith:10,brute:1,rattler:7,banshee:1,ringer:1,maw:3,marauder:3,basilisk:1 mut=powder lv%=8/14/0/27/0/50 | 30s:hp95/n9/x4 60s:hp87/n3/x4 90s:hp120/n0/x4 120s:hp120/n0/x6 150s:hp120/n6/x6 180s:hp120/n7/x6 210s:hp120/n0/x6 240s:hp120/n12/x6 270s:hp120/n3/x6 300s:hp120/n0/x1 330s:hp120/n8/x6 360s:hp105/n2/x6"
     },
     "titel": {
       "stand": {

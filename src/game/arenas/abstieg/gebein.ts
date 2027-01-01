@@ -5,9 +5,9 @@ import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, h2 } from '../../arena';
 import { VIOLET } from '../common';
-import { KERZE, SUD } from './farben';
-import { ALTAR, block, durchgang, pfuetzen, treppe } from './stein';
-import { type Bau, EAST, NORTH, SOUTH, WEST } from './werk';
+import { KERZE, SUD } from '../level/farben';
+import { ALTAR, block, durchgang, pfuetzen, treppe } from '../level/stein';
+import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
 
 /**
  *   # Mauer   F f Schauseite (hoch, niedrig)   K neben dem Gitter   Q V Fallgitter   n Portal   t Terrasse   b Brüstung   ^ Stufen

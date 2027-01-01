@@ -146,7 +146,7 @@ export class Stations {
     gt.pos = shut ? 0 : 1;
   }
 
-  /** Hier ist man jetzt: nur hier tritt die Brut an, und nur hier fällt Glut vom Himmel, wenn es der Ort will. */
+  /** Hier ist man jetzt: nur hier tritt die Brut an, und nur hier fällt Glut vom Himmel oder der Blitz in die Räder, wenn es der Ort will. */
   private settle(): void {
     const { g } = this;
     this.done = this.open = false;
@@ -154,6 +154,7 @@ export class Stations {
     const hot = this.now.embers === true;
     if (hot && !g.arena.hasEmbers) g.hell.wake();
     g.arena.hasEmbers = hot;
+    g.gewitter.init();
     g.rifts.list.length = 0;
   }
 
@@ -231,7 +232,7 @@ export class Stations {
     g.rules.carry();
     g.director.restT = CALM;
     const { name, tip } = this.now;
-    g.notes.stage(name, 3.6, { over: 'STATION ' + (n + 1) + ' VON ' + this.list.length, sub: tip ?? this.now.waves + ' WELLEN', subCol: WHITE });
+    g.notes.stage(name, 3.6, { over: 'STATION ' + (n + 1) + ' VON ' + this.list.length, sub: tip ?? (this.now.waves === 1 ? 'EINE WELLE' : this.now.waves + ' WELLEN'), subCol: WHITE });
   }
 
   // ---------------------------------------------------------------- Bild

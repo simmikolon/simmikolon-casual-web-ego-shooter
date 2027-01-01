@@ -5,9 +5,9 @@ import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, h2 } from '../../arena';
 import { basalt, type Emit, felsbrocken, feuerschale, haufen, splitter, titanenhand } from '../../formen';
 import { VIOLET } from '../common';
-import { FEUER, KNOCHEN, SEELE } from './farben';
-import { ALTAR, durchgang } from './stein';
-import { type Bau, NORTH } from './werk';
+import { FEUER, KNOCHEN, SEELE } from '../level/farben';
+import { ALTAR, durchgang } from '../level/stein';
+import { type Bau, NORTH } from '../level/werk';
 
 /**
  *   # Fels   G Höllentor   C seine Türme   X Obsidiannadel   F Glutfall   V Fallgitter   , Dach   P Pfeiler

@@ -4,9 +4,9 @@ import { MASK_W, T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, h2 } from '../../arena';
 import { AMBER, CYAN, VIOLET } from '../common';
-import { GLUT } from './farben';
-import { ALTAR, block, durchgang, treppe } from './stein';
-import { type Bau, EAST, NORTH, SOUTH, WEST } from './werk';
+import { GLUT } from '../level/farben';
+import { ALTAR, block, durchgang, treppe } from '../level/stein';
+import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
 
 /**
  *   # Mauer   N X A M K Schauseite (immer höher)   Y Glutfall aus den Augen   G Mund   Q V Fallgitter

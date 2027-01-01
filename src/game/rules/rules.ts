@@ -133,7 +133,7 @@ export class Rules {
   /** So heißt die laufende Welle in den Bannern – an einer Station zählen nur deren eigene */
   private get title(): string {
     const S = this.g.stations;
-    return this.last ? 'LETZTE WELLE' : 'WELLE ' + (S ? S.wave + ' VON ' + S.now.waves : this.g.wave);
+    return this.last ? 'LETZTE WELLE' : S?.now.waves === 1 ? 'EINE WELLE' : 'WELLE ' + (S ? S.wave + ' VON ' + S.now.waves : this.g.wave);
   }
 
   /** Es geht zur nächsten Station: der Weg dorthin bricht die Rufserie nicht. */

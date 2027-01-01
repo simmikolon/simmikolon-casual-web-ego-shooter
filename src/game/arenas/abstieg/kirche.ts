@@ -4,8 +4,8 @@ import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, h2 } from '../../arena';
 import { AMBER, CYAN, VIOLET } from '../common';
-import { ALTAR, block, durchgang } from './stein';
-import { type Bau, EAST, SOUTH, WEST } from './werk';
+import { ALTAR, block, durchgang } from '../level/stein';
+import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
 
 /**
  *   H Kirchenwand   Q V Fallgitter   n Gang   c Chor   C Bündelpfeiler   k Schrein   a Seitenschiff   m Marmor   r Läufer

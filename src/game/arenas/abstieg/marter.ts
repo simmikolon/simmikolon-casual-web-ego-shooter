@@ -5,9 +5,9 @@ import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, h2 } from '../../arena';
 import { feuerschale } from '../../formen';
 import { AMBER, VIOLET } from '../common';
-import { FEUER, KERZE, KNOCHEN, SEELE } from './farben';
-import { ALTAR, block, durchgang, wahl } from './stein';
-import { type Bau, EAST, NORTH, WEST } from './werk';
+import { FEUER, KERZE, KNOCHEN, SEELE } from '../level/farben';
+import { ALTAR, block, durchgang, wahl } from '../level/stein';
+import { type Bau, EAST, NORTH, WEST } from '../level/werk';
 
 /**
  *   # Wand   Q Pfeiler   h Halle   z Zelle   : Runenring   B Altar   % Glut   f Glutfall   V O Fallgitter   Y Kohlenschale   T Streckbank   C Sarg

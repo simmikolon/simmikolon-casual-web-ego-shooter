@@ -126,7 +126,9 @@ export function gauge({ r, g, ui }: Frame): number {
 export const where = (g: Game): string => {
   if (!g.wave && g.director.lead) return 'MACH DICH BEREIT';
   const S = g.stations;
-  return S ? 'STATION ' + (S.at + 1) + '/' + S.list.length + ' - WELLE ' + Math.max(1, S.wave) + '/' + S.now.waves : 'WELLE ' + g.wave + '/' + g.rules.waves;
+  // (hat der Ort nur eine, braucht es keine Zahl)
+  if (S) return 'STATION ' + (S.at + 1) + '/' + S.list.length + (S.now.waves > 1 ? ' - WELLE ' + Math.max(1, S.wave) + '/' + S.now.waves : '');
+  return 'WELLE ' + g.wave + '/' + g.rules.waves;
 };
 
 /** Darunter, in der Zeile y: der Fürst; die Pause und der Ruf am Altar; die Letzten; der Pakt; das Ziel der Partie – was davon am dringendsten ist. Steht dort nichts: false. */

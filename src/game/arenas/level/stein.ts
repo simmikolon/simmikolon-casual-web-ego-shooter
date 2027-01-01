@@ -1,4 +1,4 @@
-// Was sich die Orte des Abstiegs an Steinen teilen: Blöcke, der Altar und die Durchgänge mit Fallgitter. Alle Kacheln gibt es schon in
+// Was sich die Orte der Level (Abstieg, Zwingburg) an Steinen teilen: Blöcke, der Altar und die Durchgänge mit Fallgitter. Alle Kacheln gibt es schon in
 // den anderen Arenen; das Gitter mit dem Schädel im Sturz sieht überall gleich aus, damit man es an jedem Ort als Ausgang erkennt.
 import { T } from '../../../art/tiles/ids';
 import { type CellType, type Seg, type Tex, h2 } from '../../arena';
@@ -51,3 +51,15 @@ export const pfuetzen = (list: [number, number, number, number][]): { nass: (x: 
   const e = (x: number, z: number): number => (nass(x, z) ? 1 : 0);
   return { nass, bits: (x, z) => e(x, z) | (e(x + 1, z) << 1) | (e(x, z + 1) << 2) | (e(x + 1, z + 1) << 3) };
 };
+
+/** Mauer der Höhe h, Reihe für Reihe: k = 0 ist der Fuß */
+export const reihen = (h: number, tex: (k: number) => Tex, von = 0): Seg[] =>
+  Array.from({ length: Math.ceil(h) - Math.floor(von) }, (_, i) => {
+    const k = Math.floor(von) + i;
+    return { y0: Math.max(k, von), y1: Math.min(h, k + 1), tex: tex(k) };
+  });
+export const mauer = (h: number, tex: (k: number) => Tex, more: Partial<CellType> = {}): CellType => ({ solid: true, height: h, ceil: 0, segs: reihen(h, tex), ...more });
+export const offen = (floorTex: Tex, more: Partial<CellType> = {}): CellType => ({ solid: false, height: 0, ceil: 0, floorTex, ...more });
+
+/** Ein Streuwert je Ort und Reihe: danach wählt eine Mauer ihre Kacheln */
+export const streu = (x: number, z: number, k = 0): number => h2(x * 7 + 3 + k * 13, z * 3 + 5);

@@ -4,8 +4,8 @@ import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Seg, type Tex, h2 } from '../../arena';
 import { AMBER, CYAN, GHOST, VIOLET } from '../common';
-import { ALTAR, block, durchgang, pfuetzen, seiten, treppe } from './stein';
-import { type Bau, EAST, SOUTH, WEST } from './werk';
+import { ALTAR, block, durchgang, pfuetzen, seiten, treppe } from '../level/stein';
+import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
 
 /**
  *   # Friedhofsmauer   T Turm   U V Stumpf des eingestürzten   F G J Schauseite   K Rückwand des Portals   Q Fallgitter   d Portal

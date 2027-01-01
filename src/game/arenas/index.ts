@@ -8,5 +8,6 @@ import { NEBELKLAMM } from './klamm';
 import { KRYPTA } from './krypta';
 import { RABENSTEIN } from './rabenstein';
 import { SONNENGRAB } from './sonnengrab';
+import { ZWINGBURG } from './zwingburg';
 
-export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, RABENSTEIN, HOELLE, NEBELKLAMM, SONNENGRAB, ABSTIEG];
+export const ARENAS: ArenaDef[] = [GRUFT, KRYPTA, BEINHAUS, RABENSTEIN, HOELLE, NEBELKLAMM, SONNENGRAB, ABSTIEG, ZWINGBURG];

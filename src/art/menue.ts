@@ -122,6 +122,8 @@ const ROMAN = [
   ['x...x', 'x...x', 'x...x', '.x.x.', '..x..'],
   ['x...x.x', 'x...x.x', 'x...x.x', '.x.x..x', '..x...x'],
   ['x...x.x.x', 'x...x.x.x', 'x...x.x.x', '.x.x..x.x', '..x...x.x'],
+  ['x...x.x.x.x', 'x...x.x.x.x', 'x...x.x.x.x', '.x.x..x.x.x', '..x...x.x.x'],
+  ['x.x...x', 'x..x.x.', 'x...x..', 'x..x.x.', 'x.x...x'],
 ];
 
 /** Der Grabstein der Arena i. look: 0 = offen, 1 = noch zu (Ketten darüber), 2 = bezwungen (ein Schädel obenauf) */

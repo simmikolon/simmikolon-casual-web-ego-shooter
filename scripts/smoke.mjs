@@ -41,9 +41,9 @@ const update = args.includes('--update');
 const cover = args.includes('--abdeckung');
 const filter = args.filter((a) => !a.startsWith('--'));
 
-const ARENAS = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab', 'abstieg'];
+const ARENAS = ['gruft', 'krypta', 'beinhaus', 'rabenstein', 'hoelle', 'klamm', 'sonnengrab', 'abstieg', 'zwingburg'];
 /** ... und die fünf, über die sich die Kerne und die klassischen Waffen verteilen */
-const KERN_ARENAS = ARENAS.filter((a) => !['rabenstein', 'sonnengrab', 'abstieg'].includes(a));
+const KERN_ARENAS = ARENAS.filter((a) => !['rabenstein', 'sonnengrab', 'abstieg', 'zwingburg'].includes(a));
 /** was in der jeweiligen Arena zusätzlich gleich losgehen soll */
 const EVENTS = {
   rabenstein: '&gewitter',
@@ -52,6 +52,8 @@ const EVENTS = {
   sonnengrab: '&sog',
   // (die vierte Station: ihr Fürst auf der Glutinsel, dann der Weg in die fünfte)
   abstieg: '&welle=8',
+  // (die neunte: der Rabenfürst auf dem Dach, im Gewitter)
+  zwingburg: '&welle=12',
 };
 
 /** @type {{ name: string; url: string; kind: 'sim' | 'render'; frames?: number }[]} */
@@ -69,6 +71,8 @@ CASES.push({ name: 'bild-finsternis', kind: 'render', frames: 90, url: '?arena=g
 CASES.push({ name: 'bild-tor', kind: 'render', frames: 60, url: '?arena=krypta&bot&sieg=4' });
 // Ein Level: vor der letzten Station, das Tor der Hölle samt Funkenflug
 CASES.push({ name: 'bild-station', kind: 'render', frames: 90, url: '?arena=abstieg&bot&station=6&t=12' });
+// ... und im zweiten das Maul des Kolosses, Wasserfälle und stehender Nebel
+CASES.push({ name: 'bild-schlucht', kind: 'render', frames: 90, url: '?arena=zwingburg&bot&station=3&t=12' });
 CASES.push({ name: 'titel', kind: 'render', frames: 60, url: '?' });
 CASES.push({ name: 'zoo-gruft', kind: 'render', frames: 30, url: '?arena=gruft&zoo' });
 CASES.push({ name: 'zoo-neu', kind: 'render', frames: 30, url: '?arena=krypta&zoo=neu' });
