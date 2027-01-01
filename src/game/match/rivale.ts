@@ -25,6 +25,7 @@ import { WAFFEN, WAHN, type WaffenId } from '../data/arsenal';
 import type { Enemy, Pickup } from '../entities';
 import type { Game } from '../game';
 import { GRIFF, HERZ, type Koennen, RAUSCH } from './data';
+import { Fuesse, gerade } from './gehen';
 import { TEMPO } from './geschosse';
 import type { Kaempfer } from './kaempfer';
 import type { Match } from './match';
@@ -563,7 +564,7 @@ export class Rivale implements Kaempfer {
     let best: Pickup | null = null,
       bw = ab;
     for (const p of this.g.pickups) {
-      if (nurHerz && p.kind !== 'heart') continue;
+      if ((nurHerz && p.kind !== 'heart') || (p === this.meidet && this.m.zeit < this.meidetT)) continue;
       const will = this.gier(p, hp);
       if (will <= 0) continue;
       const dx = p.x - e.x,
@@ -699,7 +700,7 @@ export class Rivale implements Kaempfer {
       tmpDir.x = tmpDir.z = 0;
       return;
     }
-    if (this.quer <= 0 && d < 9 && A.losWalk(e.x, e.z, x, z)) {
+    if (this.quer <= 0 && d < 9 && gerade(A, e.x, e.z, x, z)) {
       tmpDir.x = dx / d;
       tmpDir.z = dz / d;
       return;
@@ -722,8 +723,7 @@ export class Rivale implements Kaempfer {
 
   /** Kann er dort hintreten? */
   private frei(x: number, z: number, e: Enemy): boolean {
-    const A = this.g.arena;
-    return !A.collides(x, z, 0.3) && !A.inPit(x, z) && A.groundAt(x, z) > e.y - 1.4;
+    return this.fuesse.frei(this.g.arena, x, z, e);
   }
 
   private laeuft(e: Enemy, dt: number, spd: number): void {
@@ -737,9 +737,12 @@ export class Rivale implements Kaempfer {
       const kam = Math.hypot(e.x - this.lx, e.z - this.lz);
       if (kam < 0.3 && this.wollte && e.daze <= 0) {
         this.quer = rand(0.25, 0.5);
-        this.querA = Math.random() * 6.283;
+        this.querA = this.fuesse.irgendwohin(this.g.arena, e);
         this.seite = -this.seite;
         this.feldT = 0;
+        // schon wieder? Dann lässt er es mit diesem Ziel
+        if (this.m.zeit - this.hingT < 3) this.laesst();
+        this.hingT = this.m.zeit;
       }
       this.lx = e.x;
       this.lz = e.z;
@@ -770,6 +773,22 @@ export class Rivale implements Kaempfer {
     tmpDir.z *= tempo / l;
   }
   private wollte = false;
+  private readonly fuesse = new Fuesse();
+  /** wann er zuletzt festhing; was er darum eine Weile liegen lässt, und bis wann */
+  private hingT = -9;
+  private meidet: Pickup | null = null;
+  private meidetT = 0;
+
+  /** Er kommt dort nicht hin: ein anderes Ziel, ein anderer Winkel, eine andere Beute */
+  private laesst(): void {
+    if (this.will?.gabe) {
+      this.meidet = this.will.gabe;
+      this.meidetT = this.m.zeit + 8;
+    }
+    this.runde = this.loch = null;
+    if (this.suche) this.suche.t = 0;
+    this.plantT = 0;
+  }
 
   /** Alle paar Augenblicke wechselt er die Seite – oder bleibt stehen, wenn er es nicht besser weiß */
   private haken(dt: number): void {
@@ -794,23 +813,15 @@ export class Rivale implements Kaempfer {
     }
     const ux = dx / d,
       uz = dz / d;
-    let sx = ux * vor - uz * this.seite * 0.95,
+    const sx = ux * vor - uz * this.seite * 0.95,
       sz = uz * vor + ux * this.seite * 0.95;
-    const l = Math.hypot(sx, sz);
-    if (l > 0.05 && !this.frei(e.x + (sx / l) * 0.7, e.z + (sz / l) * 0.7, e)) {
-      // dort steht eine Mauer, oder es geht hinab: andere Seite
-      this.seite = this.seite ? -this.seite : 1;
+    // steht dort eine Mauer, oder geht es hinab, sucht er sich den nächstbesten Weg ins Freie – und umkreist den anderen von nun an in dieser Richtung
+    this.fuesse.waehlt(this.g.arena, e, sx, sz, dt, tmpDir);
+    const herum = ux * tmpDir.z - uz * tmpDir.x;
+    if (this.seite && herum * this.seite < -0.3) {
+      this.seite = -this.seite;
       this.seiteT = rand(0.5, 1);
-      sx = ux * vor - uz * this.seite * 0.95;
-      sz = uz * vor + ux * this.seite * 0.95;
-      const m = Math.hypot(sx, sz) || 1;
-      if (!this.frei(e.x + (sx / m) * 0.7, e.z + (sz / m) * 0.7, e)) {
-        sx = -uz * this.seite;
-        sz = ux * this.seite;
-      }
     }
-    tmpDir.x = sx;
-    tmpDir.z = sz;
   }
 
   // ---------------------------------------------------------------- Ausweichen

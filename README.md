@@ -120,10 +120,10 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 
   | | Pistole | Uzi | Chaingun | Laser | Plasmagewehr |
   | --- | --- | --- | --- | --- | --- |
-  | Kanonenfutter | 18 % | 20 % | 15 % | 13 % | 19 % |
-  | Söldner | 41 % | 25 % | 30 % | 24 % | 27 % |
-  | Veteran | 39 % | 34 % | 37 % | 30 % | 66 % |
-  | Henker | 57 % | 51 % | 52 % | 50 % | 77 % |
+  | Kanonenfutter | 19 % | 16 % | 15 % | 19 % | 20 % |
+  | Söldner | 24 % | 23 % | 20 % | 22 % | 29 % |
+  | Veteran | 50 % | 31 % | 34 % | 34 % | 74 % |
+  | Henker | 54 % | 49 % | 51 % | 50 % | 81 % |
 - **Sie haben Angst:** Jeder Treffer jagt ihnen welche ein, und je weniger Leben sie noch haben, desto weniger legt sie sich. Wird sie zu groß, rennt er außer Sicht, sucht sich einen
   Winkel, den keiner einsieht, lädt dort nach, holt sich ein Herz und wagt sich erst dann wieder heraus. Schwer verwundet zieht er eine Blutspur hinter sich her: Man kann
   ihm folgen. Die sieben sind verschieden schreckhaft.
@@ -1929,7 +1929,7 @@ src/
     arena.ts       Aufbau einer Arena aus ihrer Karte: Höhen und Treppen, Kollision,
                    Wegfindung, Fallgitter, Türen, freier Himmel,
                    Finsternis und Nebel, Kulisse (Requisiten, Lichterketten)
-    match/         Deathmatch: match.ts (Ablauf, Zählung, Wiederkehr), rivale.ts (wie ein Bot sieht, hört, kämpft, sucht, flieht und lauert), zielen.ts (wie er zielt und warum er danebenschießt), waffen.ts und geschosse.ts (womit),
+    match/         Deathmatch: match.ts (Ablauf, Zählung, Wiederkehr), rivale.ts (wie ein Bot sieht, hört, kämpft, sucht, flieht und lauert), zielen.ts (wie er zielt und warum er danebenschießt), gehen.ts (damit er nicht gegen Wände läuft), waffen.ts und geschosse.ts (womit),
                    plaetze.ts (wo Beute liegt und wer wo aufsteht), data.ts (alle Zahlen, auch die der vier Stufen), kaempfer.ts (was Spieler und Bot gemeinsam haben)
     bake.ts        festes Licht: einmal beim Laden mit Schatten in ein 3D-Raster gerechnet
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
