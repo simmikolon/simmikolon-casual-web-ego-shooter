@@ -17,12 +17,13 @@ import { ABGRUND, urgestein } from './katakomben/abgrund';
 import { ASCHEKAMMER } from './katakomben/asche';
 import { BEINBAUM, BEINBAUM_LACHEN } from './katakomben/beinbaum';
 import { GAENGE, GAENGE_GAFFER, GAENGE_LACHEN } from './katakomben/gaenge';
-import { type Lache, nass } from './katakomben/gebein';
+import type { Lache } from './katakomben/gebein';
 import { GRUBE, GRUBE_LACHEN } from './katakomben/grube';
 import { LICHTLOS, LICHTLOS_GAFFER, LICHTLOS_LACHEN } from './katakomben/lichtlos';
 import { RIESE, RIESE_GAFFER, RIESE_LACHEN } from './katakomben/riese';
 import { ATEMSPALT, BRUCH, EINSTIEG, RINNE, SCHLACKE, SCHWELLE, TIEFE, WURZELGANG } from './katakomben/stollen';
 import { ZISTERNE, ZISTERNE_FAELLE, zisterneNass } from './katakomben/zisterne';
+import { pfuetzen } from './level/stein';
 import { einrichtung, plan, type Bau, type Platz } from './level/werk';
 
 /** Wo jeder Teil liegt; y = sein Boden in Viertelschritten. Jeder Stollen führt um TIEFE hinab */
@@ -244,7 +245,7 @@ const STATIONEN: StationDef[] = [
 const gaffer = (p: Platz, list: NonNullable<ArenaDef['gazers']>): NonNullable<ArenaDef['gazers']> => list.map((g) => ({ ...g, ...ort(p, g.x, g.z), y: g.y + p.y / 4 }));
 
 /** Wo man durch Wasser läuft: die Pfützen der Orte und die ganze Zisterne */
-const PFUETZEN = ([[GRUBEP, GRUBE_LACHEN], [GAENGEP, GAENGE_LACHEN], [BAUMP, BEINBAUM_LACHEN], [LICHTLOSP, LICHTLOS_LACHEN], [RIESEP, RIESE_LACHEN]] as [Platz, Lache[]][]).map(([p, l]) => nass(l.map(([x, z, rx, rz]): Lache => [x + p.x, z + p.z, rx, rz])));
+const PFUETZEN = ([[GRUBEP, GRUBE_LACHEN], [GAENGEP, GAENGE_LACHEN], [BAUMP, BEINBAUM_LACHEN], [LICHTLOSP, LICHTLOS_LACHEN], [RIESEP, RIESE_LACHEN]] as [Platz, Lache[]][]).map(([p, l]) => pfuetzen(l.map(([x, z, rx, rz]): Lache => [x + p.x, z + p.z, rx, rz])).nass);
 /** Jeder Ort hat seinen Spiegel: so weit wie seine Karte, dazu der Stollen, durch den man kommt (`n`, `w`: so viele Zellen davor, `s`: dahinter) */
 const spiegel = (p: Platz, k: number, sky = false, { n = 0, w = 0, s = 0 } = {}): MirrorDef => ({ y: p.y / 4, x0: p.x - w, z0: p.z - n, x1: p.x + p.bau.map[0].length, z1: p.z + p.bau.map.length + s, k, sky });
 

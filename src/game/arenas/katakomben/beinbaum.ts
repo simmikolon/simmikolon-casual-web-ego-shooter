@@ -6,8 +6,9 @@ import { type CellType, type Tex, h2 } from '../../arena';
 import { GHOST, VIOLET } from '../common';
 import { KERZE, KNOCHEN } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, reihen, streu } from '../level/stein';
-import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
-import { brennt, feucht, graeber, kerzen, type Lache, nass, platten } from './gebein';
+import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
+import { haengt, klettert, kriecht } from './bewuchs';
+import { brennt, feucht, graeber, kerzen, type Lache, platten } from './gebein';
 
 /**
  *   # Mauer   V Fallgitter   O Fallgitter nach Osten   s Umgang   P Pfeiler   . Kirchenboden   Y Beet des Baums   : Runenring   B Altar   S Totenkiste
@@ -71,7 +72,7 @@ const cells: Record<string, CellType> = {
   B: ALTAR,
   '.': offen(chor),
   ':': offen((x, z) => (x === 12 || x === 17 || z === 11 || z === 16 ? T.BH_RUNE : chor(x, z))),
-  s: umgang(feucht(nass(BEINBAUM_LACHEN), graeber(0.24))),
+  s: umgang(feucht(BEINBAUM_LACHEN, graeber(0.24))),
 };
 
 const MOND: RGB = [0.78, 0.9, 0.72];
@@ -117,6 +118,21 @@ export const BEINBAUM: Bau = {
     w.put('hkrone1', 21.4, 11.2, 42);
     w.put('hopfer0', 13.4, 10.2, 30);
     w.put('hopfer1', 16.6, 10.2, 30);
+
+    // ---- was unter dem Loch im Dach wächst: Ranken um das Beet des Baums, Wurzeln am Rand des Gewölbes, im Umgang Moos an den Wänden
+    kriecht(w, 'kriech0', 13.9, 8, SOUTH, 1.1);
+    kriecht(w, 'polster0', 16.3, 8, SOUTH);
+    kriecht(w, 'kriech1', 17, 6.9, EAST);
+    kriecht(w, 'polster1', 13, 7.1, WEST);
+    klettert(w, 'ranke1', 4, 17, EAST);
+    klettert(w, 'moos0', 4, 18.2, EAST);
+    klettert(w, 'moos1', 26, 8.4, WEST);
+    kriecht(w, 'kriech1', 26, 8.2, WEST);
+    klettert(w, 'moos2', 13.2, 1, SOUTH);
+    klettert(w, 'moos0', 16.9, 25, NORTH);
+    klettert(w, 'ranke0', 10.6, 24, NORTH);
+    haengt(w, 'wurzel1', 6, UMGANG + 0.06, 11.9, EAST, 1, { far: true });
+    haengt(w, 'wurzel0', 24, UMGANG + 0.06, 14.2, WEST, 1, { far: true });
 
     // ---- festes Licht: der Mond fällt durch das Loch im Dach auf den Baum
     w.strahl(C, 12, 11, 18, MOND, 1.5, [0, -1, -0.28], 0.46);

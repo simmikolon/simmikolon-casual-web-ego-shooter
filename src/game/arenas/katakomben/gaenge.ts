@@ -7,8 +7,9 @@ import type { CellType, Tex } from '../../arena';
 import { VIOLET } from '../common';
 import { GLUT, KERZE } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
-import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
-import { feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
+import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
+import { haengt, klettert, kriecht } from './bewuchs';
+import { feucht, graeber, kerzen, type Lache, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Grabwand   V O Fallgitter   g Gang   n Mittelgang   k Kammer   : Runenring   B Altar   S Totenkiste im Gang
@@ -64,7 +65,7 @@ const cells: Record<string, CellType> = {
   O: durchgang(WAND, T.BH_STONE, platten, true),
   S: block(0.5, T.BH_BOX, T.BH_CAP, { roofTex: T.BH_VAULT, roofY: GANG }),
   B: { ...ALTAR, roofTex: T.BH_VAULT, roofY: KAMMER },
-  g: unter(feucht(nass(GAENGE_LACHEN), graeber(0.2)), GANG, { lintel: sturz(GANG, KAMMER) }),
+  g: unter(feucht(GAENGE_LACHEN, graeber(0.2)), GANG, { lintel: sturz(GANG, KAMMER) }),
   n: unter((x, z) => (x === 12 ? T.BH_RUN_L : x === 13 ? T.BH_RUN_R : platten(x, z)), MITTE, { lintel: sturz(MITTE, KAMMER) }),
   k: unter(schiefer, KAMMER),
   ':': unter(T.BH_RUNE, KAMMER),
@@ -127,6 +128,20 @@ export const GAENGE: Bau = {
     w.put('hrest0', 3.4, 18.4, 40);
     w.put('bh_pyramide', 22.6, 2.2, 58, { frames: 3, rate: 7 });
     w.put('hkrone0', 7.9, 6.4, 40);
+
+    // ---- Wurzeln brechen durch die Gewölbe und greifen nach den Toten, darunter steht das Moos im Wasser
+    haengt(w, 'wurzel0', 2, GANG, 4, EAST);
+    klettert(w, 'moos0', 2, 15.9, EAST);
+    klettert(w, 'moos2', 5, 15, WEST);
+    haengt(w, 'wurzel1', 24, GANG, 15, WEST);
+    klettert(w, 'moos1', 24, 7, WEST);
+    kriecht(w, 'kriech1', 24, 7.2, WEST);
+    klettert(w, 'ranke0', 21, 13.4, EAST, 0.9);
+    haengt(w, 'wurzel0', 16, GANG, 4, EAST, 0.9);
+    klettert(w, 'moos0', 8, 21, NORTH);
+    kriecht(w, 'kriech0', 7, 21, NORTH);
+    klettert(w, 'moos1', 18.6, 1, SOUTH);
+    klettert(w, 'moos2', 8, 13.3, EAST);
 
     // ---- festes Licht: Kerzenschein auf den Grabwänden
     w.strahl(C, 4, CZ, 9, HONIG, 0.9, [0, -1, 0], 0.9);

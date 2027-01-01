@@ -8,6 +8,7 @@ import { AMBER, VIOLET } from '../common';
 import { KERZE } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, reihen, streu } from '../level/stein';
 import { type Bau, NORTH, SOUTH } from '../level/werk';
+import { haengt, klettert } from './bewuchs';
 import { brennt, kerzen } from './gebein';
 
 /**
@@ -169,6 +170,14 @@ export const ABGRUND: Bau = {
     w.put('hhand1', 16.3, 25.2, 17);
     w.put('hopfer0', 13, 27.6, 30);
     w.put('hopfer1', 17, 27.6, 30);
+
+    // ---- das Letzte, was noch wächst, hält sich an den Mauern fest: kahle Ranken am Portal und an den Resten der Kirche
+    klettert(w, 'ranke1', 7.9, 46, NORTH, 1.25, fern);
+    klettert(w, 'moos1', 22.2, 46, NORTH);
+    klettert(w, 'ranke0', 20, 32, SOUTH);
+    haengt(w, 'wurzel0', 9.2, 3, 32, SOUTH);
+    klettert(w, 'moos0', 9.9, 31, NORTH);
+    klettert(w, 'moos1', 10, 42, SOUTH);
 
     // ---- festes Licht: das Gold der Scheibe fällt von Norden ins Schiff, die Vorhalle leuchtet dagegen an
     w.strahl(C, 14, 14, 36, GOLD, 1.5, [0, -0.5, 1], 0.6);

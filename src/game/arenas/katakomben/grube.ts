@@ -8,7 +8,8 @@ import { VIOLET } from '../common';
 import { KERZE, KNOCHEN } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, treppe } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
-import { brennt, erde, feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
+import { haengt, klettert, kriecht } from './bewuchs';
+import { brennt, erde, feucht, graeber, kerzen, type Lache, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Schachtwand   V Tor mit Inschrift   e Absatz aus Erde   . Grund   ^ v < > Stufen   : Runenring   B Altar   U Beinturm   K Gebeinhaufen   S Totenkiste
@@ -45,7 +46,7 @@ const WAND = 8;
 /** Regen und was die Toten lassen: vor dem Altar steht der Mond darin, dahinter das Tor, an den Seiten die Fackeln */
 export const GRUBE_LACHEN: Lache[] = [[13, 17.7, 3.2, 1.1], [13.4, 8, 3, 1.1], [8.4, 12.6, 1.4, 2.2], [17.8, 13.4, 1.4, 2]];
 /** Um den Altar liegt blanker Stein */
-const grund = (x: number, z: number): number => (Math.max(Math.abs(x + 0.5 - C), Math.abs(z + 0.5 - C)) < 4 ? schiefer(x, z) : feucht(nass(GRUBE_LACHEN), graeber(0.12))(x, z));
+const grund = (x: number, z: number): number => (Math.max(Math.abs(x + 0.5 - C), Math.abs(z + 0.5 - C)) < 4 ? schiefer(x, z) : feucht(GRUBE_LACHEN, graeber(0.12))(x, z));
 
 const wand = (k: number) => (x: number, z: number): number =>
   k === 0 ? schaedel(x, z) : k === 2 ? T.BH_FRIES : k === 5 ? T.BH_SHINS0 + 1 : k === WAND - 1 ? T.BH_FRIESF : k & 1 ? nischen(x, z, k) : h2(x * 3 + k, z * 7) < 0.3 ? T.BH_BLIND : nischen(x, z, k);
@@ -124,6 +125,17 @@ export const GRUBE: Bau = {
     kerzen(w, 'a', 4.5, 16.5);
     w.schein(21.4, 10.4, 1.2, 5, KERZE, 0.8);
     for (const [x, z] of [[8.2, 11], [17.6, 15]]) w.dunst('mist', x, z);
+
+    // ---- hier fällt Regen herein: Moos am Fuß der Wand, eine Ranke, die es fast hinauf geschafft hat; Wurzeln drängen aus den Gräbern
+    klettert(w, 'moos1', 2, 10.2, EAST);
+    kriecht(w, 'polster1', 2, 10, EAST);
+    klettert(w, 'ranke1', 24, 15.6, WEST, 1.15);
+    kriecht(w, 'kriech1', 24, 15.4, WEST);
+    klettert(w, 'moos0', 24, 10, WEST);
+    klettert(w, 'ranke0', 10.2, 24, NORTH);
+    klettert(w, 'moos2', 15.9, 24, NORTH);
+    haengt(w, 'wurzel0', 20, UP, 10.9, WEST, 0.9);
+    haengt(w, 'wurzel1', 24, UP + 2, 10, WEST);
 
     // ---- festes Licht: der Mond steht genau über dem Schacht, das Tor leuchtet von unten
     w.strahl(C, 11, 15, 16, MOND, 2.3, [0, -1, -0.12], 0.7);

@@ -7,6 +7,7 @@ import { AQUA, CYAN, VIOLET } from '../common';
 import { KERZE, SUD } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
+import { klettert } from './bewuchs';
 import { brennt, kerzen, platten, schiefer } from './gebein';
 
 /**
@@ -124,6 +125,16 @@ export const ZISTERNE: Bau = {
     w.put('hleiche1', 18.5, 7.4, 34);
     w.put('hrest1', 14.6, 17.4, 40);
     for (const [x, z, r] of [[6.6, 10.4, 0.8], [13, 3.4, 0.6], [19.6, 15, 0.9], [24.6, 8.4, 0.7], [11.4, 16.6, 0.5]]) w.dunst('drip', x, z, { rate: r, phase: x }, DECKE);
+
+    // ---- hier wächst am meisten: neben den Fällen ist die Wand grün, an den Säulen steigt es aus dem Wasser
+    klettert(w, 'moos1', 29, 7.95, WEST);
+    klettert(w, 'moos2', 29, 14.1, WEST);
+    klettert(w, 'moos0', 1, 6.2, EAST);
+    klettert(w, 'ranke1', 1, 14.6, EAST, 1.1);
+    klettert(w, 'moos1', 9.8, 1, SOUTH);
+    klettert(w, 'moos0', 20.6, 1, SOUTH);
+    klettert(w, 'moos2', 11.4, 21, NORTH);
+    for (const [x, z, face] of [[9.5, 9, SOUTH], [21, 8.5, EAST], [20, 13.5, WEST], [9.5, 17, NORTH]] as const) klettert(w, 'moos2', x, z, face, 0.74);
 
     // ---- festes Licht: von den Fällen her durch den Säulenwald, das Wasser wirft es an die Decke
     for (const z of [6, 11, 16]) w.strahl(28, 2.4, z, 17, CYAN, 1.5, [-1, -0.1, (11 - z) * 0.04], 0.5);

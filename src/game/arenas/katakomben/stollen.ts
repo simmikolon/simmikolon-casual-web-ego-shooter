@@ -4,7 +4,8 @@ import type { CellType } from '../../arena';
 import { AMBER, CYAN, GHOST, VIOLET } from '../common';
 import { GLUT } from '../level/farben';
 import { mauer, offen, treppe } from '../level/stein';
-import { type Bau, type Werk } from '../level/werk';
+import { type Bau, EAST, SOUTH, WEST, type Werk } from '../level/werk';
+import { haengt, klettert } from './bewuchs';
 import { graeber, kerzen, nischen, schaedel } from './gebein';
 
 const DECKE = 2.5;
@@ -50,27 +51,37 @@ export const EINSTIEG = nach_norden(4, (w) => {
   w.fackel(2, 1.5, 1, 0, 'o', 1.1);
   w.fackel(6, 3.5, -1, 0, 'o', 1.1);
   w.put('hleiche1', 5.5, 0.5, 34);
+  klettert(w, 'moos0', 2, 3.9, EAST);
+  klettert(w, 'moos1', 6, 0.95, WEST);
 });
 /** Grabgänge → Beinbaum */
 export const WURZELGANG = nach_norden(2, (w) => {
   w.fackel(2, 2.5, 1, 0, 'g', 1.1);
   kerzen(w, 'a', 3.6, 0.4);
+  // (durch diese Decke greift schon der Baum, zu dem es geht)
+  haengt(w, 'wurzel0', 4, 2.5, 0.9, WEST);
+  klettert(w, 'ranke0', 4, 3.1, WEST, 0.9);
+  klettert(w, 'moos2', 2, 0.9, EAST);
 });
 /** Beinbaum → Zisterne */
 export const RINNE = nach_osten((w) => {
   w.schein(2.5, 3, 1.5, 6.5, CYAN, 1);
   w.hoch('hseele', 2.5, 2.4, 2.2, 12, { frames: 2, rate: 4, glow: 0.7 });
   w.dunst('drip', 3.5, 3.4, { rate: 0.9 }, 2.4);
+  klettert(w, 'moos1', 3.9, 2, SOUTH);
 });
 /** Zisterne → die Lichtlosen: das letzte Licht */
 export const SCHWELLE = nach_sueden((w) => {
   w.fackel(2, 1.5, 1, 0, 'v', 1.1);
   w.put('hleiche0', 3.4, 4.4, 42);
+  klettert(w, 'sporen0', 4, 3.9, WEST, 0.9);
 });
 /** ... und hinaus zum Riesen */
 export const ATEMSPALT = nach_sueden((w) => {
   w.schein(3, 2.6, 1, 7, GHOST, 0.5);
   kerzen(w, 'c', 2.6, 4.4);
+  klettert(w, 'sporen1', 2, 1.2, EAST, 0.9);
+  haengt(w, 'wurzel0', 4, 2.5, 4.1, WEST);
 });
 /** Riesengrab → Aschekammer */
 export const SCHLACKE = nach_osten((w) => {

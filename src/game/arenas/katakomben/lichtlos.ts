@@ -7,7 +7,8 @@ import { type CellType, type Tex, h2 } from '../../arena';
 import { VIOLET } from '../common';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
-import { feucht, graeber, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
+import { haengt, klettert } from './bewuchs';
+import { feucht, graeber, type Lache, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Mauer   V O Fallgitter   d Gang, Kammern (finster)   k Altarraum (finster)   : Runenring   B Altar   S Totenkiste
@@ -52,7 +53,7 @@ const wand = (k: number) => (x: number, z: number, dx: number): number => {
 };
 /** Man hört sie, ehe man sie sieht: im Wasser stehen der Kegel der Lampe und was er findet */
 export const LICHTLOS_LACHEN: Lache[] = [[6, 2.6, 2.6, 1.2], [20.4, 2.6, 2.2, 1.1], [2.5, 9, 1.1, 2.4], [6.4, 12.6, 1.1, 2], [23.4, 13.8, 1.1, 2.2], [19.6, 9, 1.1, 1.8], [13, 4.8, 1.1, 1.8], [13, 16.4, 1.1, 1.6], [8, 19.4, 2.6, 1.1], [18.6, 19, 2.2, 1.1]];
-const boden = feucht(nass(LICHTLOS_LACHEN), (x, z) => (streu(x, z, 4) < 0.3 ? T.KE_BODEN : graeber(0.2)(x, z)));
+const boden = feucht(LICHTLOS_LACHEN, (x, z) => (streu(x, z, 4) < 0.3 ? T.KE_BODEN : graeber(0.2)(x, z)));
 const finster = (floorTex: Tex, ceil: number): CellType => offen(floorTex, { ceil, ceilTex: T.BH_VAULT, dark: true });
 
 const cells: Record<string, CellType> = {
@@ -127,6 +128,15 @@ export const LICHTLOS: Bau = {
     w.put('bh_haufen1', 7, 18.6, 50);
     w.put('hhand0', 15.9, 7.8, 17);
     w.put('hhand1', 2.3, 16.3, 17);
+    // ---- hier braucht nichts mehr Licht: bleiche Wurzeln, und im Moos glimmen Sporen, an denen man sich entlangtasten kann
+    klettert(w, 'sporen0', 1, 10.6, EAST);
+    klettert(w, 'sporen1', 25, 12.4, WEST);
+    klettert(w, 'sporen1', 5.4, 21, NORTH);
+    klettert(w, 'sporen0', 19.6, 1, SOUTH);
+    klettert(w, 'sporen0', 12, 5.9, EAST, 0.9);
+    haengt(w, 'wurzel0', 8, GANG, 13.2, WEST);
+    haengt(w, 'wurzel1', 25, GANG, 8.8, WEST);
+
     for (const [x, z] of [[2.2, 10], [13, 4.6], [23.4, 12.6]]) w.dunst('drip', x, z, { rate: 0.5, phase: x }, GANG);
   },
 };

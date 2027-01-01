@@ -7,8 +7,9 @@ import type { CellType, Tex } from '../../arena';
 import { GHOST, VIOLET } from '../common';
 import { KERZE, KNOCHEN, SUD } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, reihen, streu, treppe } from '../level/stein';
-import { type Bau, EAST, WEST } from '../level/werk';
-import { brennt, erde, feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
+import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
+import { haengt, klettert, kriecht } from './bewuchs';
+import { brennt, erde, feucht, graeber, kerzen, type Lache, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Mauer   V Fallgitter   O Fallgitter nach Osten   s Galerie   P Pfeiler   e Grube   ^ < > Treppen   : Runenring   B Altar   Z unter dem Schädel   S Totenkiste
@@ -52,7 +53,7 @@ const grund = (x: number, z: number): number => {
   const dx = Math.abs(x + 0.5 - C),
     dz = Math.abs(z + 0.5 - CZ);
   if (Math.max(dx, dz) < 4) return schiefer(x, z);
-  return Math.hypot(dx / 7.2, dz / 7.4) < 0.94 + streu(x, z, 2) * 0.14 ? feucht(nass(RIESE_LACHEN), platten)(x, z) : erde(x, z);
+  return Math.hypot(dx / 7.2, dz / 7.4) < 0.94 + streu(x, z, 2) * 0.14 ? feucht(RIESE_LACHEN, platten)(x, z) : erde(x, z);
 };
 
 const wand = (k: number) => (x: number, z: number): number =>
@@ -138,6 +139,17 @@ export const RIESE: Bau = {
     w.put('hopfer0', 12, 8.9, 28);
     w.put('hopfer1', 14, 8.9, 28);
     for (const [x, z] of [[9, 15], [17, 5]]) w.dunst('mist', x, z);
+
+    // ---- die Galerie ist undicht: Wurzeln hängen über ihren Rand und von ihrer Decke, unten ist alte Erde feucht geblieben
+    haengt(w, 'wurzel1', 5, UP, 9.4, EAST, 0.9);
+    haengt(w, 'wurzel0', 21, UP + GALERIE, 9.2, EAST, 1, fern);
+    kriecht(w, 'polster1', 21, 9.4, WEST);
+    kriecht(w, 'polster0', 5, 17.9, EAST);
+    kriecht(w, 'kriech0', 9, 21, NORTH);
+    klettert(w, 'moos1', 2, 7.2, EAST);
+    klettert(w, 'ranke0', 2, 15.6, EAST);
+    klettert(w, 'moos0', 24, 9.2, WEST);
+    klettert(w, 'moos2', 24, 17, WEST);
 
     // ---- festes Licht: Grün aus der Erde unter den Rippen, Kerzen von unten an den Schädel
     w.strahl(C, 0.7, 16, 10, KERZE, 2, [0, 0.55, 1], 0.9);

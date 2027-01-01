@@ -1621,7 +1621,9 @@ dritte Ort ist etwas größer, hat zwei Wellen und am Ende einen Fürsten; zusam
 **Die Katakomben:** Das dritte Level (95 x 83 Felder): acht Stationen, zwölf Wellen, drei Fürsten. Es führt Stollen um Stollen hinab,
 bis nichts mehr darunter ist. Die Orte sind so klein wie in der Zwingburg, aber jeder hat einen anderen Grundriss und will anders
 gespielt werden. Um jeden Altar liegt blanker Stein, und überall steht Wasser: in den Gängen, unter Fackeln, am Fuß der Treppen. Darin
-sieht man den Raum ein zweites Mal.
+sieht man den Raum ein zweites Mal. Wo Wasser herabläuft oder Licht hereinfällt, wächst etwas: Moos und Ranken an den Mauern und auf
+den Platten, Wurzeln, die durch die Gewölbe brechen. Bei den Lichtlosen glimmen nur Sporen, in der Aschekammer lebt nichts mehr.
+Gezeichnet ist das in `src/art/deko/gruftgruen.ts`, gesetzt mit `src/game/arenas/katakomben/bewuchs.ts`.
 
 | Station | Was dort wartet |
 | --- | --- |
@@ -1889,6 +1891,7 @@ src/
                    beinhaus-front.ts (Giebel, Gurte, Rose), klamm-stein.ts (Kristalle und Tropfsteine), masswerk.ts (das Profil um jede Öffnung in durchbrochenem Stein),
                    hoelle-orte.ts (was in der Hölle Ort für Ort steht), fackel.ts (Wandfackeln: Platte, Arm, Korb, Feuer), feuer.ts (Feuer- und Seelenflammen,
                    dazu lodern(): Feuer, dessen Umlauf sich schließt), riese.ts (der Schädel des Riesen im Beinhaus, der sich umdreht), gitter.ts (das Fallgitter),
+                   gruftgruen.ts (Moos, Ranken und Wurzeln der Katakomben, flach auf Wand und Boden),
                    kerzen.ts (Opferkerzen, Leuchter, Totenlichter, das Lebenslicht), licht.ts (Wachs und Flamme),
                    beute.ts (Herz, Rausch, Schutzsiegel, Eisstern, Segen, Kerne, Ampullen), tor.ts (das Tor am Altar: Bogen, Zeichen, Sockel, Stufe),
                    geschosse.ts (Speichel, Fluch, Schlacke, Kugeln, Plasma, Sägeblatt, Kettenglieder), flecken.ts (Lachen, Brandstellen, Unkengalle: grau, das Spiel färbt sie),
