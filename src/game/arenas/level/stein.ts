@@ -1,4 +1,4 @@
-// Was sich die Orte der Level (Abstieg, Zwingburg) an Steinen teilen: Blöcke, der Altar und die Durchgänge mit Fallgitter. Alle Kacheln gibt es schon in
+// Was sich die Orte der Level (Abstieg, Zwingburg, Katakomben) an Steinen teilen: Blöcke, der Altar und die Durchgänge mit Fallgitter. Alle Kacheln gibt es schon in
 // den anderen Arenen; das Gitter mit dem Schädel im Sturz sieht überall gleich aus, damit man es an jedem Ort als Ausgang erkennt.
 import { T } from '../../../art/tiles/ids';
 import { type CellType, type Seg, type Tex, h2 } from '../../arena';
@@ -13,18 +13,18 @@ export const ALTAR: CellType = block(0.5, T.ALTAR, T.ALTARTOP);
 export const TOR_H = 2;
 
 /**
- * Durchgang, zwei Zellen breit: die linke steht auf geradem x, darüber sitzt der Schädel. `stein` ist das Mauerwerk darüber (bis `top`), `boden`
- * der Boden. Als Gitter (`gate`) läuft seine Schiene quer zum Weg nach Norden.
+ * Durchgang, zwei Zellen breit: die linke steht auf geradem x (führt er nach Osten: die nördliche auf geradem z), darüber sitzt der Schädel.
+ * `stein` ist das Mauerwerk darüber (bis `top`), `boden` der Boden. Als Gitter (`gate`) läuft seine Schiene quer zum Weg, `quer`: dem nach Osten.
  */
-export const durchgang = (top: number, stein: Tex, boden: Tex, gate = false): CellType => ({
+export const durchgang = (top: number, stein: Tex, boden: Tex, gate = false, quer = false): CellType => ({
   solid: false,
   height: 0,
   ceil: TOR_H,
-  floorTex: gate ? T.OSS_SILL_H : boden,
-  ceilTex: gate ? T.OSS_SILL_H : T.BH_STONE,
+  floorTex: gate ? (quer ? T.OSS_SILL_V : T.OSS_SILL_H) : boden,
+  ceilTex: gate ? (quer ? T.OSS_SILL_V : T.OSS_SILL_H) : T.BH_STONE,
   over: top,
   lintel: [
-    { y0: TOR_H, y1: 3, tex: (x) => T.BH_ARCH0 + (x & 1) },
+    { y0: TOR_H, y1: 3, tex: (x, z) => T.BH_ARCH0 + ((quer ? z : x) & 1) },
     ...Array.from({ length: Math.ceil(top) - 3 }, (_, k): Seg => ({ y0: 3 + k, y1: Math.min(top, 4 + k), tex: stein })),
   ],
   ...(gate ? { gate: true } : {}),

@@ -68,7 +68,10 @@ export class Stations {
       while (todo.length) {
         const i = todo.pop()!;
         for (const [dx, dz] of DIRS) {
-          const j = i + dz * A.w + dx;
+          const j = i + dz * A.w + dx,
+            x = (i % A.w) + dx;
+          // (über der Leere reicht ein Ort bis an den Rand der Karte)
+          if (x < 0 || x >= A.w || j < 0 || j >= A.hard.length) continue;
           if (A.hard[j] || bars.has(j) || this.roomOf[j] >= 0) continue;
           this.roomOf[j] = n;
           todo.push(j);
@@ -146,7 +149,7 @@ export class Stations {
     gt.pos = shut ? 0 : 1;
   }
 
-  /** Hier ist man jetzt: nur hier tritt die Brut an, und nur hier fällt Glut vom Himmel oder der Blitz in die Räder, wenn es der Ort will. */
+  /** Hier ist man jetzt: nur hier tritt die Brut an, und nur hier fällt Glut vom Himmel fährt der Blitz in die Räder oder zieht der Sog, wenn es der Ort will. */
   private settle(): void {
     const { g } = this;
     this.done = this.open = false;
@@ -155,6 +158,7 @@ export class Stations {
     if (hot && !g.arena.hasEmbers) g.hell.wake();
     g.arena.hasEmbers = hot;
     g.gewitter.init();
+    g.sog.init();
     g.rifts.list.length = 0;
   }
 

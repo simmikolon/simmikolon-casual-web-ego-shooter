@@ -19,9 +19,12 @@ const liest = (...texte) => ist(texte.map((x) => `h.reads(${JSON.stringify(x)})`
 const merkt = (k, v) => ist(`h.stored('${k}') === ${v === null ? 'null' : `'${v}'`}`);
 const tu = (js) => ['eval', `(g, h) => { ${js} return 0; }`];
 
+/** So viele Arenen stehen zur Wahl (ARENAS in src/game/arenas/index.ts) */
+const ARENEN_ZAHL = 10;
+
 // ---- Stellen
 const TITEL = { start: [0, 132], brut: [0, 156], einstellungen: [0, 180], daneben: [170, 174] };
-const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [(i - 3) * 27, 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
+const ARENEN = { zurueck: [-134, 33], vor: [134, 33], grab: (i) => [Math.round((i - (ARENEN_ZAHL - 1) / 2) * 27), 95], stufe: (i) => [0, 129 + 13 * i], heim: [-91, 206], kampf: [35, 206], daneben: [170, 150] };
 /** Der Raum der Brut: Pfeile links und rechts von ihm, er selbst, die Zeilen unter der Tafel */
 const BRUT = { zurueck: [-193, 122], vor: [-20, 122], ihn: [-107, 130], toeten: [93, 173], kampf: [93, 197], heim: [93, 221], daneben: [93, 100] };
 /** Der elfte in der Reihe: Er zerplatzt, statt zu fallen */
@@ -152,7 +155,7 @@ export default [
       merkt('wahl', '0'),
       // rückwärts über den Anfang hinaus, und wieder vor
       t('ArrowLeft'), STEHT,
-      liest('DAS SONNENGRAB'),
+      liest('DIE KATAKOMBEN'),
       t('KeyD'), STEHT,
       liest('DER KLOSTERHOF'),
       // Schwierigkeitsgrad: hinab wird es härter, über beide Enden; Ziffern gelten auch
@@ -177,7 +180,7 @@ export default [
     auf(ARENEN.vor), STEHT, liest('DIE GLUTKRYPTA'),
     auf(ARENEN.kampf), ist("h.mode() === 'title' && h.did('ton.denied') === 1"), ['frames', 5, 5],
     auf(ARENEN.zurueck), merkt('wahl', '0'),
-    auf(ARENEN.zurueck), STEHT, liest('DAS SONNENGRAB'), auf(ARENEN.vor), STEHT, liest('DER KLOSTERHOF'),
+    auf(ARENEN.zurueck), STEHT, liest('DIE KATAKOMBEN'), auf(ARENEN.vor), STEHT, liest('DER KLOSTERHOF'),
     // die Grabsteine führen gleich hin
     auf(ARENEN.grab(2)), STEHT, liest('DAS BEINHAUS'), auf(ARENEN.grab(0)), STEHT, liest('DER KLOSTERHOF'),
     auf(ARENEN.stufe(2)), merkt('diff', '2'), auf(ARENEN.stufe(0)), auf(ARENEN.stufe(0)), merkt('diff', '0'), auf(ARENEN.stufe(3)), merkt('diff', '3'), auf(ARENEN.stufe(1)),
@@ -200,7 +203,7 @@ export default [
     name: 'titel: alle Arenen offen (?unlock)',
     url: '?unlock',
     watch,
-    steps: [START, t('Enter'), ...Array.from({ length: 7 }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % 7))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
+    steps: [START, t('Enter'), ...Array.from({ length: ARENEN_ZAHL }, (_, i) => [t('KeyD'), ['frames', 30, 15], merkt('wahl', String((i + 1) % ARENEN_ZAHL))]).flat(), t('KeyA'), ...BILD, t('Enter'), modus('playing'), ['frames', 20, 10]],
   },
   {
     // die Maus ist im Titel noch gefangen: ein Klick hat dann keine Stelle und führt die markierte Zeile aus
@@ -677,8 +680,8 @@ export default [
     name: 'freischalten: die letzte Arena, und was schon offen ist',
     url: '?unlock',
     watch,
-    store: { wahl: 6, arenen: 7 },
-    steps: [START, ...ZU_DEN_ARENEN, liest('DAS SONNENGRAB'), t('Escape'), STEHT, ...LOS, ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('Enter'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
+    store: { wahl: ARENEN_ZAHL - 1, arenen: ARENEN_ZAHL },
+    steps: [START, ...ZU_DEN_ARENEN, liest('DIE KATAKOMBEN'), t('Escape'), STEHT, ...LOS, ['frames', 5, 5], ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0"), t('KeyP'), t('KeyQ'), t('Enter'), t('KeyD'), t('Enter'), ruhig, tu('g.time = 181; g.cleared = 8;'), ['frames', 3, 1], ist("h.did('ton.unlock') === 0")],
   },
   {
     // der Bot schaltet frei, merkt aber weder das noch seine Zeit; nach dem Tod fängt er von selbst neu an

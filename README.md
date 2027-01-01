@@ -7,7 +7,7 @@ Düsterer Klosterhof, bunte Neonlichter, Monster als Pixel-Sprites und eine einz
 das [Relikt](#das-relikt), die mit jedem Kill wächst. Jede Welle ist ein Level mit Anfang,
 Ende und Pause danach. Wer acht schafft, schaltet die nächste Arena frei, und wer unter dem Blutmond
 den Fürsten stürzt, nimmt einen Segen mit. Nach der letzten – je nach Arena der achten oder zwölften, für geübte Spieler zehn
-bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Neun Arenen, vier Schwierigkeitsgrade vom
+bis zwanzig Minuten – ist die Arena bezwungen, und ein Tor führt hinaus. Zehn Arenen, vier Schwierigkeitsgrade vom
 gnädigen Novizen bis zum Märtyrer, jeder mit eigener Bestenliste.
 
 ## Spielen
@@ -254,7 +254,7 @@ Ab fünfen steht das Wort groß auf der Bühne und tropft, darunter nur im Ticke
 | Leiste des Rauschs (unten rechts) | eine neue Stufe (`STUFE III`) |
 | Punktestand (oben links) | Extrapunkte; darunter Zeit und Bestwert |
 
-**Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena (im Abstieg und in der Zwingburg ist es jedes Mal ein anderer):
+**Blutmond:** Jede vierte Welle (4, 8, 12, …) endet mit dem Fürsten der Arena (in einem Level aus mehreren Orten ist es jedes Mal ein anderer):
 Ist das Kontingent der Welle fast gefallen, färbt sich der Himmel rot, und er
 steigt aus dem Boden. Er schreitet auf Abstand um einen herum, schleudert
 Fluchfächer und Fluchringe, beschwört Irrlichter und wechselt durch den Raum,
@@ -1257,6 +1257,7 @@ zersprengt ist die Rotte erst, wenn auch der Haufen zerschlagen ist.
 | Das Sonnengrab | Welle 8 in der Nebelklamm schaffen |
 | Der Abstieg | Welle 8 im Sonnengrab schaffen |
 | Die Zwingburg | Welle 8 im Abstieg schaffen |
+| Die Katakomben | Welle 8 in der Zwingburg schaffen |
 
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
@@ -1617,6 +1618,21 @@ dritte Ort ist etwas größer, hat zwei Wellen und am Ende einen Fürsten; zusam
 | 8 Der Mondgarten | Hof mit Kristallbeeten und Becken am Fuß des letzten Turms |
 | 9 Der Rabenturm | das Dach im Gewitter: vier Räder, in die der Blitz schlägt, wie am Rabenstein – **der Rabenfürst** |
 
+**Die Katakomben:** Das dritte Level (95 x 83 Felder): acht Stationen, zwölf Wellen, drei Fürsten. Es führt Stollen um Stollen hinab,
+bis nichts mehr darunter ist. Die Orte sind so klein wie in der Zwingburg, aber jeder hat einen anderen Grundriss und will anders
+gespielt werden.
+
+| Station | Was dort wartet |
+| --- | --- |
+| 1 Die Leichengrube | ein runder Schacht unter offenem Himmel; über dem Gitter steht, was dahinter beginnt |
+| 2 Die Grabgänge | fünf enge Gänge zwischen Wänden aus Gräbern, nur an den Enden und am Altar verbunden |
+| 3 Der Beinbaum | eine Rundkirche mit Umgang um den Baum aus Knochen, der Boden spiegelt – **der Gruftfürst** |
+| 4 Die Zisterne | ein Säulenwald in flachem Wasser, im Osten drei Wasserfälle |
+| 5 Die Lichtlosen | finstere Kammern: hier brennt nur die Taschenlampe |
+| 6 Das Riesengrab | eine Grube unter den Rippen eines Riesen, ringsum eine Galerie – **der Gebeinfürst** |
+| 7 Die Aschekammer | eine Halle voller Öfen, zwei Glutrinnen mit Brücken darüber |
+| 8 Der Abgrund | das geborstene Schiff der untersten Kirche über dem Nichts. Wie im Sonnengrab kann man stürzen, und das Schwarze Loch atmet ein – **der Sonnenfresser** |
+
 Kulisse: steinerne Wächter mit glimmenden Augen an den Toren, Seerosen und
 Schilf an den Teichen, Ranken an den Felswänden, Tropfsteine an den
 Höhlendecken, Grabsteine (keiner wie der andere), Kerzen auf den Sarkophagen,
@@ -1893,7 +1909,7 @@ src/
     arena-def.ts   wie eine Arena beschrieben wird (ArenaDef und ihre Teile)
     formen.ts      Blöcke, die keine Würfel sind (Felsbrocken, Knochenhaufen, Feuerschalen, Obelisken, Basalt), und die Hände des Titanen
     arenas/        die Karten: je Arena eine Datei, ARENAS in index.ts,
-                   Lichtfarben und Fackeln in common.ts; abstieg/ und zwingburg/: die Orte der beiden Level, je eine
+                   Lichtfarben und Fackeln in common.ts; abstieg/, zwingburg/ und katakomben/: die Orte der drei Level, je eine
                    Datei, dazu ihre Wege; level/: was sich die Level teilen (werk.ts setzt Teilkarten zu einer Karte zusammen); schau.ts: der Raum der Brut (steht nicht in ARENAS)
     schau.ts       der Raum der Brut: Vorführung (Show) und Kampf (Trial)
     data/          Tabellen: Monster, Fürsten, Male, Rotten (enemies.ts),
@@ -1925,7 +1941,7 @@ src/
                    Glutbrocken, Brandherde, Glut auf der Haut), water.ts (Wasser), torch.ts (Taschenlampe),
                    doors.ts, mist.ts (Nebelklamm: Steintüren, Nebel und Nebelflut),
                    gewitter.ts (Rabenstein und Dach der Zwingburg: Regen, Wetterleuchten, der Blitz in die Räder),
-                   leere.ts, wurf.ts, sog.ts, irrsterne.ts (Sonnengrab: Sturz, Wurfkreise, Sog und wandernde Lichter),
+                   leere.ts, wurf.ts, sog.ts, irrsterne.ts (Sonnengrab: Sturz, Wurfkreise, Sog und wandernde Lichter; Sturz und Sog auch am Grund der Katakomben),
                    scene.ts (Kulisse: Requisiten),
                    portal.ts (das Tor am Altar, wenn eine Arena bezwungen ist: Ablauf, Bogen, Stufen – das Wurmloch
                    malt `GATE_FS` in gfx/shaders.ts),
@@ -2040,7 +2056,7 @@ Was darauf lebt, zeichnet `src/art/deko/glut.ts`; wann und wo es geschieht, best
 allein aus Zeit und Zelle. Es zieht nie aus dem Zufall des Spiels: Sonst verschöbe jede Blase die Partie.
 
 **Der Himmel** wird für jede Karte in `SKY_FS` (`src/gfx/shaders.ts`) aus ihren Farben (`theme.sky`) gerechnet.
-Klosterhof, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen (Abstieg und Zwingburg leihen sich davon, je Station): `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
+Klosterhof, Glutkrypta, Rabenstein und Sonnengrab haben einen eigenen (die drei Level leihen sich davon, je Station): `ArenaDef.himmel` nennt ein Bild aus `src/art/himmel`, und
 `src/gfx/himmel` malt daraus ein Panorama, 1536 Bildpunkte rundum und doppelt so fein wie der gerechnete. Gezeichnet
 sind Mond, Wolken, Sterne, Gesichter und Horizont, gerechnet nur, was sich bewegt (Polarlicht, Feuer, Rauch,
 Wetterleuchten). Das Bild kennt keine Farben, nur Mengen (wie hell, wie dicht, wie tief): Die Farben kommen auch
@@ -2219,7 +2235,7 @@ berechnet die Arena einmal als Lichtkarte; der Level-Shader liest sie aus
 derselben Textur wie die Deckenverschattung, Sprites bekommen ihn auf der CPU.
 
 Ein Level aus mehreren Orten ist eine gewöhnliche Karte mit `ArenaDef.stations`: je Ort Name, Zahl der Wellen, Ankunft, Altar und die
-Fallgitter zurück und voran, dazu, wenn gewünscht, Farbstimmung, Himmel, Fürst, Funkenflug und Räder fürs Gewitter. Ein Ort ist, was zwischen den Gittern zusammenhängt;
+Fallgitter zurück und voran, dazu, wenn gewünscht, Farbstimmung, Himmel, Fürst, Funkenflug, Räder fürs Gewitter und der Sog des Schwarzen Lochs. Ein Ort ist, was zwischen den Gittern zusammenhängt;
 `Stations` (`mechanics/stationen.ts`) lässt die Brut nur dort antreten (`Arena.confine`). Die Karte setzt `plan()` in
 `arenas/level/werk.ts` aus Teilen zusammen: Jeder Bau hat seine eigene Karte, Legende und Höhen und zählt seine Koordinaten von
 seiner Ecke aus. Ein siebter Ort ist also eine Datei mehr und eine Zeile in `STATIONEN`. Die Karte benutzt mehr als die 256 Kacheln, die
@@ -2326,7 +2342,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 
 ### Hilfen zum Testen (URL-Parameter)
 
-- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`, `?arena=abstieg`, `?arena=zwingburg`) – startet in dieser
+- `?arena=2` (oder `?arena=krypta`, `?arena=gruft`, `?arena=beinhaus`, `?arena=rabenstein`, `?arena=hoelle`, `?arena=klamm`, `?arena=sonnengrab`, `?arena=abstieg`, `?arena=zwingburg`, `?arena=katakomben`) – startet in dieser
   Arena, auch wenn sie noch gesperrt ist; `?unlock` öffnet für diesen Besuch
   alle Arenen
 - `?stufe=1` (oder `?stufe=novize`, `pilger`, `templer`, `maertyrer`) – wählt
@@ -2340,7 +2356,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `&welle=8` – die Partie beginnt mit dieser Welle; `&pakt=glass` stellt jede Welle, für die der
   Altar ihn anbieten dürfte, unter diesen Pakt, samt Lohn (`haste`, `glass`, `dearth`, `host`, `brutes`, `marks`); `&grund=3` setzt die Grundschwierigkeit der Arena (alle drei nur mit
   `?bot` oder `?sim`)
-- `&station=3` – in einem Level (Abstieg, Zwingburg) beginnt die Partie an dieser Station, mit ihrer ersten Welle (auch mit `?zoo`)
+- `&station=3` – in einem Level (Abstieg, Zwingburg, Katakomben) beginnt die Partie an dieser Station, mit ihrer ersten Welle (auch mit `?zoo`)
 - `?sieg` – jede Partie beginnt damit, dass die Arena eben bezwungen ist: das Tor öffnet sich (`?sieg=4`: es ist schon vier
   Sekunden her). Geht von Hand – gemerkt wird davon nichts – und mit `?bot`, der dann hindurchgeht
 - `?bot&boss` – der Fürst erwacht sofort; `?bot&segen` zeigt die Segenswahl;
@@ -2386,7 +2402,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung (oder den Zweitschuss)
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,
-  `&arena=4` für den Rabenstein, `&arena=5` für die Hölle, `&arena=6` für die Nebelklamm, `&arena=7` für das Sonnengrab, `&arena=8` für den Abstieg, `&arena=9` für die Zwingburg; `&stufe=...` und `&perk=...` wie oben;
+  `&arena=4` für den Rabenstein, `&arena=5` für die Hölle, `&arena=6` für die Nebelklamm, `&arena=7` für das Sonnengrab, `&arena=8` für den Abstieg, `&arena=9` für die Zwingburg, `&arena=10` für die Katakomben; `&stufe=...` und `&perk=...` wie oben;
   `&simmax=1800` lässt eine Partie höchstens so viele Sekunden dauern, sonst
   900; `&kern=burn` misst einen Kern allein; `&turn=1.6&noise=0.3` macht den Bot zu einem
   mäßigen Schützen – Drehtempo in rad/s und Streuung beim Zielen;

@@ -56,8 +56,9 @@ export class Sog {
 
   constructor(private readonly g: Game) {}
 
+  /** In einem Level zieht es nur an der Station, die es will: Stations ruft das an jedem neuen Ort. */
   init(): void {
-    this.on = this.g.arena.def.pull === true;
+    this.on = (this.g.stations?.now ?? this.g.arena.def).pull === true;
     this.dueIn = this.left = this.k = this.cool = 0;
     this.next = FIRST;
   }

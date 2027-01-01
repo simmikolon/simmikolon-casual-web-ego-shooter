@@ -181,6 +181,8 @@ export interface StationDef {
   embers?: boolean;
   /** Hier gewittert es, und der Blitz fährt in diese Räder (siehe ArenaDef.rods) */
   rods?: RodDef[];
+  /** Hier zieht der Sog (siehe ArenaDef.pull) */
+  pull?: boolean;
   /** steht bei der Ankunft unter dem Namen */
   tip?: string;
 }
