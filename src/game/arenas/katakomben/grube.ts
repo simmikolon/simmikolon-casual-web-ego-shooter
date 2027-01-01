@@ -8,7 +8,7 @@ import { VIOLET } from '../common';
 import { KERZE, KNOCHEN } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, treppe } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
-import { brennt, erde, graeber, kerzen, nischen, platten, schaedel } from './gebein';
+import { brennt, erde, feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Schachtwand   V Tor mit Inschrift   e Absatz aus Erde   . Grund   ^ v < > Stufen   : Runenring   B Altar   U Beinturm   K Gebeinhaufen   S Totenkiste
@@ -42,6 +42,10 @@ const MAP = [
 ];
 const C = 13;
 const WAND = 8;
+/** Regen und was die Toten lassen: vor dem Altar steht der Mond darin, dahinter das Tor, an den Seiten die Fackeln */
+export const GRUBE_LACHEN: Lache[] = [[13, 17.7, 3.2, 1.1], [13.4, 8, 3, 1.1], [8.4, 12.6, 1.4, 2.2], [17.8, 13.4, 1.4, 2]];
+/** Um den Altar liegt blanker Stein */
+const grund = (x: number, z: number): number => (Math.max(Math.abs(x + 0.5 - C), Math.abs(z + 0.5 - C)) < 4 ? schiefer(x, z) : feucht(nass(GRUBE_LACHEN), graeber(0.12))(x, z));
 
 const wand = (k: number) => (x: number, z: number): number =>
   k === 0 ? schaedel(x, z) : k === 2 ? T.BH_FRIES : k === 5 ? T.BH_SHINS0 + 1 : k === WAND - 1 ? T.BH_FRIESF : k & 1 ? nischen(x, z, k) : h2(x * 3 + k, z * 7) < 0.3 ? T.BH_BLIND : nischen(x, z, k);
@@ -57,7 +61,7 @@ const cells: Record<string, CellType> = {
   S: block(0.5, T.BH_BOAT, T.BH_BOATTOP),
   B: ALTAR,
   e: offen(erde, { riserTex: schaedel }),
-  '.': offen(graeber(0.12)),
+  '.': offen(grund),
   ':': offen(T.BH_RUNE),
   '^': treppe(0, -1, T.BH_STEP, T.BH_RISER),
   v: treppe(0, 1, T.BH_STEP, T.BH_RISER),
@@ -122,7 +126,7 @@ export const GRUBE: Bau = {
     for (const [x, z] of [[8.2, 11], [17.6, 15]]) w.dunst('mist', x, z);
 
     // ---- festes Licht: der Mond steht genau über dem Schacht, das Tor leuchtet von unten
-    w.strahl(C, 11, 15, 16, MOND, 1.5, [0, -1, -0.12], 0.62);
+    w.strahl(C, 11, 15, 16, MOND, 2.3, [0, -1, -0.12], 0.7);
     w.strahl(C, 0.9, 5.4, 12, KERZE, 2.2, [0, 0.7, -1], 0.8);
     for (const s of [-1, 1]) {
       w.strahl(C + s * 5, 8, 12, 15, MOND, 0.8, [s * 0.9, -0.5, -0.5], 0.9);

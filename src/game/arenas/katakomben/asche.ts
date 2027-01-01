@@ -56,7 +56,9 @@ const asche = (x: number, z: number): number => {
   const r = h2(x + 9, z + 5);
   return r < 0.4 ? T.ASH : r < 0.74 ? T.ASH2 : r < 0.84 ? T.ASH3 : r < 0.94 ? T.HELL_BONES : T.HELL_ASH2;
 };
+/** Um den Altar ist der Boden zu schwarzem Glas geschmolzen: darin stehen die Öfen und ihr Feuer noch einmal */
 const pflaster = (x: number, z: number): number => {
+  if (Math.hypot((x + 0.5 - C) / 11, (z + 0.5 - CZ) / 4.8) < 0.94 + streu(x, z, 2) * 0.12) return streu(x, z, 3) < 0.25 ? T.KR_OBS2 : T.KR_OBS;
   const r = h2(x + 1, z + 15);
   return r < 0.06 ? T.GRATE : r < 0.42 ? T.KR_PAVE0 : r < 0.76 ? T.KR_PAVE2 : T.KR_PAVE4;
 };
@@ -76,7 +78,7 @@ const cells: Record<string, CellType> = {
   a: unter(asche),
   '.': unter(pflaster),
   '=': unter(T.KR_BRIDGE),
-  ':': unter(T.ASH_RUNE),
+  ':': unter(T.KR_OBS_RUNE),
   '%': unter(T.LAVA, { lava: true }),
 };
 

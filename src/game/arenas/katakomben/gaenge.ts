@@ -8,7 +8,7 @@ import { VIOLET } from '../common';
 import { GLUT, KERZE } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
-import { graeber, kerzen, nischen, platten, schaedel } from './gebein';
+import { feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Grabwand   V O Fallgitter   g Gang   n Mittelgang   k Kammer   : Runenring   B Altar   S Totenkiste im Gang
@@ -44,6 +44,9 @@ const GANG = 2.5,
   KAMMER = 4.5,
   WAND = 5.5;
 
+/** Es tropft: in den Gängen steht das Wasser zwischen den Kerzen an ihren Enden */
+export const GAENGE_LACHEN: Lache[] = [[3.4, 5.6, 1.2, 2.2], [3.2, 16.6, 1.1, 1.8], [22.8, 5.6, 1.1, 1.8], [22.6, 15.8, 1.2, 2.2], [8.4, 3.8, 1.2, 1.9], [17.6, 17.8, 1.2, 1.9], [8, 20, 2.4, 1.1], [18.4, 2, 2.4, 1.1], [5.6, 11, 1.8, 0.9], [20.4, 11, 1.8, 0.9]];
+
 const wand = (k: number) => (x: number, z: number): number => {
   // die Ecken der Gänge fassen Schienbeine ein
   if ((x === 10 || x === 15) && k < 2) return k ? T.BH_PIER0 + 1 : T.BH_PIER0;
@@ -61,9 +64,9 @@ const cells: Record<string, CellType> = {
   O: durchgang(WAND, T.BH_STONE, platten, true),
   S: block(0.5, T.BH_BOX, T.BH_CAP, { roofTex: T.BH_VAULT, roofY: GANG }),
   B: { ...ALTAR, roofTex: T.BH_VAULT, roofY: KAMMER },
-  g: unter(graeber(0.2), GANG, { lintel: sturz(GANG, KAMMER) }),
+  g: unter(feucht(nass(GAENGE_LACHEN), graeber(0.2)), GANG, { lintel: sturz(GANG, KAMMER) }),
   n: unter((x, z) => (x === 12 ? T.BH_RUN_L : x === 13 ? T.BH_RUN_R : platten(x, z)), MITTE, { lintel: sturz(MITTE, KAMMER) }),
-  k: unter(graeber(0.08), KAMMER),
+  k: unter(schiefer, KAMMER),
   ':': unter(T.BH_RUNE, KAMMER),
 };
 

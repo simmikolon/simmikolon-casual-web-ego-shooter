@@ -15,6 +15,8 @@ const hinab = (dx: number, dz: number): CellType => treppe(dx, dz, T.BH_STEP, T.
 const ZELLEN: Record<string, CellType> = {
   '#': mauer(5, (k) => (x, z) => (k ? nischen(x, z, k) : schaedel(x, z))),
   n: offen(graeber(0.16), dach),
+  // am Fuß der Treppen steht das Wasser, das mit herabkam: bis an die Schwelle des Gitters
+  p: offen(T.BH_WET0 + 15, dach),
   // (eine Treppe zeigt dorthin, wo es hinaufgeht: woher man kommt)
   s: hinab(0, 1),
   w: hinab(-1, 0),
@@ -25,19 +27,19 @@ const NORD = [0, 0, 2, 4, 6],
 
 /** Nach Norden hinab, so breit wie die beiden Gitter an seinen Enden */
 const nach_norden = (breit: number, richte: (w: Werk) => void): Bau => ({
-  map: ['n', 's', 's', 's', 'n'].map((c) => '##' + c.repeat(breit) + '##'),
+  map: ['p', 's', 's', 's', 'n'].map((c) => '##' + c.repeat(breit) + '##'),
   hoehe: (_c, _x, z) => NORD[z],
   cells: ZELLEN,
   richte,
 });
 const nach_sueden = (richte: (w: Werk) => void): Bau => ({
-  map: ['n', 'o', 'o', 'o', 'n'].map((c) => '##' + c + c + '##'),
+  map: ['n', 'o', 'o', 'o', 'p'].map((c) => '##' + c + c + '##'),
   hoehe: (_c, _x, z) => SUED[z],
   cells: ZELLEN,
   richte,
 });
 const nach_osten = (richte: (w: Werk) => void): Bau => ({
-  map: ['#####', '#####', 'nwwwn', 'nwwwn', '#####', '#####'],
+  map: ['#####', '#####', 'nwwwp', 'nwwwp', '#####', '#####'],
   hoehe: (_c, x) => SUED[x],
   cells: ZELLEN,
   richte,
@@ -67,7 +69,7 @@ export const SCHWELLE = nach_sueden((w) => {
 });
 /** ... und hinaus zum Riesen */
 export const ATEMSPALT = nach_sueden((w) => {
-  w.schein(3, 3.4, 1, 7, GHOST, 0.7);
+  w.schein(3, 2.6, 1, 7, GHOST, 0.5);
   kerzen(w, 'c', 2.6, 4.4);
 });
 /** Riesengrab → Aschekammer */

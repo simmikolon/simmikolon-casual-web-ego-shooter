@@ -7,7 +7,7 @@ import { type CellType, type Tex, h2 } from '../../arena';
 import { VIOLET } from '../common';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
-import { graeber, nischen, platten, schaedel } from './gebein';
+import { feucht, graeber, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Mauer   V O Fallgitter   d Gang, Kammern (finster)   k Altarraum (finster)   : Runenring   B Altar   S Totenkiste
@@ -50,7 +50,9 @@ const wand = (k: number) => (x: number, z: number, dx: number): number => {
   if (n % 3 === 0) return T.BH_MOENCH0 + (Math.floor(r * 30) % 3) * 2 + (k === 0 ? 1 : 0);
   return k === 0 ? (r < 0.3 ? T.KE_ZELLE : r < 0.6 ? schaedel(x, z) : T.KE_WAND2) : r < 0.5 ? T.KE_KETTEN : nischen(x, z, 1);
 };
-const boden = (x: number, z: number): number => (streu(x, z, 4) < 0.3 ? T.KE_BODEN : graeber(0.2)(x, z));
+/** Man hört sie, ehe man sie sieht: im Wasser stehen der Kegel der Lampe und was er findet */
+export const LICHTLOS_LACHEN: Lache[] = [[6, 2.6, 2.6, 1.2], [20.4, 2.6, 2.2, 1.1], [2.5, 9, 1.1, 2.4], [6.4, 12.6, 1.1, 2], [23.4, 13.8, 1.1, 2.2], [19.6, 9, 1.1, 1.8], [13, 4.8, 1.1, 1.8], [13, 16.4, 1.1, 1.6], [8, 19.4, 2.6, 1.1], [18.6, 19, 2.2, 1.1]];
+const boden = feucht(nass(LICHTLOS_LACHEN), (x, z) => (streu(x, z, 4) < 0.3 ? T.KE_BODEN : graeber(0.2)(x, z)));
 const finster = (floorTex: Tex, ceil: number): CellType => offen(floorTex, { ceil, ceilTex: T.BH_VAULT, dark: true });
 
 const cells: Record<string, CellType> = {
@@ -60,7 +62,7 @@ const cells: Record<string, CellType> = {
   S: block(0.5, T.BH_BOX, T.BH_CAP, { roofTex: T.BH_VAULT, shade: -1 }),
   B: { ...ALTAR, roofTex: T.BH_VAULT, shade: -1 },
   d: { ...finster(boden, GANG), lintel: [{ y0: GANG, y1: WAND, tex: T.BH_FRIES }] },
-  k: finster(boden, KAMMER),
+  k: finster(schiefer, KAMMER),
   ':': finster(T.BH_RUNE, KAMMER),
 };
 

@@ -11,15 +11,16 @@
 //      1 Grube        6 Riese ────→ 7 Aschekammer
 import { T } from '../../art/tiles/ids';
 import type { Theme } from '../../gfx/renderer';
-import type { ArenaDef, StationDef } from '../arena-def';
+import type { ArenaDef, MirrorDef, StationDef } from '../arena-def';
 import { UNLOCK_WAVE } from '../data/waves';
 import { ABGRUND, urgestein } from './katakomben/abgrund';
 import { ASCHEKAMMER } from './katakomben/asche';
-import { BEINBAUM } from './katakomben/beinbaum';
-import { GAENGE, GAENGE_GAFFER } from './katakomben/gaenge';
-import { GRUBE } from './katakomben/grube';
-import { LICHTLOS, LICHTLOS_GAFFER } from './katakomben/lichtlos';
-import { RIESE, RIESE_GAFFER } from './katakomben/riese';
+import { BEINBAUM, BEINBAUM_LACHEN } from './katakomben/beinbaum';
+import { GAENGE, GAENGE_GAFFER, GAENGE_LACHEN } from './katakomben/gaenge';
+import { type Lache, nass } from './katakomben/gebein';
+import { GRUBE, GRUBE_LACHEN } from './katakomben/grube';
+import { LICHTLOS, LICHTLOS_GAFFER, LICHTLOS_LACHEN } from './katakomben/lichtlos';
+import { RIESE, RIESE_GAFFER, RIESE_LACHEN } from './katakomben/riese';
 import { ATEMSPALT, BRUCH, EINSTIEG, RINNE, SCHLACKE, SCHWELLE, TIEFE, WURZELGANG } from './katakomben/stollen';
 import { ZISTERNE, ZISTERNE_FAELLE, zisterneNass } from './katakomben/zisterne';
 import { einrichtung, plan, type Bau, type Platz } from './level/werk';
@@ -242,6 +243,11 @@ const STATIONEN: StationDef[] = [
 
 const gaffer = (p: Platz, list: NonNullable<ArenaDef['gazers']>): NonNullable<ArenaDef['gazers']> => list.map((g) => ({ ...g, ...ort(p, g.x, g.z), y: g.y + p.y / 4 }));
 
+/** Wo man durch Wasser läuft: die Pfützen der Orte und die ganze Zisterne */
+const PFUETZEN = ([[GRUBEP, GRUBE_LACHEN], [GAENGEP, GAENGE_LACHEN], [BAUMP, BEINBAUM_LACHEN], [LICHTLOSP, LICHTLOS_LACHEN], [RIESEP, RIESE_LACHEN]] as [Platz, Lache[]][]).map(([p, l]) => nass(l.map(([x, z, rx, rz]): Lache => [x + p.x, z + p.z, rx, rz])));
+/** Jeder Ort hat seinen Spiegel: so weit wie seine Karte, dazu der Stollen, durch den man kommt (`n`, `w`: so viele Zellen davor, `s`: dahinter) */
+const spiegel = (p: Platz, k: number, sky = false, { n = 0, w = 0, s = 0 } = {}): MirrorDef => ({ y: p.y / 4, x0: p.x - w, z0: p.z - n, x1: p.x + p.bau.map[0].length, z1: p.z + p.bau.map.length + s, k, sky });
+
 export const KATAKOMBEN: ArenaDef = {
   id: 'katakomben',
   name: 'DIE KATAKOMBEN',
@@ -271,12 +277,17 @@ export const KATAKOMBEN: ArenaDef = {
   gazers: [...gaffer(GAENGEP, GAENGE_GAFFER), ...gaffer(LICHTLOSP, LICHTLOS_GAFFER), ...gaffer(RIESEP, RIESE_GAFFER)],
   musicKey: -5,
   boss: 'DREI FÜRSTEN',
-  wet: (x, z) => zisterneNass(x - WASSERP.x, z - WASSERP.z),
-  // Spiegel: der Chorboden um den Baum, das Wasser der Zisterne, der Marmor über dem Abgrund
+  wet: (x, z) => zisterneNass(x - WASSERP.x, z - WASSERP.z) || PFUETZEN.some((f) => f(x, z)),
+  // Spiegel: der blanke Stein um die Altäre, die Pfützen, das Wasser der Zisterne, das Glas der Aschekammer, der Marmor über dem Abgrund
   mirrors: [
-    { y: BAUMP.y / 4, x0: BAUMP.x + 3, z0: BAUMP.z + 1, x1: BAUMP.x + 27, z1: BAUMP.z + 25, k: 0.9, sky: true },
-    { y: WASSERP.y / 4, x0: WASSERP.x, z0: WASSERP.z, x1: WASSERP.x + 30, z1: WASSERP.z + 22, k: 0.95 },
-    { y: ABGRUNDP.y / 4, x0: ABGRUNDP.x + 4, z0: ABGRUNDP.z + 22, x1: ABGRUNDP.x + 26, z1: ABGRUNDP.z + 52, k: 1, sky: true },
+    spiegel(GRUBEP, 1, true),
+    spiegel(GAENGEP, 0.95, false, { s: 5 }),
+    spiegel(BAUMP, 0.95, true, { s: 5 }),
+    spiegel(WASSERP, 0.95),
+    spiegel(LICHTLOSP, 1, false, { n: 5 }),
+    spiegel(RIESEP, 0.95),
+    spiegel(ASCHEP, 0.95, false, { w: 5 }),
+    spiegel(ABGRUNDP, 1, true, { s: 5 }),
   ],
   mix: { skull: 1.2, wraith: 1.2, revenant: 1.3, rattler: 1.2 },
   lights: () => lichter,

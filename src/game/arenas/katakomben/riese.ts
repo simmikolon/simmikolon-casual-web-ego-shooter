@@ -8,7 +8,7 @@ import { GHOST, VIOLET } from '../common';
 import { KERZE, KNOCHEN, SUD } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, reihen, streu, treppe } from '../level/stein';
 import { type Bau, EAST, WEST } from '../level/werk';
-import { brennt, erde, graeber, kerzen, nischen, platten, schaedel } from './gebein';
+import { brennt, erde, feucht, graeber, kerzen, type Lache, nass, nischen, platten, schaedel, schiefer } from './gebein';
 
 /**
  *   # Mauer   V Fallgitter   O Fallgitter nach Osten   s Galerie   P Pfeiler   e Grube   ^ < > Treppen   : Runenring   B Altar   Z unter dem Schädel   S Totenkiste
@@ -45,6 +45,16 @@ const DECKE = 8,
 /** So hoch liegt die Galerie über der Grube */
 const UP = 0.5;
 
+/** Wasser auf dem alten Pflaster: davor stehen die Rippen darin, dahinter der Schädel */
+export const RIESE_LACHEN: Lache[] = [[13, 5.9, 3.4, 1.2], [13, 16, 3.2, 1.2], [8.1, 11.4, 1.3, 2.4], [18, 10.6, 1.3, 2.2]];
+/** Ausgegraben hat man nur, was um den Altar liegt: blanker Stein, darum Pflaster, das am Rand in der Erde verschwindet */
+const grund = (x: number, z: number): number => {
+  const dx = Math.abs(x + 0.5 - C),
+    dz = Math.abs(z + 0.5 - CZ);
+  if (Math.max(dx, dz) < 4) return schiefer(x, z);
+  return Math.hypot(dx / 7.2, dz / 7.4) < 0.94 + streu(x, z, 2) * 0.14 ? feucht(nass(RIESE_LACHEN), platten)(x, z) : erde(x, z);
+};
+
 const wand = (k: number) => (x: number, z: number): number =>
   k === 0 ? schaedel(x, z) : k === 1 ? nischen(x, z, 1) : k === 2 || k === 5 ? T.BH_FRIES : k === 3 || k === 6 ? T.BH_BLIND : streu(x, z, k) < 0.5 ? T.TE_SCHAEDEL : T.BH_STONE;
 const empore = reihen(DECKE, (k) => (k === 3 ? T.BH_RETAIN : k === 4 ? T.BH_BLIND : k === 5 ? T.BH_FRIES : T.BH_STONE), GALERIE);
@@ -61,7 +71,7 @@ const cells: Record<string, CellType> = {
   Z: block(0.5, T.BH_EARTH0 + 1, T.BH_EARTH0 + 1, { roofTex: T.KL_CAVE_CEIL, roofY: DECKE }),
   B: { ...ALTAR, roofTex: T.KL_CAVE_CEIL, roofY: DECKE },
   s: galerie(graeber(0.18)),
-  e: grube(erde),
+  e: grube(grund),
   ':': grube(T.BH_RUNE),
   '^': stufen(0, -1),
   '<': stufen(-1, 0),

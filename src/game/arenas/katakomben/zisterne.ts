@@ -1,5 +1,5 @@
 // Station 4: die Zisterne. Aus den Grabwänden sickert es hier zusammen. Sechzehn Säulen stehen im flachen Wasser und spiegeln sich darin; trocken
-// sind nur die Dämme und die Insel mit dem Altar. Im Osten stürzt das Wasser aus der Wand, im Süden führt ein Damm hinaus.
+// sind nur die Dämme; die Platten um den Altar liegen blank auf Höhe des Wassers. Im Osten stürzt das Wasser aus der Wand, im Süden führt ein Damm hinaus.
 import { T } from '../../../art/tiles/ids';
 import type { RGB } from '../../../gfx/renderer';
 import { type CellType, type Tex, h2 } from '../../arena';
@@ -7,10 +7,10 @@ import { AQUA, CYAN, VIOLET } from '../common';
 import { KERZE, SUD } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, streu } from '../level/stein';
 import { type Bau, EAST, NORTH, SOUTH, WEST } from '../level/werk';
-import { brennt, graeber, kerzen, platten } from './gebein';
+import { brennt, kerzen, platten, schiefer } from './gebein';
 
 /**
- *   # Mauer   W Wasserfall   V Fallgitter von Westen   O Fallgitter   w Wasser (flach)   P Säule   = Damm   t Insel   : Runenring   B Altar   S Totenkiste   N Nachen
+ *   # Mauer   W Wasserfall   V Fallgitter von Westen   O Fallgitter   w Wasser (flach)   P Säule   = Damm   t blanke Platten   : Runenring   B Altar   S Totenkiste   N Nachen
  */
 const MAP = [
   '##############################',
@@ -62,24 +62,22 @@ const cells: Record<string, CellType> = {
   B: { ...ALTAR, roofTex: T.OSS_VAULT },
   w: unter(wasser),
   '=': unter(T.BH_CAP, { riserTex: T.BH_RETAIN }),
-  t: unter(graeber(0.14), { riserTex: T.BH_RETAIN }),
-  ':': unter(T.BH_RUNE, { riserTex: T.BH_RETAIN }),
+  t: unter(schiefer),
+  ':': unter(T.BH_RUNE),
 };
 /** Die Fälle im Osten: Mitte ihres Fußes */
 export const ZISTERNE_FAELLE: [number, number][] = [[28.9, 6], [28.9, 11], [28.9, 16]];
 export const zisterneNass = (x: number, z: number): boolean => MAP[Math.floor(z)]?.[Math.floor(x)] === 'w';
 
 const TIEF: RGB = [0.1, 0.6, 0.72];
-/** So hoch liegen Dämme und Insel über dem Wasser */
-const UP = 0.25;
 
 export const ZISTERNE: Bau = {
   map: MAP,
-  hoehe: (c) => ('=t:BVO'.includes(c) ? 1 : 0),
+  hoehe: (c) => ('=VO'.includes(c) ? 1 : 0),
   cells,
   richte: (w) => {
     const fern = { far: true };
-    w.lampe('crystal', C, 11, UP + 0.72, 0.78, 9, VIOLET);
+    w.lampe('crystal', C, 11, 0.72, 0.78, 9, VIOLET);
 
     // ---- die Fälle: kaltes Licht über dem Wasser
     for (const z of [6, 11, 16]) {

@@ -1620,17 +1620,18 @@ dritte Ort ist etwas größer, hat zwei Wellen und am Ende einen Fürsten; zusam
 
 **Die Katakomben:** Das dritte Level (95 x 83 Felder): acht Stationen, zwölf Wellen, drei Fürsten. Es führt Stollen um Stollen hinab,
 bis nichts mehr darunter ist. Die Orte sind so klein wie in der Zwingburg, aber jeder hat einen anderen Grundriss und will anders
-gespielt werden.
+gespielt werden. Um jeden Altar liegt blanker Stein, und überall steht Wasser: in den Gängen, unter Fackeln, am Fuß der Treppen. Darin
+sieht man den Raum ein zweites Mal.
 
 | Station | Was dort wartet |
 | --- | --- |
 | 1 Die Leichengrube | ein runder Schacht unter offenem Himmel; über dem Gitter steht, was dahinter beginnt |
 | 2 Die Grabgänge | fünf enge Gänge zwischen Wänden aus Gräbern, nur an den Enden und am Altar verbunden |
 | 3 Der Beinbaum | eine Rundkirche mit Umgang um den Baum aus Knochen, der Boden spiegelt – **der Gruftfürst** |
-| 4 Die Zisterne | ein Säulenwald in flachem Wasser, im Osten drei Wasserfälle |
-| 5 Die Lichtlosen | finstere Kammern: hier brennt nur die Taschenlampe |
-| 6 Das Riesengrab | eine Grube unter den Rippen eines Riesen, ringsum eine Galerie – **der Gebeinfürst** |
-| 7 Die Aschekammer | eine Halle voller Öfen, zwei Glutrinnen mit Brücken darüber |
+| 4 Die Zisterne | ein Säulenwald in flachem Wasser, im Osten drei Wasserfälle; der Altar steht auf blanken Platten mitten darin |
+| 5 Die Lichtlosen | finstere Kammern: hier brennt nur die Taschenlampe, und ihr Kegel steht in den Pfützen |
+| 6 Das Riesengrab | eine Grube unter den Rippen eines Riesen, die sich im Wasser zu Ringen schließen; ringsum eine Galerie – **der Gebeinfürst** |
+| 7 Die Aschekammer | eine Halle voller Öfen, zwei Glutrinnen mit Brücken darüber, in der Mitte der Boden zu schwarzem Glas geschmolzen |
 | 8 Der Abgrund | das geborstene Schiff der untersten Kirche über dem Nichts. Wie im Sonnengrab kann man stürzen, und das Schwarze Loch atmet ein – **der Sonnenfresser** |
 
 Kulisse: steinerne Wächter mit glimmenden Augen an den Toren, Seerosen und

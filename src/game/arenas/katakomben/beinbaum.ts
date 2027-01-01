@@ -7,7 +7,7 @@ import { GHOST, VIOLET } from '../common';
 import { KERZE, KNOCHEN } from '../level/farben';
 import { ALTAR, block, durchgang, mauer, offen, reihen, streu } from '../level/stein';
 import { type Bau, EAST, SOUTH, WEST } from '../level/werk';
-import { brennt, graeber, kerzen, platten } from './gebein';
+import { brennt, feucht, graeber, kerzen, type Lache, nass, platten } from './gebein';
 
 /**
  *   # Mauer   V Fallgitter   O Fallgitter nach Osten   s Umgang   P Pfeiler   . Kirchenboden   Y Beet des Baums   : Runenring   B Altar   S Totenkiste
@@ -45,6 +45,9 @@ const C = 15,
 const UMGANG = 3,
   WAND = 7;
 
+/** Durch das Loch im Dach regnet es herein, und im Umgang läuft es zusammen */
+export const BEINBAUM_LACHEN: Lache[] = [[5.2, 15.8, 1.2, 2.2], [25, 9.6, 1.1, 1.8], [11.4, 3, 2.2, 1.1], [19, 22.8, 2.4, 1.1], [7.6, 20.4, 1.7, 1.4], [22.6, 5.6, 1.7, 1.3], [25, 13, 1.6, 1.1], [14.6, 23, 1.6, 1.1]];
+
 const blende = (k: number) => (x: number, z: number): number =>
   k === WAND - 1 ? T.BH_FRIESF : k === 3 ? T.BH_RETAIN : k === 4 ? T.BH_BLIND : (x * 3 + z) % 4 === 0 ? T.BH_LISENE : T.BH_FACE;
 /** Im Umgang stehen die Mönche in ihren Nischen, je zwei Kacheln hoch */
@@ -68,7 +71,7 @@ const cells: Record<string, CellType> = {
   B: ALTAR,
   '.': offen(chor),
   ':': offen((x, z) => (x === 12 || x === 17 || z === 11 || z === 16 ? T.BH_RUNE : chor(x, z))),
-  s: umgang(graeber(0.24)),
+  s: umgang(feucht(nass(BEINBAUM_LACHEN), graeber(0.24))),
 };
 
 const MOND: RGB = [0.78, 0.9, 0.72];

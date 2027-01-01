@@ -20,6 +20,25 @@ export const schaedel = (x: number, z: number, k = 0): number => T.BH_SKULLS0 + 
 export const nischen = (x: number, z: number, k = 0): number => (streu(x, z, k) < 0.5 ? T.BH_LOCULI : T.BH_LOCULI2);
 export const knochen = (x: number, z: number, k = 0): number => T.BH_SHINS0 + (streu(x, z, k) < 0.3 ? 2 : 0);
 
+/** Blanker Schiefer wie im Chor des Beinhauses: Er liegt um jeden Altar, und in ihm steht der Raum auf dem Kopf */
+export const schiefer = (x: number, z: number): number => ((x + z) & 1 || streu(x, z) < 0.7 ? T.BH_CHOIR : T.BH_CHOIR2);
+
+/** Eine Pfütze: Mitte und Halbmesser */
+export type Lache = [x: number, z: number, rx: number, rz: number];
+/** Steht hier Wasser? */
+export const nass =
+  (lachen: Lache[]) =>
+  (x: number, z: number): boolean =>
+    lachen.some(([px, pz, rx, rz]) => ((x - px) / rx) ** 2 + ((z - pz) / rz) ** 2 < 1);
+/** Platte mit Wasser: je Ecke, an der es steht, ein Bit */
+const pfuetze = (steht: (x: number, z: number) => boolean, x: number, z: number): number =>
+  (steht(x, z) ? 1 : 0) | (steht(x + 1, z) ? 2 : 0) | (steht(x, z + 1) ? 4 : 0) | (steht(x + 1, z + 1) ? 8 : 0);
+/** Boden, auf dem das Wasser steht, das von den Gewölben tropft; sonst `trocken` */
+export const feucht = (steht: (x: number, z: number) => boolean, trocken: (x: number, z: number) => number) => (x: number, z: number): number => {
+  const ecken = pfuetze(steht, x, z);
+  return ecken ? T.BH_WET0 + ecken : trocken(x, z);
+};
+
 /** Kerzen auf Schädeln: drei Bilder, gedämpft – so dicht an ihrem eigenen Licht blichen sie sonst aus */
 export const brennt = (phase: number): Partial<PropDef> => ({ frames: 3, rate: 7, phase, tint: [0.7, 0.65, 0.58] });
 
