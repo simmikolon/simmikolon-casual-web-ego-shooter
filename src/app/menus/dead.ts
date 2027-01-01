@@ -4,11 +4,16 @@ import { DIFFICULTIES } from '../../game/difficulty';
 import { DEAD_ARENA, DEAD_DIFF, DEAD_GO, DEAD_QUIT, DEAD_ROWS, deadHit } from '../../hud';
 import type { App } from '../app';
 import { IDLE } from '../controls';
+import { nachspiel } from './duell';
 
 /** So lange (s) gilt noch keine Eingabe: Wer eben noch gekämpft hat, soll nichts aus Versehen wählen */
 const WAIT = 1.1;
 
 export function deadScreen(app: App, dt: number): void {
+  if (app.game.match) {
+    nachspiel(app, dt);
+    return;
+  }
   if (app.won) {
     app.wonT += dt;
     // (im Tor war es gleißend hell)

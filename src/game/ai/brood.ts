@@ -323,7 +323,7 @@ export class Brood {
       // Fühlung: sehen oder aus der Nähe wittern. Reißt beides ab, bleibt nur die Fährte – und wer
       // weit abgehängt ist, den holt die Gruft zurück (Geister, Fürst und Langfinger ausgenommen)
       let trail = 1;
-      if (!slip && !ghost && e.type !== 'lord' && e.type !== 'thief' && !g.dead) {
+      if (!slip && !ghost && e.type !== 'lord' && e.type !== 'thief' && !e.rival && !g.dead) {
         e.senseT -= real;
         if (e.senseT <= 0) {
           e.senseT += SENSE_EVERY;
@@ -440,6 +440,12 @@ export class Brood {
 
         case 'bat':
           g.bat.step(e, dt, dist, ux, uz, nx, nz, spd, see, fast);
+          break;
+
+        case 'duelist':
+          // (für ihn denkt ein anderer: match/rivale.ts)
+          if (e.rival) e.rival.step(e, dt, spd);
+          else tmpDir.x = tmpDir.z = 0;
           break;
 
         case 'maw':

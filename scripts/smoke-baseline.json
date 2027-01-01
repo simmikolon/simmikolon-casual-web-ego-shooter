@@ -812,6 +812,52 @@
       },
       "bild": "2caf4b740b73e506"
     },
+    "deathmatch-krypta": {
+      "stand": {
+        "t": 36.26667,
+        "score": 0,
+        "kills": 0,
+        "wave": 0,
+        "hp": 100,
+        "pos": [
+          25.22088,
+          1,
+          20.42946,
+          4.58037
+        ],
+        "level": 1,
+        "alive": 7,
+        "dead": false,
+        "gegner": 7,
+        "gegnerSumme": 383.53018,
+        "pickups": 9,
+        "boss": false
+      },
+      "bild": "0cc435566ad90b2d"
+    },
+    "deathmatch-rabenstein": {
+      "stand": {
+        "t": 41.5,
+        "score": 0,
+        "kills": 2,
+        "wave": 0,
+        "hp": 100,
+        "pos": [
+          21.5271,
+          1,
+          32.23607,
+          30.87939
+        ],
+        "level": 1,
+        "alive": 3,
+        "dead": false,
+        "gegner": 3,
+        "gegnerSumme": 215.63652,
+        "pickups": 14,
+        "boss": false
+      },
+      "bild": "79c72bf713c675ea"
+    },
     "kern-arc": {
       "stand": {
         "t": 15.405,
@@ -1027,7 +1073,7 @@
         "pickups": 0,
         "boss": false
       },
-      "bild": "4ebf644a5955a8b5"
+      "bild": "7d587ce77d6de64b"
     },
     "zoo-blaehling": {
       "stand": {
@@ -1373,6 +1419,29 @@
         "boss": false
       },
       "bild": "cff471b20d1cc582"
+    },
+    "zoo-soeldner": {
+      "stand": {
+        "t": 0,
+        "score": 0,
+        "kills": 0,
+        "wave": 1,
+        "hp": 120,
+        "pos": [
+          23,
+          0,
+          40,
+          -1.5708
+        ],
+        "level": 1,
+        "alive": 18,
+        "dead": false,
+        "gegner": 18,
+        "gegnerSumme": 1027.96,
+        "pickups": 0,
+        "boss": false
+      },
+      "bild": "0a6fb1b5456e99e1"
     },
     "zoo-speier": {
       "stand": {

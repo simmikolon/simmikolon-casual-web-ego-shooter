@@ -119,6 +119,8 @@ export class Director {
 
   /** Die Ereignisse der Arena (Funkensturm, Nebelflut …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */
   get hush(): boolean {
+    // (im Deathmatch stört keiner)
+    if (this.g.match) return true;
     return this.resting || this.bossIn > 0 || this.g.boss !== null;
   }
 

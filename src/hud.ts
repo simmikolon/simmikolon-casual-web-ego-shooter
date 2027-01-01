@@ -32,6 +32,7 @@ import { SOG_COL } from './game/mechanics/sog';
 import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
 import { type BroodUi, drawBrood, drawTrial } from './hud/brut';
+import { drawKampf, drawLiegt, drawNach, type DuellUi } from './hud/duell';
 import { drawWord, inkOf } from './hud/lettering';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
@@ -135,6 +136,8 @@ export interface Ui {
   brut: BroodUi | null;
   /** ... oder der Kampf darin: gegen wen, und wie viele schon gefallen sind */
   trial: { name: string; kills: number } | null;
+  /** Deathmatch: was eingestellt ist (der Kampf selbst: game.match) */
+  duell: DuellUi;
 }
 
 /** Warnmarke für den Blick des Basilisken */
@@ -251,8 +254,8 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
     hud.text(i === PAUSE_SETTINGS ? 'EINSTELLUNGEN' : ui.trial ? 'ZUR TAFEL' : 'HAUPTMENÜ', x0 + 12, ty, 1, on ? WHITE : BONE, 0, on ? 0.3 : 0);
     if (ui.pad && (on || i === PAUSE_SETTINGS)) badge(r, on ? 'A' : 'Y', x1 - 4, y + h / 2);
   }
-  // (im Raum der Brut gibt es keine Segen)
-  if (ui.trial) return;
+  // (im Raum der Brut und im Deathmatch gibt es keine Segen)
+  if (ui.trial || g.match) return;
   // Karte mit den Segen der Partie: bis acht mit Namen in zwei Spalten, mehr nur als Symbole
   const n = g.perkList.length;
   const cy = PAUSE_CARD_Y;
@@ -578,7 +581,7 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
 
   // (wer fällt, lässt sie sinken – danach ist das Bild frei fürs Ergebnis)
   // (hinter dem Tor einer Arena ebenso)
-  const over = g.dead || (ui.mode === 'dead' && g.rules.won);
+  const over = g.dead || (ui.mode === 'dead' && (g.rules.won || g.match !== null));
   if (!over || (g.dead && g.deadT < 0.6)) (g.rules.arsenal ? drawArsenal : drawRelic)({ r, g, ui, W, H, cx });
   if (!over) {
     if (ui.helm) {
@@ -745,6 +748,15 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
       return;
     }
 
+    if (g.match) {
+      drawKampf(f);
+      drawTicker(f);
+      drawCry(f);
+      drawStage(f);
+      hud.ox = hud.oy = 0;
+      return;
+    }
+
     const D = g.director;
     // ---- Punkte, Zeit (oben links)
     const N = g.notes;
@@ -885,7 +897,9 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
 
   // ---------------------------------------------------------------- Overlays
-  if (ui.mode === 'dead') {
+  if (g.match && ui.mode === 'dead') drawNach(r, g, ui);
+  else if (g.match) drawLiegt(r, g, ui);
+  else if (ui.mode === 'dead') {
     drawDead(r, g, ui);
   }
 }

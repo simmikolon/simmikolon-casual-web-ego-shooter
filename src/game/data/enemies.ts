@@ -27,6 +27,7 @@ export type EType =
   | 'bat'
   | 'maw'
   | 'rattler'
+  | 'duelist'
   | 'lord';
 
 export interface EnemyDef {
@@ -672,6 +673,30 @@ export const ENEMIES: Record<EType, EnemyDef> = {
     windup: 0.64,
     recover: 0.95,
   },
+  // Ein anderer Söldner: So einer ist nie Teil einer Welle, er kommt nur im Deathmatch vor (match/). Sein Leben zählt in denselben Punkten wie das der Brut:
+  // Einer davon sind fünf, wie der Spieler sie zählt. Was er tut, steht in match/rivale.ts, womit er schießt, in match/waffen.ts
+  duelist: {
+    hp: 26,
+    speed: 5.4,
+    radius: 0.3,
+    hitR: 0.38,
+    w: 1,
+    h: 1.35,
+    fly: 0,
+    drawn: true,
+    frames: ['', ''],
+    attack: '',
+    animRate: 7,
+    gore: [0.62, 0.05, 0.06],
+    score: 0,
+    heat: 0,
+    cost: 0,
+    knock: 0.9,
+    damage: 0,
+    reach: 0,
+    windup: 0,
+    recover: 0,
+  },
   // Der Fürst erscheint nur zum Blutmond (siehe lord()); Leben und Zauber wachsen mit jedem Auftritt
   lord: {
     hp: 130,
@@ -744,5 +769,6 @@ export const SOUL_OF: Record<EType, number> = {
   bat: 0.3,
   maw: 3,
   rattler: 1.5,
+  duelist: 0,
   lord: 0,
 };

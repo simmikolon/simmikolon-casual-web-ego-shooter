@@ -91,7 +91,7 @@ function boot(): void {
   if (params.has('sim')) simulate(app);
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
-  if (app.bot) {
+  if (app.bot && !params.has('deathmatch')) {
     app.start();
     skipAhead(app.game, app.pilot);
   }
@@ -107,6 +107,12 @@ function boot(): void {
     const want = (params.get('brut') ?? '').toUpperCase();
     app.kin = Math.max(0, BROOD.findIndex((k, i) => k.name === want || k.key.toUpperCase() === want || String(i + 1) === want));
     app.toBrood();
+  }
+
+  // Zum Testen: ?deathmatch (mit &arena=, &gegner=, &koennen=, &kills= oder &minuten=) beginnt gleich ein Deathmatch
+  if (params.has('deathmatch')) {
+    app.duell.ausUrl();
+    if (app.bot) skipAhead(app.game, app.pilot);
   }
 
   // Für Tests in der Konsole: ?debug legt die laufende Partie als window.game offen

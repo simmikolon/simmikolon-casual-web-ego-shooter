@@ -232,7 +232,7 @@ export class Hell {
       }
       // dazwischen: einzelne Glutbrocken, mit den Wellen häufiger. Im Freien gilt ein guter Teil dem Spieler.
       // (in der Pause zwischen zwei Wellen fällt keiner)
-      if (!g.director.resting) this.meteorT -= dt;
+      if (!g.director.resting && !g.match) this.meteorT -= dt;
       if (this.meteorT <= 0 && g.wave >= 1) {
         this.meteorT = rand(0.7, 1.3) * Math.max(3.4, 7.4 - g.wave * 0.2);
         if (this.phase !== 2) {

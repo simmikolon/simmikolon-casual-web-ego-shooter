@@ -20,6 +20,7 @@ import { FEUERTEUFEL } from '../../art/feuerteufel';
 import { FLASCHENTEUFEL } from '../../art/flaschenteufel';
 import { FUERST, KINDS } from '../../art/fuerst';
 import { GERIPPE } from '../../art/gerippe';
+import { SOELDNER } from '../../art/soeldner';
 import { poolSprite, SCALE, type Figur, type Frame, type MoveName } from '../../art/figur';
 import { GHUL } from '../../art/ghul';
 import { HAESCHER } from '../../art/haescher';
@@ -61,10 +62,11 @@ import { chorus, deflate, gold, hatch, plop, pop as burstSac, pry, slap, uncrown
 import { bash, clank, drag, fade, grate, toll } from '../../klang/wiedergaenger';
 import { JOB_STAB } from '../ai/marauder';
 import { echo, guise as posture, land, march, stand as display, topple as crumple } from './gerippe';
+import * as soeldner from './soeldner';
 import { caper, drill, guise, smash, stand, thud, topple as buckle, turnOf } from './marodeur';
 
 /** Wer wen gibt */
-export const CAST: Partial<Record<Enemy['type'], Figur>> = { grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL, bat: BLUTSCHWINGE, revenant: WIEDERGAENGER, flayer: SCHINDER, ringer: GLOECKNER, banshee: KLAGEWEIB, basilisk: BASILISK, alb: ALB, wraith: SCHEMEN, toad: UNKE, marauder: MARODEUR, familiar: FLASCHENTEUFEL, rattler: GERIPPE, lord: FUERST };
+export const CAST: Partial<Record<Enemy['type'], Figur>> = { grunt: GHUL, brute: KOLOSS, maw: RIPPENMAUL, spitter: SPEIER, bloater: BLAEHLING, skull: IRRLICHT, leaper: HAESCHER, imp: WICHT, pyro: FEUERTEUFEL, bat: BLUTSCHWINGE, revenant: WIEDERGAENGER, flayer: SCHINDER, ringer: GLOECKNER, banshee: KLAGEWEIB, basilisk: BASILISK, alb: ALB, wraith: SCHEMEN, toad: UNKE, marauder: MARODEUR, familiar: FLASCHENTEUFEL, rattler: GERIPPE, duelist: SOELDNER, lord: FUERST };
 
 /** Wie einer gerade dasteht */
 export interface Figure {
@@ -137,8 +139,10 @@ export interface Body {
   rang?: boolean;
   /** er fiel schon angeschlagen: was ihm da fehlte, fehlt ihm auch als Totem */
   worn?: boolean;
-  /** Schemen: welches seiner Gesichter er trug */
+  /** Schemen: welches seiner Gesichter er trug (Söldner: welche Waffe) */
   face?: number;
+  /** Söldner: seine Farbe (draw/soeldner.ts) */
+  col?: RGB;
 }
 
 /** So lange liegt ein Toter, so lange verblasst er; liegen mehr als so viele herum, verblassen die ältesten vor der Zeit */
@@ -188,6 +192,8 @@ const SOLDIER_LIE = 10,
   BOTTLED_LIE = 5;
 /** ... und vom Gerippe bleiben Knochen und eine Waffe: das liegt nicht im Weg, aber es kommen viele */
 const BONES_LIE = 9;
+/** ... und ein Söldner steht gleich wieder auf: Sein alter Leib soll dann nicht mehr lange im Weg liegen */
+const DUEL_LIE = 9;
 /** ... und ein Fürst: der liegt da, wie er geherrscht hat, und nimmt sehr viel Platz weg; Horn und Krone liegen kürzer */
 const LORD_LIE = 16,
   HORN_LIE = 12;
@@ -423,6 +429,16 @@ const FALLS: Record<string, Partial<Record<MoveName, Fall>>> = {
     todX: { fps: 14, hit: 8, pool: 0 },
     hut: { fps: 15, hit: 6, pool: 0 },
   },
+  // (todM: kopflos feuert er noch, dann setzt er sich hin; todS: im Lauf erwischt, er rutscht auf dem Bauch aus; hut: die Kappe mit den Lampen)
+  so: {
+    todR: { fps: 13, hit: 5, pool: -0.5 },
+    todK: { fps: 11, hit: 8, pool: 0.34 },
+    todD: { fps: 13, hit: 6, pool: -0.1 },
+    todS: { fps: 13, hit: 5, pool: 0.4 },
+    todM: { fps: 12, hit: 8, pool: -0.2 },
+    todX: { fps: 14, hit: 8, pool: 0 },
+    hut: { fps: 14, hit: 6, pool: 0 },
+  },
 };
 /** Das wievielte Bild eines Tods nach t Sekunden zu sehen ist (was noch brennt, lodert eine Weile in Schleife) */
 function stage(F: Fall, t: number, length: number): number {
@@ -490,7 +506,7 @@ function step(who: Figur, move: MoveName, t: number): number {
   return n;
 }
 /** So lange reißt ihn ein Treffer herum: den Koloss kaum */
-const HURT: Record<string, number> = { gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2, al: 0.22, sc: 0.26, un: 0.22, fu: 0.24, md: 0.2, te: 0.2, kn: 0.22 };
+const HURT: Record<string, number> = { gh: 0.22, ko: 0.14, rm: 0.19, sp: 0.2, bl: 0.24, ir: 0.2, ha: 0.2, wi: 0.2, ft: 0.2, bs: 0.2, wg: 0.2, si: 0.16, gn: 0.2, kw: 0.24, ba: 0.2, al: 0.22, sc: 0.26, un: 0.22, fu: 0.24, md: 0.2, te: 0.2, kn: 0.22, so: 0.2 };
 /** unter dieser Größe auf dem Schirm (Anteil dessen, was die Fassung an Punkten hat) zeigt er die nächstgröbere */
 const NEAR = 0.8;
 const BRASS: RGB = [0.95, 0.72, 0.3],
@@ -750,6 +766,7 @@ export function animate(g: Game, e: Enemy, dt: number): void {
   if (e.type === 'marauder') return drill(g, e, f, dt, mx, mz, d);
   if (e.type === 'familiar') return caper(g, e, f, dt, mx, mz, d);
   if (e.type === 'rattler') return march(g, e, f, dt, mx, mz, d);
+  if (e.type === 'duelist') return soeldner.march(g, e, f, dt, mx, mz, d);
 
   // ---- er holt aus, schlägt zu
   if (e.state !== f.was) {
@@ -1841,13 +1858,15 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
   else if (e.blown && f.was !== S_DOWN) {
     move = 'todX';
     yaw = back;
-    push = e.type === 'brute' ? 3 : e.type === 'maw' ? 4.4 : e.type === 'spitter' ? 2.4 : e.type === 'bloater' ? 2 : e.type === 'skull' ? 2.6 : e.type === 'leaper' ? 4.4 : e.type === 'pyro' || e.type === 'revenant' || e.type === 'rattler' ? 2.4 : e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' ? 1.2 : e.type === 'basilisk' ? 0.8 : e.type === 'alb' || e.type === 'wraith' || e.type === 'marauder' ? 1.6 : e.type === 'toad' ? 1 : e.type === 'familiar' ? 2.6 : 5.2;
+    push = e.type === 'brute' ? 3 : e.type === 'maw' ? 4.4 : e.type === 'spitter' ? 2.4 : e.type === 'bloater' ? 2 : e.type === 'skull' ? 2.6 : e.type === 'leaper' ? 4.4 : e.type === 'pyro' || e.type === 'revenant' || e.type === 'rattler' || e.type === 'duelist' ? 2.4 : e.type === 'flayer' || e.type === 'ringer' || e.type === 'banshee' ? 1.2 : e.type === 'basilisk' ? 0.8 : e.type === 'alb' || e.type === 'wraith' || e.type === 'marauder' ? 1.6 : e.type === 'toad' ? 1 : e.type === 'familiar' ? 2.6 : 5.2;
     // (der Maulkorb fliegt für sich)
     if (e.type === 'leaper' && !f.bare) g.gang.bodies.push(unbox(g, e));
   } else if (e.type === 'marauder' || e.type === 'familiar') {
     ({ move, yaw, push } = buckle(g, e, f, ahead, r, back));
   } else if (e.type === 'rattler') {
     ({ move, yaw, push } = crumple(g, e, f, ahead, r, back));
+  } else if (e.type === 'duelist') {
+    ({ move, yaw, push } = soeldner.topple(g, e, f, ahead, r, back));
   } else if (e.type === 'spitter') {
     // mitten im Ausholen steht ihm die Galle bis zum Hals, und dort platzt er; sonst kippt er vom Sims – oder ist einfach wieder aus Stein
     move = f.was === S_WINDUP ? 'todM' : ahead < -0.35 && e.burn <= 0 && r < 0.5 ? 'todR' : 'todK';
@@ -2071,7 +2090,7 @@ export function fall(g: Game, e: Enemy, torn = false): Body {
       bz += ((g.z - e.z) / d) * 0.25;
     }
   }
-  return { who, face: e.type === 'wraith' || e.type === 'marauder' || e.type === 'familiar' ? f.turns : undefined, x: bx, y: e.y + ((e.type === 'leaper' || e.type === 'familiar') && move !== 'todX' ? arc(e, f.was) : 0), z: bz, vx: kx * push, vz: kz * push, yaw, move, t: low ? (e.type === 'flayer' ? 0.36 : 0.1) : 0, seed: e.seed, down: false, worn: f.bare, end: e.type === 'skull' ? (move === 'todX' && !e.blown ? BITE_LIE : WISP_LIE) : e.type === 'marauder' ? SOLDIER_LIE : e.type === 'familiar' ? BOTTLED_LIE : e.type === 'rattler' ? BONES_LIE : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : e.type === 'ringer' ? ROOF_LIE : e.type === 'banshee' ? (move === 'todS' || move === 'todM' ? TEAR_LIE : GOWN_LIE) : e.type === 'basilisk' ? SNAKE_LIE : e.type === 'alb' ? (move === 'todM' || move === 'todS' ? GONE_LIE : DREAM_LIE) : e.type === 'wraith' ? COSTUME_LIE : e.type === 'toad' ? TOAD_LIE : undefined };
+  return { who, face: e.type === 'wraith' || e.type === 'marauder' || e.type === 'familiar' || e.type === 'duelist' ? f.turns : undefined, col: e.rival?.col, x: bx, y: e.y + ((e.type === 'leaper' || e.type === 'familiar') && move !== 'todX' ? arc(e, f.was) : 0), z: bz, vx: kx * push, vz: kz * push, yaw, move, t: low ? (e.type === 'flayer' ? 0.36 : 0.1) : 0, seed: e.seed, down: false, worn: f.bare, end: e.type === 'skull' ? (move === 'todX' && !e.blown ? BITE_LIE : WISP_LIE) : e.type === 'marauder' ? SOLDIER_LIE : e.type === 'familiar' ? BOTTLED_LIE : e.type === 'rattler' ? BONES_LIE : e.type === 'duelist' ? DUEL_LIE : e.type === 'grunt' || e.type === 'spitter' || e.type === 'bloater' || e.type === 'leaper' || e.type === 'pyro' || e.type === 'revenant' ? GHOUL_LIE : e.type === 'imp' ? (Math.hypot(e.x - g.x, e.z - g.z) < 1.8 ? UNDERFOOT : IMP_LIE) : e.type === 'ringer' ? ROOF_LIE : e.type === 'banshee' ? (move === 'todS' || move === 'todM' ? TEAR_LIE : GOWN_LIE) : e.type === 'basilisk' ? SNAKE_LIE : e.type === 'alb' ? (move === 'todM' || move === 'todS' ? GONE_LIE : DREAM_LIE) : e.type === 'wraith' ? COSTUME_LIE : e.type === 'toad' ? TOAD_LIE : undefined };
 }
 
 /** Der Fürst fällt. r = welcher Tod es wird (0..1) – alle spielt er dem Spieler vor: Das hat er sich verdient */
@@ -2178,6 +2197,7 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
       b.end = Math.min(b.end ?? LIE, b.t + 0.9);
     } else b.y = b.y > y ? Math.max(y, b.y - 3.5 * dt) : y;
     if (b.who === GERIPPE) echo(g, b, Math.floor((b.t - dt) * F.fps), Math.floor(b.t * F.fps));
+    else if (b.who === SOELDNER) soeldner.echo(g, b, Math.floor((b.t - dt) * F.fps), Math.floor(b.t * F.fps));
     if (b.who === MARODEUR && F.stone && !b.rang && b.t * F.fps >= F.stone[0]) {
       b.rang = true;
       smash(g, b);
@@ -2308,6 +2328,10 @@ export function stir(g: Game, bodies: Body[], dt: number): void {
       }
       if (b.who === GERIPPE) {
         land(g, b);
+        continue;
+      }
+      if (b.who === SOELDNER) {
+        soeldner.land(g, b);
         continue;
       }
       if (b.move === 'hut') {
@@ -2545,6 +2569,10 @@ export function look(r: Renderer, cam: Camera, e: Enemy, time: number, rx: numbe
   if (e.type === 'rattler') {
     const q = posture(e, f, time);
     return pick(who, r, cam, e.x, e.z, f.yaw, q.move, q.n, rx, rz, f.bare);
+  }
+  if (e.type === 'duelist') {
+    const q = soeldner.guise(e, f, time);
+    return pick(who, r, cam, e.x, e.z, f.yaw, q.move, q.n + f.turns * who.span(q.move), rx, rz, f.bare);
   }
   if (e.type === 'maw' && e.act > 0 && (e.state === S_WINDUP || e.state === S_RECOVER) && e.daze <= 0) {
     // das Rippenmaul klappt die Brust auf, speit – oder würgt an dem, was es verschluckt hat
@@ -3045,6 +3073,11 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
       tmpL[1] += 0.12 * k;
       tmpL[2] += 0.1 * k;
     }
+    if (b.who === SOELDNER) {
+      // dunkler Mantel auf dunklem Pflaster: ein Rest vom Schein seiner Lampen (lebendig: draw/brood.ts)
+      const k = 0.5 + 0.5 * Math.max(0, 1 - b.t * 0.6);
+      for (let i = 0; i < 3; i++) tmpL[i] += 0.13 * k;
+    }
     if (b.who === FUERST) {
       // ein Rest seiner Glut (lebendig: draw/brood.ts)
       const k = 0.5 + 0.5 * Math.max(0, 1 - b.t * 0.3);
@@ -3067,7 +3100,7 @@ export function drawBodies(r: Renderer, cam: Camera, bodies: Body[], rx: number,
       const k = (b.who === KOLOSS || b.who === SCHINDER ? 0.6 : b.who === SPEIER ? 0.31 : 0.42) * Math.min(1, (b.t * F.fps) / F.hit);
       r.shadows.floorDisc(b.x - Math.cos(b.yaw) * k, b.y + 0.01, b.z - Math.sin(b.yaw) * k, 0.17, 0, 0, 0, 0.4 * alpha);
     } else r.shadows.floorDisc(b.x, (b.down ? b.y : (b.floor ?? b.y)) + 0.01, b.z, (b.down ? 0.5 : 0.4) * big, 0, 0, 0, (b.down ? 0.5 : 0.55) * alpha);
-    put(r, cam, pick(b.who, r, cam, b.x, b.z, b.yaw, b.move, n, rx, rz, b.worn), rx, rz, b.x, b.y, b.z, tmpL, WHITE, alpha, 0.3 * Math.max(0, 1 - b.t * 9), 0);
+    put(r, cam, pick(b.who, r, cam, b.x, b.z, b.yaw, b.move, n, rx, rz, b.worn), rx, rz, b.x, b.y, b.z, tmpL, b.who === SOELDNER ? soeldner.keyed(b.col) : WHITE, alpha, 0.3 * Math.max(0, 1 - b.t * 9), 0);
   }
   r.world.lamp = r.decals.lamp = 0;
 }
@@ -3119,6 +3152,12 @@ function parade(who: Figur, r: Renderer, cam: Camera, e: Enemy, f: Figure, time:
     const D = FALLS.kn[m];
     const q = display(e, m, time, D ? (t) => stage(D, t, who.span(m)) : null);
     return pick(who, r, cam, e.x, e.z, D ? toCam + 0.5 : m === 'rolle' ? toCam + Math.PI / 2 : spin, q.move, q.n, rx, rz, m !== 'wache' && m !== 'hut' && Math.floor((time + e.seed * 4) / 8.8) % 2 === 1);
+  }
+  if (who === SOELDNER) {
+    // (alle paar Sekunden trägt er eine andere Waffe, die halbe Zeit ist sein Glas gesprungen)
+    const D = FALLS.so[m];
+    const q = soeldner.stand(e, m, time, D ? (t) => stage(D, t, who.span(m)) : null);
+    return pick(who, r, cam, e.x, e.z, D ? toCam + 0.4 : m === 'rolle' ? toCam + Math.PI / 2 : spin, q.move, q.n + soeldner.shows(e, time) * who.span(q.move), rx, rz, m !== 'hut' && Math.floor((time + e.seed * 4) / 8.8) % 2 === 1);
   }
   if (who === GLOECKNER && (m === 'hoch' || m === 'quer' || m === 'taumel')) {
     // (am Seil läutet er mit Dach, mit dem Klöppel ohne; und die Glocke fällt ihm nur auf den Kopf, wenn das Dach weg ist)

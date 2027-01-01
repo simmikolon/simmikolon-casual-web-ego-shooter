@@ -1,16 +1,18 @@
 // Der Titel: auf der Startseite losgehen, sich die Brut ansehen oder in die Einstellungen, auf der Seite der Arenen Arena und Schwierigkeitsgrad
 // wählen und hinein in den Kampf. Gezeichnet wird er in hud/titel.ts.
 import { ARENAS } from '../../game/arenas';
-import { arenaHit, START_BROOD, START_ITEMS, START_PLAY, startHit } from '../../hud/titel';
+import { arenaHit, START_BROOD, START_DUELL, START_ITEMS, START_PLAY, startHit } from '../../hud/titel';
 import { CUES, INTRO_TIME } from '../../hud/logo';
 import * as sound from '../../klang/vorspann';
 import type { App } from '../app';
 import type { Intent } from '../controls';
+import { duellPage } from './duell';
 
 export function titleMenu(app: App, dt: number, want: Intent): void {
   if (app.intro >= 0) prologue(app, dt);
   else if (want.toSettings) app.settingsMenu.open();
   else if (app.page === 'start') startPage(app);
+  else if (app.page === 'duell') duellPage(app);
   else arenaPage(app, want);
 }
 
@@ -48,7 +50,8 @@ function startPage(app: App): void {
   if (act === START_PLAY) {
     audio.click();
     app.open('arenen');
-  } else if (act === START_BROOD) app.toBrood();
+  } else if (act === START_DUELL) app.toDuell();
+  else if (act === START_BROOD) app.toBrood();
   else app.settingsMenu.open();
 }
 

@@ -21,8 +21,10 @@ export class Sheet {
       for (let b = 0; b < z; b++) for (let a = 0; a < z; a++) {
         if (X + a < 0 || Y + b < 0 || X + a >= this.w || Y + b >= this.h) continue;
         const o = ((Y + b) * this.w + X + a) * 3;
-        this.d[o] = d[i];
-        this.d[o + 1] = d[i + 1];
+        // (die Farbe des Söldners ist ein Schlüssel, den erst der Shader einlöst – hier ist er einfach türkis)
+        const key = d[i] > 12 && Math.abs(d[i] - d[i + 2]) < 6 && d[i + 1] < d[i] * 0.12;
+        this.d[o] = key ? d[i] * 0.2 : d[i];
+        this.d[o + 1] = key ? d[i] * 0.86 : d[i + 1];
         this.d[o + 2] = d[i + 2];
       }
     }

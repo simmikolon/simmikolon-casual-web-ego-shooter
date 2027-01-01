@@ -201,7 +201,12 @@ export class Arsenal {
   /** ... und mit welcher Munition er jede Waffe zuletzt geladen hatte */
   private readonly geladen = new Map<WaffenId, WaffenId>();
 
-  constructor(private readonly g: Game) {
+  /** `vorher`: das Arsenal, das er eben noch trug. Was die zweite Taste tut, weiß er dann schon */
+  constructor(
+    private readonly g: Game,
+    vorher?: Arsenal,
+  ) {
+    if (vorher) this.kennt = vorher.kennt;
     this.lead = new Lead(g);
     this.cases = this.lead.cases;
     this.plasma = new Plasma(g);
@@ -817,7 +822,9 @@ export class Arsenal {
     if (d.kaliber) this.vorrat[d.kaliber] = Math.min(KALIBER[d.kaliber].most, this.vorrat[d.kaliber] + KALIBER[d.kaliber].start);
     if (still) return;
     const zwei = !!da;
-    g.notes.stage(this.werte(id).name, 2.4, { look: 'glow', col: d.col, sub: zwei ? 'EINE IN JEDER HAND' : d.sagt, subCol: d.col, slight: true });
+    // (im Deathmatch hebt er alle paar Sekunden etwas auf: Da genügt eine Zeile am Rand)
+    if (g.match) g.notes.tick(this.werte(id).name, d.col, 2);
+    else g.notes.stage(this.werte(id).name, 2.4, { look: 'glow', col: d.col, sub: zwei ? 'EINE IN JEDER HAND' : d.sagt, subCol: d.col, slight: true });
     g.sfx.play(klang.gefunden);
     g.screenFlash = Math.max(g.screenFlash, 0.14);
     g.flashes.push({ x: g.x, y: g.y + 0.7, z: g.z, radius: 7, col: d.col, t: 0, life: 0.4, ball: 0 });

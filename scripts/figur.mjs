@@ -114,7 +114,7 @@ function bogen({ F, datei }, rows) {
 const FPS = 15,
   FRAMES = 96; // 6,4 s: darin gehen alle Wiederholungen auf
 function reel({ F }) {
-  if (F.faces > 1) return film(F, F.all.maehen ? (F.all.ruf ? princely(F) : masked(F)) : motley(F));
+  if (F.faces > 1) return film(F, F.id === 'so' ? armed(F) : F.all.maehen ? (F.all.ruf ? princely(F) : masked(F)) : motley(F));
   const has = (m) => !!F.all[m];
   const spin = (t) => Math.floor(t / 0.8) % 8;
   const worn = wears(F);
@@ -374,6 +374,28 @@ function motley(F) {
   })));
   return cells;
 }
+/** Söldner: elf Waffen an demselben Leib, in jeder Zelle eine andere – erst jede im Feuer, dann seine Bewegungen, dann die Tode */
+function armed(F) {
+  const at = (w, fn) => (t) => {
+    const [m, d, i, hurt] = fn(t);
+    return [m, d & 7, Math.min(F.span(m) - 1, Math.floor(i)) + w * F.span(m), !!hurt];
+  };
+  const spin = (t) => Math.floor(t / 0.4) & 7;
+  const late = (t) => t >= 3.2;
+  const cells = Array.from({ length: F.faces }, (_, w) => at(w, (t) => {
+    const c = t % 1.6;
+    return c < 0.5 ? ['zielen', 1, (c * 4) % 2, late(t)] : c < 1.1 ? ['feuer', 1, ((c - 0.5) * 15) % 5, late(t)] : ['bereit', 1, (c * 4) % 2, late(t)];
+  }));
+  const loops = [['wache', 1, 5], ['ruf', 2, 5], ['gehen', 3, 9], ['rennen', 4, 12], ['vor', 5, 12]];
+  for (const [m, w, v] of loops) cells.push(at(w, (t) => [m, spin(t), (t * v) % F.span(m), late(t)]));
+  cells.push(at(6, (t) => ['seit', late(t) ? 2 : 6, ((t * 11) % 8) + (late(t) ? 8 : 0), false]));
+  for (const [m, w, s, d] of [['rolle', 7, 0.5, 2], ['laden', 8, 1.4, 1], ['treffer', 9, 0.8, 1], ['taumel', 10, 1.2, 0]]) cells.push(at(w, (t) => [m, d, ((t % 1.6) / s) * F.span(m) < F.span(m) ? ((t % 1.6) / s) * F.span(m) : F.span(m) - 1, late(t)]));
+  for (const [k, m] of Object.keys(F.all).filter((q) => /^tod|^hut/.test(q)).entries()) cells.push(at(k, (t) => {
+    const c = t % 3.2;
+    return c < 0.3 ? ['bereit', 1, 0, late(t)] : [m, k & 1, (c - 0.3) * 12, late(t) && m !== 'hut'];
+  }));
+  return cells;
+}
 /** Zellen nebeneinander: jede sagt zu jedem Augenblick, welches Bild sie zeigt */
 function film(F, cells) {
   const shots = Array.from({ length: FRAMES }, (_, f) => cells.map((c) => {
@@ -424,8 +446,8 @@ function contract({ F, name, datei }) {
     for (const m of Object.keys(F.all)) if (/^tod|^hut/.test(m) && !own.includes(`${m}:`)) bad.push(`FALLS.${F.id}.${m} fehlt in bande.ts`);
   }
   // (der Fürst zählt nicht nach Sekunden: Wie lange er ausholt, hängt davon ab, der wievielte er ist – WINDS. Marodeur und Flaschenteufel haben ihre
-  // Zeiten in draw/marodeur.ts, das Gerippe in draw/gerippe.ts)
-  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te', 'kn'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
+  // Zeiten in draw/marodeur.ts, das Gerippe in draw/gerippe.ts, der Söldner in draw/soeldner.ts)
+  if ((F.all.hieb || F.all.laden || F.all.rolle) && !['fu', 'md', 'te', 'kn', 'so'].includes(F.id) && !mine('STEPS')) bad.push(`STEPS.${F.id} fehlt in bande.ts`);
   return bad;
 }
 /** Fingerabdruck aller Bilder, je Bewegung */

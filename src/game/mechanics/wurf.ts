@@ -136,7 +136,8 @@ export class Wurf {
     const { g } = this;
     const A = g.arena;
     const k = this.list[i];
-    const step = (x: number, z: number): number => A.flowWalk[Math.floor(z) * A.w + Math.floor(x)];
+    // (ein Söldner hat sein eigenes Ziel: match/rivale.ts)
+    const step = (x: number, z: number): number => (e.rival ? e.rival.schritte(x, z) : A.flowWalk[Math.floor(z) * A.w + Math.floor(x)]);
     const here = step(e.x, e.z),
       there = step(k.tx, k.tz);
     if (there < 0 || Math.abs(e.y - k.y) > 0.6 || (here >= 0 && here < there + 3)) return false;

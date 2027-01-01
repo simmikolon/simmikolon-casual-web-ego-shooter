@@ -7,6 +7,7 @@ import { GOLD } from '../game/data/enemies';
 import type { Renderer, RGB } from '../gfx/renderer';
 import type { Ui } from '../hud';
 import * as arena from './arena';
+import { drawDuell } from './duell';
 import { badge } from './knoepfe';
 import { drawLegal } from './pforte';
 import { ASH, barb, BONE, DULL_INK, ease, ember, GLOW, grave, HOT, HOT_INK, plate, pointers, row, STEEL_INK, tally, ticks, word } from './eisen';
@@ -15,7 +16,7 @@ import { drawWord } from './lettering';
 import { drawIntro, drawLogo, drawSpill } from './logo';
 
 /** Die Seiten des Titels */
-export type Page = 'start' | 'arenen';
+export type Page = 'start' | 'arenen' | 'duell';
 
 // ---------------------------------------------------------------- Startseite
 
@@ -23,10 +24,11 @@ export type Page = 'start' | 'arenen';
 const LOGO_Y = 14;
 /** Einträge der Startseite */
 export const START_PLAY = 0,
-  START_BROOD = 1,
-  START_SETTINGS = 2,
-  START_ITEMS = 3;
-const START_NAMES = ['SPIEL STARTEN', 'DIE BRUT', 'EINSTELLUNGEN'] as const;
+  START_DUELL = 1,
+  START_BROOD = 2,
+  START_SETTINGS = 3,
+  START_ITEMS = 4;
+const START_NAMES = ['SPIEL STARTEN', 'DEATHMATCH', 'DIE BRUT', 'EINSTELLUNGEN'] as const;
 /** ... Breite, Höhe, Abstand. Sie stehen mittig zwischen den Klingen des Logos (Zeile 110) und den Kniffen: Bis zu vier passen dorthin */
 const BAR_W = 184,
   BAR_H = 19,
@@ -206,6 +208,7 @@ export function drawTitle(r: Renderer, ui: Ui): void {
   // die Welt tritt zurück; eine gesperrte Arena sieht man noch dunkler, wie durch ein Gitter
   dim(r);
   if (ui.page === 'start') drawStart(r, ui);
+  else if (ui.page === 'duell') drawDuell(r, ui);
   else {
     if (!ui.selOpen) dim(r);
     drawArenas(r, ui);
