@@ -72,7 +72,7 @@ export class Stations {
             x = (i % A.w) + dx;
           // (über der Leere reicht ein Ort bis an den Rand der Karte)
           if (x < 0 || x >= A.w || j < 0 || j >= A.hard.length) continue;
-          if (A.hard[j] || bars.has(j) || this.roomOf[j] >= 0) continue;
+          if ((A.hard[j] && !A.glas[j]) || bars.has(j) || this.roomOf[j] >= 0) continue;
           this.roomOf[j] = n;
           todo.push(j);
         }

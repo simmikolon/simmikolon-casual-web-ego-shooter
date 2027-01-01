@@ -5,7 +5,7 @@ import { MAX_LIGHTS, MAX_SPOTS, VISOR_K } from './shaders';
 import { Annex, type Atlas, type Rect } from './atlas';
 import { Glut } from './glut';
 import { lagen, mittel } from './lagen';
-import { Himmel, HIMMEL_FS } from './himmel';
+import { Himmel, himmelFS } from './himmel';
 import type { Himmelsbild, Himmelsname } from '../art/himmel';
 import { Stains } from './stains';
 import type { Pix } from './pix';
@@ -474,6 +474,16 @@ export class FxBatch {
     this.v(i + FX_STRIDE * 3, x - rad, y, z + rad, -1, 1, r, g, b, a, soft);
   }
 
+  /** Stehendes Viereck von (ax,az) nach (bx,bz), oben um `kipp` versetzt: der Glanz auf einer Scheibe */
+  scheibe(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, kippX: number, kippZ: number, r: number, g: number, b: number, a: number): void {
+    if (this.n >= this.cap) return;
+    const i = this.n++ * 4 * FX_STRIDE;
+    this.v(i, ax, y0, az, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE, bx, y0, bz, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 2, bx + kippX, y1, bz + kippZ, 0, 0, r, g, b, a, 0);
+    this.v(i + FX_STRIDE * 3, ax + kippX, y1, az + kippZ, 0, 0, r, g, b, a, 0);
+  }
+
   /** Ring flach auf dem Boden (Schockwelle). */
   ring(x: number, y: number, z: number, rad: number, r: number, g: number, b: number, a: number): void {
     this.floorDisc(x, y, z, rad, r, g, b, a, 2);
@@ -800,6 +810,7 @@ export class Renderer {
   private pSky: Program;
   /** die gemalten Himmel: übersetzt wird ein Shader erst, wenn eine Karte ihn braucht */
   private readonly pHimmel: Partial<Record<Himmelsname, Program>> = {};
+  private readonly himmelsProg = new Map<string, Program>();
   private pLevel: Program;
   private pLevelZ: Program;
   private pLevelZG: Program;
@@ -1225,7 +1236,11 @@ export class Renderer {
 
   /** Lädt den gemalten Himmel der Karte (art/himmel) – null: ihrer wird gerechnet (SKY_FS). */
   setHimmel(b: Himmelsbild | null): void {
-    if (b) this.pHimmel[b.name] ??= new Program(this.gl, S.FULLSCREEN_VS, HIMMEL_FS[b.name]);
+    if (b && !this.pHimmel[b.name]) {
+      const fs = himmelFS(b.name);
+      if (!this.himmelsProg.has(fs)) this.himmelsProg.set(fs, new Program(this.gl, S.FULLSCREEN_VS, fs));
+      this.pHimmel[b.name] = this.himmelsProg.get(fs);
+    }
     this.himmel.load(b);
   }
 

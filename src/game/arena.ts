@@ -73,6 +73,15 @@ export interface CellType {
    * hier steht, schaltet von selbst die Taschenlampe ein.
    */
   dark?: boolean;
+  /**
+   * Glas (nur im Turm, siehe turm/glas.ts). innen: eine Scheibe auf offenem Boden, fest, bis sie zerspringt; fest: Panzerglas; aussen: ein Fenster – die Zelle
+   * ist eine flache Brüstung, hält aber Schuss und Blick auf; leer: draußen vor der Fassade, dort ist nur der Himmel zu sehen.
+   */
+  glas?: 'innen' | 'fest' | 'aussen' | 'leer';
+  /** ... so hoch ist sie (unter freiem Himmel; sonst reicht sie bis zur Decke) */
+  glasH?: number;
+  /** ... die Scheibe verläuft von Norden nach Süden */
+  laengs?: boolean;
   /** Stehender Nebel: so dicht hängen hier die Schwaden (0..1) */
   mist?: number;
   /** ... und ihre Farbe: 0 = die erste Nebelfarbe der Arena (Theme.mist), 1 = die zweite */
@@ -274,6 +283,8 @@ export class Arena {
   readonly hasGlow: boolean;
   /** Wasser: begehbar, aber es bremst */
   readonly water: Uint8Array;
+  /** heile Scheiben (CellType.glas) */
+  readonly glas: Uint8Array;
   readonly hasWater: boolean;
   /** Die Arena hat Höhen: Treppen, Terrassen, Kanten (sonst liegt aller Boden auf null) */
   readonly hasHeights: boolean;
@@ -412,6 +423,7 @@ export class Arena {
     this.mistDist = new Int16Array(n).fill(-1);
     this.mistDry = new Float32Array(n);
     this.doorAt = new Uint8Array(n);
+    this.glas = new Uint8Array(n);
     this.falls = def.falls ?? [];
 
     const hm = def.heights;
@@ -427,7 +439,7 @@ export class Arena {
         const c = this.cell(x, z);
         const i = z * this.w + x;
         this.solid[i] = c.solid ? 1 : 0;
-        this.shot[i] = c.solid && c.height >= 0.9 ? 1 : 0;
+        this.shot[i] = c.solid && (c.height >= 0.9 || c.glas) ? 1 : 0;
         this.lava[i] = !c.solid && c.lava ? 1 : 0;
         this.water[i] = !c.solid && c.water ? 1 : 0;
         this.abyss[i] = !c.solid && c.abyss ? 1 : 0;
@@ -442,10 +454,10 @@ export class Arena {
         this.ceilY[i] = !c.solid && c.ceil > 0 ? b + (this.stair[i] ? STAIR_RISE : 0) + c.ceil : 0;
         this.tall[i] = c.solid || (c.ceil > 0 && c.ceil < TALL_CEIL) ? 1 : 0;
         this.ceil[i] = c.ceil;
-        this.top[i] = c.solid && c.height <= FLY_OVER ? b + c.height : 1e9;
+        this.top[i] = c.solid && c.height <= FLY_OVER && !c.glas ? b + c.height : 1e9;
         this.wall[i] = this.shot[i] && this.top[i] >= 1e8 ? 1 : 0;
         // (eine Form deckt ihre Zelle nicht ganz: sonst lägen ihre eigenen Schultern im Schatten)
-        this.occ[i] = !c.solid ? 0 : c.form ? 80 : c.height >= 0.9 ? 255 : 150;
+        this.occ[i] = !c.solid || c.glas ? 0 : c.form ? 80 : c.height >= 0.9 ? 255 : 150;
         this.shade[i] = c.solid ? -9 : (c.shade ?? (c.dark ? -1 : c.ceil > 0 ? 0 : 1));
         if (c.shade !== undefined || c.dark) shaded = true;
         if (!c.solid && c.dark) {
@@ -460,7 +472,7 @@ export class Arena {
         if (!c.solid && c.ceil === 0 && !this.abyss[i]) this.sky[i] = 1;
         if (this.lava[i]) this.lavaCells.push(i);
         else if (this.abyss[i]) continue;
-        else if (!c.solid && !c.gate && !c.door) {
+        else if (!c.solid && !c.gate && !c.door && !c.glas) {
           if (this.water[i]) this.waterCells.push(i);
           // im Wasser und auf Treppen erscheint nichts
           else if (!this.stair[i]) {
@@ -506,6 +518,8 @@ export class Arena {
     // Türen: erst jetzt, da Räume, Licht und Geometrie stehen – sie beginnen geschlossen
     this.doors = this.findDoors();
     for (const d of this.doors) this.setDoor(d, true);
+    // ... und die Scheiben heil
+    for (let i = 0; i < n; i++) if (this.cell(i % this.w, Math.floor(i / this.w)).glas === 'innen') this.solid[i] = this.hard[i] = this.walkBlock[i] = this.glas[i] = 1;
     this.lights = def.lights(this);
     this.bake = def.fixed ? bakeLights(this, def.fixed(this)) : null;
     this.props = def.props ? def.props(this) : [];
@@ -513,7 +527,7 @@ export class Arena {
     this.hasScene = this.props.length > 0 || this.strings.length > 0 || this.lights.some((l) => l.mode !== undefined);
   }
 
-  private cell(x: number, z: number): CellType {
+  cell(x: number, z: number): CellType {
     if (x < 0 || z < 0 || x >= this.w || z >= this.h) return this.cells['#'];
     const c = this.cells[this.def.map[z][x]];
     if (!c) throw new Error(`Unbekanntes Kartenzeichen "${this.def.map[z][x]}"`);
@@ -622,6 +636,7 @@ export class Arena {
     if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return true;
     const i = cz * this.w + cx;
     const c = this.cell(cx, cz);
+    if (c.solid && c.glas) return true;
     if (c.solid) {
       if (y < this.base[i] + c.height) return true;
       const roof = typeof c.roofY === 'number' ? c.roofY : c.roofY ? c.roofY(cx, cz) : 0;
@@ -725,8 +740,18 @@ export class Arena {
     g.closed = closed;
     for (const i of g.cells) {
       this.solid[i] = closed ? 1 : 0;
+      // (ein Rolltor ist dicht, durch ein Gitter sieht und schießt man)
+      if (this.def.turm) this.shot[i] = this.wall[i] = this.solid[i];
       this.walkBlock[i] = this.solid[i] | this.pit[i];
     }
+    this.gateRev++;
+  }
+
+  /** Die Scheibe in dieser Zelle zerspringt: der Weg ist frei */
+  bricht(i: number): void {
+    this.glas[i] = 0;
+    this.solid[i] = this.hard[i] = 0;
+    this.walkBlock[i] = this.pit[i];
     this.gateRev++;
   }
 

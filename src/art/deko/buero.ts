@@ -19,13 +19,13 @@ const KRAWATTE = ramp('#0c2c38', '#15495c', '#226d86');
 const HOLZ = ramp('#170b07', '#2c160d', '#472717', '#653b22', '#875533');
 const UMRISS = hex('#050608');
 
-const bild = (w: number, h: number, f: (p: Pix) => void, rand = true): Pix => {
+export const bild = (w: number, h: number, f: (p: Pix) => void, rand = true): Pix => {
   const p = new Pix(w, h);
   f(p);
   if (rand) p.outline(UMRISS);
   return p;
 };
-const kiste = (p: Pix, x: number, y: number, w: number, h: number, R: Col[], t = 3): void => {
+export const kiste = (p: Pix, x: number, y: number, w: number, h: number, R: Col[], t = 3): void => {
   p.rect(x, y, w, h, R[t]);
   p.rect(x, y, w, 1, R[Math.min(R.length - 1, t + 2)]);
   p.rect(x, y, 1, h, R[Math.min(R.length - 1, t + 1)]);
@@ -34,7 +34,7 @@ const kiste = (p: Pix, x: number, y: number, w: number, h: number, R: Col[], t =
 };
 
 /** Schrift aus dem Zeichensatz des Spiels, s Punkte je Bildpunkt */
-function schrift(p: Pix, text: string, x: number, y: number, s: number, c: (x: number, y: number) => Col | null): void {
+export function schrift(p: Pix, text: string, x: number, y: number, s: number, c: (x: number, y: number) => Col | null): void {
   for (const ch of text) {
     const g = G[ch];
     if (g) for (let j = 0; j < GLYPH_H; j++) for (let i = 0; i < GLYPH_W; i++) if ((g[j] >> (GLYPH_W - 1 - i)) & 1) for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) {
@@ -46,7 +46,7 @@ function schrift(p: Pix, text: string, x: number, y: number, s: number, c: (x: n
     x += (GLYPH_W + 1) * s;
   }
 }
-const breite = (text: string, s: number): number => text.length * (GLYPH_W + 1) * s - s;
+export const breite = (text: string, s: number): number => text.length * (GLYPH_W + 1) * s - s;
 
 // ---------------------------------------------------------------- Schreibtisch
 
@@ -268,7 +268,7 @@ const warnschild = (): Pix =>
 
 // ---------------------------------------------------------------- Schilder
 
-function neon(text: string, c: string, s = 3, rahmen = false): Pix {
+export function neon(text: string, c: string, s = 3, rahmen = false): Pix {
   const w = breite(text, s) + 14,
     h = GLYPH_H * s + 14;
   const p = new Pix(w, h);
@@ -283,7 +283,7 @@ function neon(text: string, c: string, s = 3, rahmen = false): Pix {
 }
 
 /** Etagennummer: große Ziffern aus Messing auf dunklem Grund, dahinter glimmt eine Leiste */
-function etage(text: string): Pix {
+export function etage(text: string): Pix {
   const s = 9,
     w = breite(text, s) + 30,
     h = GLYPH_H * s + 30;
@@ -598,17 +598,52 @@ const aufzugtuer = (): Pix => {
   return p;
 };
 /** Glastür im Büroflur: 1 × 2,25 Schritte */
+/** Glas ist fast nur Rahmen: Wo nichts gezeichnet ist, sieht man hindurch, den Glanz legt turm/glas.ts darüber */
+const MATT = ramp('#4d6a72', '#7c9ca4', '#a9c6cb', '#d3e6e8');
+/** Streifen aus Mattglas; zwischen den Punkten bleibt es durchsichtig */
+const streifen = (p: Pix, y0: number, y1: number, x0 = 3, x1 = 61): void => {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if ((x + y) & 1 && y % 7 < 5) p.set(x, y, MATT[(x + y * 2) % 23 < 5 ? 3 : y % 7 === 0 ? 2 : 1]);
+};
+/** Die Tür: Stahlrahmen, Griffstange, Mattstreifen in Brusthöhe */
 const glastuer = (): Pix => {
   const p = new Pix(64, 144);
-  for (let y = 0; y < 144; y++) for (let x = 0; x < 64; x++) {
-    const s = (x + y) % 96;
-    p.set(x, y, ramp('#0f2229', '#17313b', '#234853', '#3d6c79')[s > 20 && s < 34 ? 3 : s > 38 && s < 42 ? 2 : 1]);
-  }
-  for (let y = 62; y < 86; y++) if (y % 5 < 3) for (let x = 5; x < 59; x++) p.set(x, y, hex('#8fb0b6'));
+  streifen(p, 62, 90, 5, 59);
   for (let y = 0; y < 144; y++) for (let i = 0; i < 5; i++) p.set(i, y, STAHL[[5, 4, 3, 2, 1][i]]), p.set(59 + i, y, STAHL[[5, 4, 3, 2, 0][i]]);
   for (let x = 0; x < 64; x++) for (let i = 0; i < 6; i++) p.set(x, i, STAHL[[5, 4, 3, 3, 2, 1][i]]), p.set(x, 138 + i, STAHL[[4, 3, 3, 2, 1, 0][i]]);
-  p.rect(50, 60, 4, 30, STAHL[6]);
-  p.rect(53, 61, 1, 30, STAHL[1]);
+  p.rect(50, 56, 4, 38, STAHL[6]);
+  p.rect(53, 57, 1, 38, STAHL[1]);
+  return p;
+};
+/** Trennscheibe: 0 = am Boden, 1 = darüber, 2 = was nach dem Bruch im Rahmen steckt */
+const scheibe = (art: 0 | 1 | 2): Pix => {
+  const p = new Pix(64, 64);
+  if (art !== 1) for (let x = 0; x < 64; x++) for (let i = 0; i < 6; i++) p.set(x, 58 + i, STAHL[[6, 4, 3, 2, 1, 0][i]]);
+  if (art === 0) streifen(p, 4, 32, 0, 64);
+  // (die Fuge zur nächsten)
+  if (art < 2) for (let y = 0; y < 58 + art * 6; y++) p.set(0, y, MATT[y % 9 < 2 ? 3 : 1]), p.set(63, y, MATT[0]);
+  if (art === 2) {
+    const r = mulberry32(77);
+    for (let x = 0; x < 64; ) {
+      const w = 4 + Math.floor(r() * 8),
+        h = 3 + Math.floor(r() * r() * 24);
+      for (let i = 0; i < w; i++) {
+        const k = Math.floor(h * (1 - Math.abs(i / w - 0.4) * 1.5));
+        for (let y = 0; y < k; y++) if (y === k - 1 || i === 0 || (i + y) % 3 === 0) p.set(x + i, 57 - y, MATT[y === k - 1 ? 3 : 1]);
+      }
+      x += w;
+    }
+  }
+  return p;
+};
+/** Fenster: oben die Kachel, die sich wiederholt, darunter der Fuß mit der Brüstung, auf der draußen Schnee liegt */
+const fenster = (): Pix => {
+  const p = new Pix(64, 128);
+  for (let y = 0; y < 128; y++) for (let i = 0; i < 4; i++) p.set(i, y, STAHL[[5, 4, 2, 1][i]]);
+  for (let x = 4; x < 64; x++) {
+    const s = 3 + Math.round(2 * Math.sin(x * 0.17) + 1.5 * Math.sin(x * 0.41));
+    for (let y = 0; y < s; y++) p.set(x, 117 - y, MATT[y === s - 1 ? 3 : 2]);
+  }
+  for (let x = 0; x < 64; x++) for (let i = 0; i < 10; i++) p.set(x, 118 + i, STAHL[[6, 5, 4, 3, 3, 3, 2, 2, 1, 0][i]]);
   return p;
 };
 
@@ -674,4 +709,8 @@ export const bueroDeko: Deko = {
   tu_rolltor: rolltor,
   tu_aufzugtuer: aufzugtuer,
   tu_glastuer: glastuer,
+  tu_scheibe: () => scheibe(0),
+  tu_scheibe_o: () => scheibe(1),
+  tu_scheibe_rest: () => scheibe(2),
+  tu_fenster: fenster,
 };

@@ -62,7 +62,41 @@ export const ATRIUM: Stil = { h: 6, boden: schach, decke: T.BU_DECKE_D, wand: wa
 export const BAR: Stil = { h: 3.5, boden: T.BU_MARMOR_D, decke: T.BU_DECKE_D, wand: wand(T.BU_HOLZ0, T.BU_HOLZ1, [[T.BU_BUCH1, 0.2]], [2, T.BU_HOLZ2]) };
 export const SAAL: Stil = { h: 4, boden: (x, z) => (am(x, z) < 0.03 ? T.BU_MARMOR_BLUT : T.BU_MARMOR_D), decke: T.BU_DECKE_D, wand: wand(T.BU_HOLZ0, T.BU_HOLZ1, [], [2, T.BU_HOLZ2]) };
 
+// ---------------------------------------------------------------- Bad
+const mosaik = (x: number, z: number): number => (am(x, z) < 0.03 ? T.TU_MOSAIK_BLUT : T.TU_MOSAIK);
+export const BAD: Stil = { h: 2.75, boden: mosaik, decke: platten, wand: wand(T.TU_BAD0, T.TU_BAD1, [[T.TU_BAD_BLUT, 0.08]]) };
+export const BAD_DUNST: Stil = { ...BAD, mist: 0.34, mistTint: 1 };
+export const SCHWIMMBAD: Stil = { h: 5, boden: T.TU_RAND, decke: T.BU_DECKE_D, wand: wand(T.TU_BAD0, T.TU_BAD1, [[T.TU_BAD_BLUT, 0.05]], [2, T.TU_MOSAIK_W]) };
+export const BECKEN: Stil = { ...SCHWIMMBAD, boden: T.WATER, wasser: true };
+export const SAUNA: Stil = { h: 2.75, boden: T.TU_SAUNA_B, decke: T.TU_SAUNA, wand: wand(T.TU_SAUNA, T.TU_SAUNA), mist: 0.3 };
+
+// ---------------------------------------------------------------- Labor
+const laborboden = (x: number, z: number): number => (am(x, z) < 0.045 ? T.TU_LAB_GIFT : T.TU_LAB);
+const laborwand = wand(T.TU_LAB0, T.TU_LAB0, [[T.TU_LAB_BLUT, 0.08]], [1, T.TU_LAB1]);
+export const LABOR: Stil = { h: 2.75, boden: laborboden, decke: T.TU_LAB_DECKE, wand: laborwand };
+export const LABOR_DUNKEL: Stil = { ...LABOR, dark: true };
+export const LABORHALLE: Stil = { ...LABOR, h: 4, decke: T.BU_ROHRE };
+export const QUARANTAENE: Stil = { ...LABOR, h: 3.5, mist: 0.2, mistTint: 1 };
+
+// ---------------------------------------------------------------- Rohbau
+const estrich = (x: number, z: number): number => (am(x, z) < 0.2 ? T.TU_ESTRICH_NASS : T.TU_ESTRICH);
+export const ROHBAU: Stil = { h: 3.5, boden: estrich, decke: T.TU_TRAPEZ, wand: wand(T.TU_ROH0, T.TU_ROH0, [[T.TU_ROH1, 0.22], [T.TU_ROH2, 0.16]]) };
+export const VERSCHLAG: Stil = { ...ROHBAU, h: 2.75, wand: (k, x, z, dx, dz) => (am(x + dx * 0.3, z + dz * 0.3, 2) < 0.3 ? T.TU_PLANE : k === 0 && am(x, z, 4) < 0.2 ? T.TU_ROH2 : T.TU_SCHAL) };
+
+// ---------------------------------------------------------------- Dachgarten
+const wiese = (x: number, z: number): number => (am(x, z) < 0.3 ? T.TU_GRAS2 : T.TU_GRAS);
+const pfad = (x: number, z: number): number => (am(x, z) < 0.35 ? T.TU_PFAD2 : T.TU_PFAD);
+const gruen = (k: number, x: number, z: number): number => T.TU_GRUEN0 + (k === 0 ? 1 : Math.floor(am(x, z, k) * 3));
+export const GARTEN: Stil = { h: 5, boden: wiese, decke: T.BU_DECKE_D, wand: gruen, offen: true };
+export const HECKEN: Stil = { ...GARTEN, boden: (x, z) => (am(x, z, 5) < 0.24 ? T.TU_GRAS2 : pfad(x, z)), wand: () => T.TU_HECKE };
+export const TEICH: Stil = { ...GARTEN, boden: T.WATER, wasser: true };
+export const TREIBHAUS: Stil = { ...GARTEN, boden: (x, z) => ((x + 100) % 6 < 2 || (z + 100) % 7 < 2 ? pfad(x, z) : wiese(x, z)), mist: 0.22 };
+
 // ---------------------------------------------------------------- Leuchten
+export const GIFTGRUEN: Leuchtart = { tile: T.BU_LICHT_K, col: [0.26, 0.9, 0.34], r: 5.4 };
+/** (weiße Wände: da genügt ein Drittel) */
+export const LABORWEISS: Leuchtart = { tile: T.BU_LICHT_W, col: [0.23, 0.27, 0.29], r: 5.2 };
+export const TUERKIS: Leuchtart = { tile: T.BU_LICHT_K, col: [0.16, 0.78, 0.8], r: 5.8 };
 export const WEISS: Leuchtart = { tile: T.BU_LICHT_W, col: [0.66, 0.74, 0.84], r: 5.2 };
 export const KALT: Leuchtart = { tile: T.BU_LICHT_K, col: [0.3, 0.72, 0.86], r: 5.2 };
 export const GELBLICHT: Leuchtart = { tile: T.BU_LICHT_G, col: [0.86, 0.74, 0.34], r: 5 };
@@ -88,6 +122,18 @@ export const AQUARIUM: Moebel = { h: 1.5, seite: (x, z, dx) => T.BU_AQUA + ((dx 
 export const KLIMA: Moebel = { h: 1.1, seite: T.BU_KLIMA, oben: T.BU_KLIMAP };
 export const SAEULE: Moebel = { h: 8, seite: T.BU_STEIN1, hoch: (k) => (k === 0 ? T.BU_STEIN0 : k === 2 ? T.BU_STEIN2 : T.BU_STEIN1) };
 export const HOLZSAEULE: Moebel = { h: 8, seite: T.BU_HOLZ1, hoch: (k) => (k === 0 ? T.BU_HOLZ0 : k === 2 ? T.BU_HOLZ2 : T.BU_HOLZ1) };
+
+export const SPIND: Moebel = { h: 2, seite: T.TU_SPIND, oben: T.BU_METALL1, hoch: (k, x, z) => (k === 0 && am(x, z, 6) < 0.25 ? T.TU_SPIND_AUF : T.TU_SPIND) };
+export const SAUNABANK: Moebel = { h: 0.5, seite: T.TU_SAUNA, oben: T.TU_SAUNA_B };
+export const OFEN: Moebel = { h: 0.9, seite: T.BU_KLIMA, oben: T.BU_KIES };
+export const LABTISCH: Moebel = { h: 0.75, seite: T.TU_LABTISCH, oben: T.TU_LABTISCHP };
+export const TANK: Moebel = { h: 3, seite: T.TU_TANK0, oben: T.BU_METALL1, hoch: (k) => T.TU_TANK0 + k };
+export const STAHLTRAEGER: Moebel = { h: 8, seite: T.TU_TRAEGER, hoch: () => T.TU_TRAEGER };
+export const SACK: Moebel = { h: 0.9, seite: T.TU_ZEMENT, oben: T.TU_ZEMENTP };
+export const BRETTER: Moebel = { h: 0.45, seite: T.TU_SCHAL, oben: T.TU_SCHAL };
+export const PLANE: Moebel = { h: 2.25, seite: T.TU_PLANE, oben: T.TU_SCHAL, hoch: () => T.TU_PLANE };
+export const BEET: Moebel = { h: 0.6, seite: T.TU_BEET, oben: T.TU_GRAS };
+export const HECKE: Moebel = { h: 1.25, seite: T.TU_HECKE, oben: T.TU_HECKEP, hoch: () => T.TU_HECKE };
 
 // ---------------------------------------------------------------- Farbstimmung
 const HIMMEL: Theme['sky'] = { top: [0.012, 0.014, 0.04], horizon: [0.16, 0.07, 0.2], auroraA: [0.1, 0.2, 0.5], auroraB: [0.5, 0.15, 0.5], moon: [0.95, 0.9, 0.82], moonDark: [0.55, 0.5, 0.52], halo: [0.35, 0.3, 0.5], ridge: [0.01, 0.01, 0.02] };

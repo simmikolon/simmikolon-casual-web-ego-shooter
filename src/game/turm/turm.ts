@@ -16,6 +16,8 @@ import type { MutId, PerkId } from '../data/perks';
 import type { WavePlan } from '../data/waves';
 import type { Game } from '../game';
 import type { Tasche } from '../weapons/arsenal';
+import { gong } from '../../klang/turm';
+import { Glas } from './glas';
 import { helligkeit, type TurmDef } from './plan';
 
 /** So nah (Schritte) muss man kommen, damit sich regt, was in den Fluren wartet – und so nah, wenn man es schon sehen kann */
@@ -61,11 +63,15 @@ export class Turm {
   private readonly wartet: boolean[];
   private aufzuege: Set<Gate> | null = null;
   private funkT = 1;
+  private warOffen = false;
+
+  readonly glas: Glas;
 
   constructor(
     private readonly g: Game,
     readonly def: TurmDef,
   ) {
+    this.glas = new Glas(g);
     this.wartet = def.lauer.map(() => true);
   }
 
@@ -136,6 +142,13 @@ export class Turm {
 
   update(dt: number): void {
     const { g, def } = this;
+    this.glas.update(dt);
+    // (der Gong, sobald der nächste Aufzug aufgeht)
+    const S = g.stations!;
+    if (S.open !== this.warOffen) {
+      this.warOffen = S.open;
+      if (S.open && this.istAufzug(g.arena.gates.find((t) => S.now.forth && t.cells.includes(S.now.forth[1] * g.arena.w + S.now.forth[0]))!)) g.sfx.play(gong);
+    }
     if (this.fahrt >= 0 && !g.dead) {
       this.fahrt += dt;
       g.shake = Math.max(g.shake, 0.16);
@@ -201,13 +214,14 @@ export class Turm {
     if (!arsenal) return;
     for (const id of this.def.gepaeck) arsenal.nimm(id);
     for (const k of arsenal.kaliber) arsenal.vorrat[k] = Math.min(KALIBER[k].most, arsenal.vorrat[k] + KALIBER[k].altar);
-    this.g.lord.kills = this.g.lord.count = Math.floor(this.def.etage / 3);
+    this.g.lord.kills = this.g.lord.count = this.def.gefallen ?? 0;
   }
 
   // ---------------------------------------------------------------- Bild
 
   /** Die flackernden Leuchtfelder */
   draw(r: Renderer, cam: Camera, time: number): void {
+    this.glas.draw(r, cam);
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
     const hell = 1 - 0.95 * this.g.dark;

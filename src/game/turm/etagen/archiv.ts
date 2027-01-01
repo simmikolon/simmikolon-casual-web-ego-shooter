@@ -27,7 +27,7 @@ export function archiv(): ArenaDef {
   b.bild('tu_etage_13', 'N', 26.2, 48, 1.2, 0.95);
   b.bild('tu_raus', 'S', 31, 46, 1, 2.1);
   lauert(b, z, [16, 'grunt', 3], [19, 'leaper', 2], [12, 'wraith', 2], [9, 'skull', 3], [13, 'brute', 1], [8, 'leaper', 3], [3, 'grunt', 4], [1, 'wraith', 2], [4, 'spitter', 2]);
-  liegt(b, z, [13, { kind: 'waffe', waffe: 'uzi' }], [20, { kind: 'mun', cal: 'neun', zahl: 80 }], [14, { kind: 'heart' }], [5, { kind: 'waffe', waffe: 'dumdum' }], [8, { kind: 'mun', cal: 'schrot', zahl: 14 }]);
+  liegt(b, z, [13, { kind: 'mun', cal: 'schrot', zahl: 12 }], [20, { kind: 'mun', cal: 'neun', zahl: 80 }], [14, { kind: 'heart' }], [5, { kind: 'waffe', waffe: 'dumdum' }], [8, { kind: 'mun', cal: 'schrot', zahl: 14 }]);
 
   // ---- Die gelbe Halle
   b.raum({ ...GELB, h: 3.5 }, 4, 23, 23, 36);
@@ -115,16 +115,15 @@ export function archiv(): ArenaDef {
       { name: 'ELEVATOR', waves: 0, start: oben.start, altar: oben.altar, back: oben.tor, himmel: null },
     ],
     turm: {
-      etage: 2,
       label: 'FLOOR 13',
-      vor: 5,
+      vor: 6,
       plaene: [
         { cost: 48, rate: 0.85, room: 0.6, shape: 'swell' },
         { cost: 56, rate: 0.9, room: 0.65, shape: 'surges' },
         { cost: 46, rate: 0.7, room: 0.55, shape: 'steady' },
       ],
       fuersten: [2],
-      gepaeck: ['flinte', 'uzi'],
+      gepaeck: ['flinte', 'uzi', 'uzi'],
     },
   });
 }

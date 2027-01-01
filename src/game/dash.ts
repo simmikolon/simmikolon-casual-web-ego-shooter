@@ -231,6 +231,7 @@ export class Dash {
     this.t -= dt;
     while (left > 0) {
       const s = Math.min(0.2, left);
+      g.turm?.glas.schub(this.dx, this.dz);
       A.moveStep(g, this.dx * s, this.dz * s, PLAYER_R, DASH_STEP);
       // der Satz trägt auf jede Stufe, die er erreicht – und über alles Tiefere hinweg
       if (terrain) g.y = Math.max(g.y, A.groundBox(g.x, g.z, PLAYER_R));

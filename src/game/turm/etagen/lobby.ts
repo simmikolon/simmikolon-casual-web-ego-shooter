@@ -14,6 +14,11 @@ export function lobby(): ArenaDef {
   b.raum(LOBBY_NEBEN, 25, 3, 31, 7); // Poststelle
   b.raum(LOBBY_NEBEN, 5, 8, 6, 8);
   b.raum(LOBBY_NEBEN, 27, 8, 28, 8);
+  // (Scheiben zwischen ihnen und der Halle)
+  b.glaswand(LOBBY_NEBEN, 4, 8, 4, 8);
+  b.glaswand(LOBBY_NEBEN, 7, 8, 8, 8);
+  b.glaswand(LOBBY_NEBEN, 26, 8, 26, 8);
+  b.glaswand(LOBBY_NEBEN, 29, 8, 29, 8);
   const unten = b.aufzug(KABINE, 15, 32, 'N');
   const oben = b.aufzug(KABINE, 15, 4, 'S');
   // der Aufzug oben liegt in einer Nische hinter dem Empfang
@@ -71,7 +76,7 @@ export function lobby(): ArenaDef {
   b.strings.push({ ax: 11, ay: 4.4, az: 21.5, bx: 23, by: 4.4, bz: 21.5, bulbs: 22, sag: 1, cols: [[1, 0.8, 0.4], [1, 0.95, 0.8]] });
 
   // ---- was von den Gästen blieb
-  lehnt(b, 'N', 9, 9, 'tu_toter_wache');
+  lehnt(b, 'N', 10, 9, 'tu_toter_wache');
   b.deko('tu_toter_hut', 13.4, 13.6, 0.95);
   b.deko('tu_toter_liegt', 22.5, 19.2, 1.7);
   b.flach('tu_spur', 21.4, 20, 2.4, 1.3);
@@ -101,6 +106,7 @@ export function lobby(): ArenaDef {
     name: 'CORVIN TOWER',
     where: 'IN THE LOBBY',
     theme: innen([0.05, 0.035, 0.03], [0.17, 0.145, 0.13], 0.014),
+    himmel: 'stadt_lobby',
     musicKey: 0,
     stations: [
       { name: 'THE ENTRANCE', waves: 0, start: unten.start, altar: unten.altar, forth: unten.tor, himmel: null },
@@ -108,7 +114,6 @@ export function lobby(): ArenaDef {
       { name: 'THE ELEVATOR', waves: 0, start: oben.start, altar: oben.altar, back: oben.tor, himmel: null },
     ],
     turm: {
-      etage: 0,
       label: 'LOBBY',
       vor: 1,
       plaene: [{ cost: 22, rate: 0.55, room: 0.45, shape: 'steady' }],

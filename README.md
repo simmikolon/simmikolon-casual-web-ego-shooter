@@ -142,14 +142,23 @@ Ein Versuch: Heiligabend im Corvin Tower, ganz unten in der Lobby, und der einzi
 | Etage | Kampfplätze | Wellen | |
 | --- | --- | --- | --- |
 | `LOBBY` | Halle | 1 | Marmor, Säulen, Christbaum |
-| `FLOOR 04` | Großraumbüro, Kantine | 2 | Neonlicht, Kojen |
-| `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht; am Ende `THE ARCHIVIST` |
+| `FLOOR 04` | Großraumbüro, Kantine | 2 | Neonlicht, Kojen, Büros aus Glas |
+| `FLOOR 08` | Becken, Sauna, Ruheraum | 3 | das Bad: Türkis und Rosa, Wasser, Dampf |
+| `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht, keine Fenster; am Ende `THE ARCHIVIST` |
+| `FLOOR 17` | Halle der Tanks, Operationssaal, Quarantäne | 3 | die Labore: weiß und giftgrün, die Flure fast nur aus Glas |
 | `FLOOR 21` | Kaltgang, Kühlung, Leitstand | 4 | Dunst; in der zweiten Welle fällt der Strom aus |
+| `FLOOR 25` | offenes Geschoss, Kran, hinter den Planen | 3 | Rohbau: Baustrahler, Schnee, und wo die Fassade hinsollte, ist nichts |
 | `FLOOR 30` | Atrium, Bar, Sammlung, Sitzungssaal | 5 | am Ende `THE CHAIRMAN` |
+| `FLOOR 34` | alter Baum, Treibhaus, Hof des Gründers | 3 | der verwilderte Dachgarten unter Glas, davor ein Irrgarten aus Hecken |
 | `THE ROOF` | Landeplatz | 3 | am Ende `THE LANDLORD` |
 
 - **Flure:** Zwischen den Kampfplätzen liegen verwinkelte Zimmer. Dort kommt keine Welle, aber es wartet etwas darin – und dort liegen Waffen, Munition und Herzen.
 - **Kampfplätze:** Hinter dem Spieler fällt das Rolltor; sind die Wellen überstanden, öffnet sich das nächste, zuletzt der Aufzug. Er bringt die Hälfte des fehlenden Lebens zurück, und oben gibt es einen Segen.
+- **Glas:** Viele Räume trennen nur Scheiben. Man sieht hindurch und schießt hindurch – dann zerspringen sie, und der Weg ist frei, auch für die Brut, die sich
+  ihrerseits dagegen wirft. Ein Schub, die Machete und jede Explosion schaffen es auch. Panzerglas zwischen zwei Kampfplätzen und die Fenster nach draußen halten
+  (`src/game/turm/glas.ts`).
+- **Aussicht:** Hinter den Fenstern liegt ringsum die Stadt, aus der Höhe der jeweiligen Etage gesehen: unten steht man zwischen den Fassaden, oben darüber, mit Verkehr, Blaulicht
+  am Fuß des Turms und Schnee. Ausgerechnet wird sie in `src/art/himmel/hochhaus.ts`, gezeichnet in `src/gfx/himmel/stadt.ts`.
 - **Bauen:** Eine Etage steht in `src/game/turm/etagen/`, gebaut aus Räumen mit `src/game/turm/bau.ts`; wie sie aussehen, sagt `stile.ts`, den Ablauf führt `turm.ts`.
 
 ### Der Raum der Brut
@@ -2468,7 +2477,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
-- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 6) mit passender Bewaffnung; `&station=4` an deren vierter Station,
+- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 10) mit passender Bewaffnung; `&station=4` an deren vierter Station,
   mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,

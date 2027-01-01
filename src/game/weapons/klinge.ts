@@ -96,6 +96,7 @@ export class Klinge {
     const quer = [-0.5, 0.5, 0][n];
     let hits = 0,
       kills = 0;
+    g.turm?.glas.schuss(g.x, g.z, g.x + fx * R, g.z + fz * R);
     this.schneidet = true;
     g.rend = true;
     for (const e of [...g.enemies]) {

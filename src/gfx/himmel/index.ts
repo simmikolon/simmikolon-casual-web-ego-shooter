@@ -5,8 +5,12 @@ import { KLOSTER_FS } from './kloster';
 import { KRYPTA_FS } from './krypta';
 import { RABENSTEIN_FS } from './rabenstein';
 import { SONNENGRAB_FS } from './sonnengrab';
+import { STADT_FS } from './stadt';
 
-export const HIMMEL_FS: Record<Himmelsname, string> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS, rabenstein: RABENSTEIN_FS, sonnengrab: SONNENGRAB_FS, stadt: KLOSTER_FS };
+const FS: Partial<Record<Himmelsname, string>> = { kloster: KLOSTER_FS, krypta: KRYPTA_FS, rabenstein: RABENSTEIN_FS, sonnengrab: SONNENGRAB_FS };
+
+/** Welcher Shader diesen Himmel zeichnet (die Stadt hat für alle Etagen denselben) */
+export const himmelFS = (name: Himmelsname): string => FS[name] ?? STADT_FS;
 
 /** Hält das gemalte Bild auf der Grafikkarte. Karten mit gerechnetem Himmel laden nichts davon. */
 export class Himmel {

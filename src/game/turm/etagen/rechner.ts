@@ -21,7 +21,7 @@ export function rechner(): ArenaDef {
   b.leuchte(KALT, 13, 46, 'zuckt');
   b.bild('tu_etage_21', 'N', 29.8, 50, 1.3, 0.95);
   lauert(b, z, [14, 'skull', 4], [16, 'brute', 1], [12, 'rattler', 2], [9, 'imp', 2], [7, 'wraith', 3], [10, 'leaper', 4], [3, 'marauder', 1], [1, 'imp', 2], [5, 'spitter', 3]);
-  liegt(b, z, [17, { kind: 'waffe', waffe: 'granatwerfer' }], [12, { kind: 'mun', cal: 'schrot', zahl: 16 }], [10, { kind: 'heart' }], [5, { kind: 'waffe', waffe: 'plasmagewehr' }], [0, { kind: 'mun', cal: 'neun', zahl: 100 }], [7, { kind: 'mun', cal: 'zelle', zahl: 20 }]);
+  liegt(b, z, [17, { kind: 'mun', cal: 'granate', zahl: 6 }], [12, { kind: 'mun', cal: 'schrot', zahl: 16 }], [10, { kind: 'heart' }], [5, { kind: 'mun', cal: 'dumdum', zahl: 30 }], [0, { kind: 'mun', cal: 'neun', zahl: 100 }], [7, { kind: 'mun', cal: 'zelle', zahl: 20 }]);
 
   // ---- Der Kaltgang: Schränke in Reihen
   b.raum(SERVER, 4, 22, 29, 38);
@@ -39,6 +39,10 @@ export function rechner(): ArenaDef {
   b.flach('tu_spur', 21.6, 31, 2.4, 1);
   lehnt(b, 'W', 4, 29.5);
   lehnt(b, 'O', 29, 35.5, 'tu_toter_wache');
+
+  // (hinter dem Panzerglas der Leitstand)
+  b.panzerglas(7, 21, 11, 21);
+  b.panzerglas(21, 21, 26, 21);
 
   // ---- Die Kühlung: Dunst bis an die Brust
   const auf2 = b.tor(30, 29, 30, 30);
@@ -108,7 +112,6 @@ export function rechner(): ArenaDef {
       { name: 'ELEVATOR', waves: 0, start: oben.start, altar: oben.altar, back: oben.tor, himmel: null },
     ],
     turm: {
-      etage: 3,
       label: 'FLOOR 21',
       vor: 8,
       plaene: [
@@ -119,7 +122,7 @@ export function rechner(): ArenaDef {
       ],
       fuersten: [],
       vorzeichen: { 1: 'dark' },
-      gepaeck: ['flinte', 'uzi', 'uzi', 'doppelflinte', 'dumdum'],
+      gepaeck: ['flinte', 'uzi', 'uzi', 'doppelflinte', 'dumdum', 'granatwerfer', 'spreng'],
     },
   });
 }

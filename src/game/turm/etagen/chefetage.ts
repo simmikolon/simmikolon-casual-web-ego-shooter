@@ -10,7 +10,7 @@ export function chefetage(): ArenaDef {
   const b = new Bau(54, 60);
   const unten = b.aufzug(KABINE, 26, 55, 'N');
   // ---- Die Vorzimmer: 6 × 2
-  const z = b.flure({ x: 4, z: 45, cols: 6, rows: 2, rw: 6, rd: 4, seed: 30, mehr: 0.5, auf: 0.15, tueren: 0.3, stil: (i) => (i % 3 === 1 ? CHEF : CHEF_FLUR) });
+  const z = b.flure({ x: 4, z: 45, cols: 6, rows: 2, rw: 6, rd: 4, seed: 30, mehr: 0.5, auf: 0.15, tueren: 0.45, glas: 0.5, stil: (i) => (i % 3 === 1 ? CHEF : CHEF_FLUR) });
   const auf1 = b.tor(13, 44, 14, 44);
   z.forEach((r, i) => {
     const { x0, z0, x1, z1 } = r;
@@ -28,7 +28,7 @@ export function chefetage(): ArenaDef {
   });
   b.bild('tu_etage_30', 'N', 29.8, 50, 1.3, 0.95);
   lauert(b, z, [8, 'marauder', 2], [11, 'duelist', 1], [7, 'brute', 2], [5, 'flayer', 1], [3, 'pyro', 2], [6, 'leaper', 5], [1, 'banshee', 1]);
-  liegt(b, z, [11, { kind: 'waffe', waffe: 'chaingun' }], [6, { kind: 'heart' }], [5, { kind: 'waffe', waffe: 'superschrot' }], [0, { kind: 'mun', cal: 'zelle', zahl: 30 }], [3, { kind: 'mun', cal: 'gurt', zahl: 100 }]);
+  liegt(b, z, [11, { kind: 'waffe', waffe: 'chaingun' }], [6, { kind: 'heart' }], [5, { kind: 'mun', cal: 'super', zahl: 12 }], [0, { kind: 'mun', cal: 'zelle', zahl: 30 }], [3, { kind: 'mun', cal: 'gurt', zahl: 100 }]);
 
   // ---- Das Atrium: Säulen, Marmor, in der Mitte die Skulptur
   b.raum(ATRIUM, 4, 25, 30, 43);
@@ -55,6 +55,8 @@ export function chefetage(): ArenaDef {
   // ---- Die Bar: rosa Licht über dem Tresen, dahinter das Aquarium
   const auf2 = b.tor(31, 34, 31, 35);
   b.raum(BAR, 32, 27, 48, 43);
+  b.panzerglas(31, 28, 31, 31);
+  b.panzerglas(31, 38, 31, 41);
   b.block(TRESEN, 44, 30, 44, 39);
   b.block(AQUARIUM, 48, 30, 48, 39);
   for (const n of [32, 37]) b.schein(47.2, 1, n, 5, [0.1, 0.62, 0.9]);
@@ -93,6 +95,7 @@ export function chefetage(): ArenaDef {
   b.raum({ ...SAAL, h: 5 }, 5, 5, 30, 23);
   b.fenster(4, 6, 4, 22);
   for (const n of [9, 14, 19]) b.schein(6, 1.9, n, 5.4, [0.24, 0.26, 0.72]);
+  b.panzerglas(31, 11, 31, 13);
   for (const n of [9, 18]) {
     b.block(KONFERENZ, 11, n, 22, n + 1);
     for (let x = 11.6; x < 23; x += 2.2) {
@@ -123,6 +126,7 @@ export function chefetage(): ArenaDef {
     name: 'EXECUTIVE FLOOR',
     where: 'ON FLOOR 30',
     theme: innen([0.05, 0.026, 0.045], [0.17, 0.135, 0.145], 0.014),
+    himmel: 'stadt_30',
     musicKey: 3,
     boss: 'THE CHAIRMAN',
     bossKind: 'ash',
@@ -136,9 +140,8 @@ export function chefetage(): ArenaDef {
       { name: 'ELEVATOR', waves: 0, start: oben.start, altar: oben.altar, back: oben.tor, himmel: null },
     ],
     turm: {
-      etage: 4,
       label: 'FLOOR 30',
-      vor: 11,
+      vor: 12,
       plaene: [
         { cost: 84, rate: 1.15, room: 0.8, shape: 'steady' },
         { cost: 94, rate: 1.25, room: 0.85, shape: 'surges' },
@@ -147,7 +150,7 @@ export function chefetage(): ArenaDef {
         { cost: 90, rate: 1.1, room: 0.75, shape: 'steady' },
       ],
       fuersten: [4],
-      gepaeck: ['flinte', 'uzi', 'uzi', 'doppelflinte', 'dumdum', 'granatwerfer', 'plasmagewehr', 'laser'],
+      gepaeck: ['flinte', 'uzi', 'uzi', 'doppelflinte', 'dumdum', 'granatwerfer', 'spreng', 'laser', 'superschrot', 'plasmagewehr'],
     },
   });
 }

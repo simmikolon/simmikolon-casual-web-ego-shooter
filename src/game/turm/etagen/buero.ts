@@ -9,7 +9,7 @@ export function buero(): ArenaDef {
   const b = new Bau(44, 49);
   // ---- Flure: 6 × 3 Büros
   const unten = b.aufzug(KABINE, 22, 44, 'N');
-  const z = b.flure({ x: 4, z: 32, cols: 6, rows: 3, rw: 5, rd: 3, seed: 41, mehr: 0.35, auf: 0.22, tueren: 0.45, stil: (i) => (i === 7 || i === 8 ? BUERO_DUNKEL : [BUERO, BUERO_TEAL, BUERO_GLAS][Math.floor(am(i, 4) * 3)]) });
+  const z = b.flure({ x: 4, z: 32, cols: 6, rows: 3, rw: 5, rd: 3, seed: 41, mehr: 0.35, auf: 0.18, tueren: 0.5, glas: 0.45, stil: (i) => (i === 7 || i === 8 ? BUERO_DUNKEL : [BUERO, BUERO_TEAL, BUERO_GLAS][Math.floor(am(i, 4) * 3)]) });
   const auf1 = b.tor(11, 31, 12, 31);
   const was = [pause, einrichten, kopierraum, einrichten, lager, einrichten, einrichten, lager, einrichten, kopierraum, einrichten, pause, einrichten, einrichten, pause, einrichten, einrichten, lager];
   z.forEach((r, i) => {
@@ -42,8 +42,14 @@ export function buero(): ArenaDef {
   // ... mit zwei Eckbüros nebenan
   b.raum(BUERO_GLAS, 30, 17, 38, 22);
   b.raum(BUERO_TEAL, 30, 24, 38, 29);
-  b.raum(GROSSRAUM, 28, 19, 29, 20);
-  b.raum(GROSSRAUM, 28, 26, 29, 27);
+  b.raum(GROSSRAUM, 28, 17, 28, 29);
+  b.glaswand(BUERO_GLAS, 29, 17, 29, 22);
+  b.glaswand(BUERO_TEAL, 29, 24, 29, 29);
+  b.glaswand(BUERO_TEAL, 30, 23, 38, 23);
+  b.tuer(29, 19, 29, 20);
+  b.tuer(29, 26, 29, 27);
+  b.panzerglas(6, 16, 11, 16);
+  b.panzerglas(14, 16, 19, 16);
   b.fenster(39, 17, 39, 29);
   b.stell(KONFERENZ, 33, 19, 36, 20);
   for (const x of [33.4, 35, 36.6]) b.deko('tu_stuhl', x, 21.5, 0.66), b.deko('tu_stuhl', x, 18.5, 0.66);
@@ -97,6 +103,7 @@ export function buero(): ArenaDef {
     where: 'ON FLOOR 04',
     theme: innen([0.045, 0.06, 0.07], [0.16, 0.185, 0.2], 0.016),
     musicKey: 2,
+    himmel: 'stadt_04',
     stations: [
       { name: 'ELEVATOR', waves: 0, start: unten.start, altar: unten.altar, forth: unten.tor, himmel: null },
       { name: 'THE CUBICLES', waves: 0, start: { x: 24, z: 41.5, yaw: -Math.PI / 2 }, altar: unten.altar, back: unten.tor, forth: auf1, himmel: null },
@@ -105,9 +112,8 @@ export function buero(): ArenaDef {
       { name: 'ELEVATOR', waves: 0, start: oben.start, altar: oben.altar, back: oben.tor, himmel: null },
     ],
     turm: {
-      etage: 1,
       label: 'FLOOR 04',
-      vor: 3,
+      vor: 2,
       plaene: [
         { cost: 34, rate: 0.7, room: 0.5, shape: 'steady' },
         { cost: 44, rate: 0.8, room: 0.6, shape: 'swell' },

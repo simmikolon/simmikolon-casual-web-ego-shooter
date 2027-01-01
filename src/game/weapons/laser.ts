@@ -104,6 +104,8 @@ export class Laser {
     this.col = col;
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw);
+    const bis = g.arena.ray(g.x, g.z, dx, dz, WEIT, g.arena.shot);
+    g.turm?.glas.schuss(g.x, g.z, g.x + dx * bis, g.z + dz * bis);
     g.gun.ray(g.yaw, col, null, mz, true, dmg, WEIT, 0.12, IMPACT, true);
     // (die Leuchtspur einer Kugel braucht er nicht: Er zeichnet sich selbst)
     g.tracers.pop();
@@ -133,6 +135,7 @@ export class Laser {
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw);
     const wand = A.ray(g.x, g.z, dx, dz, WEIT, A.shot);
+    g.turm?.glas.schuss(g.x, g.z, g.x + dx * wand, g.z + dz * wand);
     for (const e of [...g.enemies]) {
       if (!g.solidFoe(e)) continue;
       const ex = e.x - g.x,

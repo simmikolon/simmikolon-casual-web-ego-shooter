@@ -6,6 +6,7 @@ import { beinhausDeko } from './beinhaus';
 import { beinhausFront } from './beinhaus-front';
 import { beuteDeko } from './beute';
 import { bueroDeko } from './buero';
+import { turmNeuDeko } from './turm-neu';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
 import { geschossDeko } from './geschosse';
@@ -33,7 +34,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -59,7 +60,7 @@ export function scenery(A: Arena): Record<string, Pix> {
   if (d.newts) stems.add('kr_echse');
   if (d.organ) for (const n of ['bh_organist', 'bh_blatt']) stems.add(n);
   if (d.gazers) for (const n of ['bh_gaffer', 'bh_riese']) stems.add(n);
-  if (d.turm) for (const n of ['tu_rolltor', 'tu_aufzugtuer', 'tu_glastuer', 'tu_leuchte']) stems.add(n);
+  if (d.turm) for (const n of ['tu_rolltor', 'tu_aufzugtuer', 'tu_glastuer', 'tu_leuchte', 'tu_scheibe', 'tu_scheibe_o', 'tu_scheibe_rest', 'tu_fenster', 'tu_scherben']) stems.add(n);
   else if (A.gates.length > 0) stems.add('gate');
   if (A.doors.length > 0 && !d.turm) for (const n of ['kl_tuer', 'kl_tuerrune']) stems.add(n);
   if (A.hasLava) for (const n of Object.keys(glutDeko)) stems.add(n);

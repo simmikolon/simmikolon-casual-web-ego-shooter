@@ -141,6 +141,7 @@ export class Gun {
       hz = g.z + dz * endT;
     const fx = Math.cos(g.yaw),
       fz = Math.sin(g.yaw);
+    g.turm?.glas.schuss(g.x, g.z, hx, hz);
     // Steht etwas direkt vor der Mündung, rückt der Startpunkt auf demselben Sehstrahl näher heran
     const k = Math.min(1, (endT * 0.8) / muzzle[2]);
     g.tracers.push({

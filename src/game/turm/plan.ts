@@ -38,8 +38,8 @@ export interface Tafel {
 }
 
 export interface TurmDef {
-  /** die wievielte Etage (ab 0), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
-  etage: number;
+  /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
+  etage?: number;
   label: string;
   /** Ihre erste Welle zählt als die danach: so stark ist die Brut hier schon */
   vor: number;
@@ -52,6 +52,10 @@ export interface TurmDef {
   tafeln: Tafel[];
   /** Womit man sie betritt, wenn man nicht von unten kommt (Waffen: zweimal genannt = ein Paar) */
   gepaeck: WaffenId[];
+  /** Glasdächer (im Freien): hier liegen Sparren in der Höhe y */
+  glasdach?: { x0: number; z0: number; x1: number; z1: number; y: number }[];
+  /** So viele Fürsten warten auf den Etagen darunter (rechnet etagen/index.ts aus) */
+  gefallen?: number;
   /** Die letzte: kein Aufzug mehr, am Ende öffnet sich das Tor */
   dach?: boolean;
 }

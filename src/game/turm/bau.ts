@@ -4,6 +4,8 @@
 //
 //   raum, flure      schneiden Platz heraus (flure: ein Irrgarten aus Zimmern)
 //   stell, block     Möbel, die im Weg stehen; stell lässt sie weg, wo sie einen Weg versperrten
+//   fenster, kante   die Außenwand: Glas (oder gar nichts), dahinter die Stadt
+//   glaswand, glasraum, panzerglas   Scheiben im Haus (glas.ts)
 //   tuer, tor        Glastür (fährt auf) und Rolltor (das bewegen die Stationen)
 //   aufzug           Kabine mit Tür
 //   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
@@ -29,6 +31,8 @@ export interface Stil {
   mistTint?: number;
   /** unter freiem Himmel */
   offen?: boolean;
+  /** ein Becken: knietief Wasser */
+  wasser?: boolean;
 }
 
 /** Ein Möbel, das im Weg steht */
@@ -56,11 +60,17 @@ const MAUER = 0,
   FREI = 1,
   BLOCK = 2,
   TUER = 3,
-  TOR = 4;
+  TOR = 4,
+  SCHEIBE = 5,
+  FENSTER = 6,
+  LEER = 7,
+  PANZER = 8,
+  KANTE = 9;
+/** So weit unter dem Boden geht die Fassade weiter, wenn man am Fenster hinabschaut */
+const TIEF = -14;
 /** Höhe der Durchgänge */
 const TUER_H = 2.25,
   TOR_H = 2.5;
-const WAND_H = 8;
 /** So viel heller als notiert brennt alles, was fest eingebaut ist: Büros sind hell */
 const HELL = 1.75;
 
@@ -90,18 +100,24 @@ export class Bau {
   private readonly wandStatt = new Map<number, (k: number, dx: number, dz: number) => number | undefined>();
   private readonly decken = new Map<number, number>();
   private readonly boeden = new Map<number, number>();
+  /** Scheiben und Fenster, die von Norden nach Süden verlaufen */
+  private readonly laengs = new Set<number>();
+  private ausblick = false;
   readonly lights: LightDef[] = [];
   readonly fixed: FixedLight[] = [];
   readonly props: PropDef[] = [];
   readonly strings: StringDef[] = [];
   readonly mirrors: MirrorDef[] = [];
   readonly tafeln: Tafel[] = [];
+  private readonly daecher: NonNullable<TurmDef['glasdach']> = [];
   readonly lauer: Lauer[] = [];
   readonly funde: Fund[] = [];
 
   constructor(
     readonly w: number,
     readonly h: number,
+    /** so hoch stehen die Mauern (sichtbar nur, wo kein Dach darüber liegt) */
+    private readonly wandH = 8,
   ) {
     this.art = new Uint8Array(w * h);
     this.stil = new Int16Array(w * h).fill(-1);
@@ -131,7 +147,12 @@ export class Bau {
   raum(s: Stil, x0: number, z0: number, x1: number, z1: number): void {
     if (x0 < 1 || z0 < 1 || x1 >= this.w - 1 || z1 >= this.h - 1) throw new Error(`Etage: Raum ${x0},${z0}-${x1},${z1} ragt über den Rand`);
     const n = this.nr(s);
-    this.je(x0, z0, x1, z1, (_, __, i) => ((this.stil[i] = n), this.art[i] === MAUER && (this.art[i] = FREI)));
+    this.je(x0, z0, x1, z1, (_, __, i) => {
+      this.stil[i] = n;
+      if (this.art[i] !== MAUER && this.art[i] !== SCHEIBE) return;
+      this.art[i] = FREI;
+      this.laengs.delete(i);
+    });
   }
   /** ... auch dort, wo schon etwas steht */
   raumAuf(s: Stil, x0: number, z0: number, x1: number, z1: number): void {
@@ -152,6 +173,7 @@ export class Bau {
   private durchgang(art: number, x0: number, z0: number, x1: number, z1: number): void {
     this.je(x0, z0, x1, z1, (x, z, i) => {
       this.art[i] = art;
+      this.laengs.delete(i);
       const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => this.stil[this.i(x + a, z + b)]).find((s) => s >= 0);
       this.stil[i] = n ?? 0;
     });
@@ -185,7 +207,7 @@ export class Bau {
         H = z1 - z0 + 3;
       const offen = (x: number, z: number): boolean => {
         const k = this.art[this.i(x, z)];
-        return k !== MAUER && k !== BLOCK && !(ohne && x >= x0 && x <= x1 && z >= z0 && z <= z1);
+        return k !== MAUER && k !== BLOCK && k !== SCHEIBE && k !== FENSTER && k !== PANZER && k !== KANTE && !(ohne && x >= x0 && x <= x1 && z >= z0 && z <= z1);
       };
       const seen = new Uint8Array(W * H);
       let n = 0;
@@ -234,9 +256,9 @@ export class Bau {
 
   /**
    * Irrgarten aus Zimmern: cols × rows Stück, jedes rw × rd groß, dazwischen eine Mauer. Ein Spannbaum verbindet alle, `mehr` (0..1) der übrigen
-   * Wände bekommen auch einen Durchgang, `auf` (0..1) fehlen ganz; `tueren` (0..1) der Durchgänge haben eine Glastür.
+   * Wände bekommen auch einen Durchgang, `auf` (0..1) fehlen ganz; `tueren` (0..1) der Durchgänge haben eine Glastür, `glas` (0..1) der Wände sind Scheiben.
    */
-  flure(o: { x: number; z: number; cols: number; rows: number; rw: number; rd: number; stil: (i: number, rng: () => number) => Stil; seed: number; mehr?: number; auf?: number; tueren?: number }): Zimmer[] {
+  flure(o: { x: number; z: number; cols: number; rows: number; rw: number; rd: number; stil: (i: number, rng: () => number) => Stil; seed: number; mehr?: number; auf?: number; tueren?: number; glas?: number }): Zimmer[] {
     const { x, z, cols, rows, rw, rd } = o;
     const rng = mulberry32(o.seed);
     const out: Zimmer[] = [];
@@ -257,8 +279,16 @@ export class Bau {
     }
     const p = out.map((_, n) => n);
     const wurzel = (n: number): number => (p[n] === n ? n : (p[n] = wurzel(p[n])));
+    const klar = mulberry32(o.seed + 5);
     for (const [a, b] of kanten) {
       const neu = wurzel(a) !== wurzel(b);
+      const A0 = out[a];
+      if (klar() < (o.glas ?? 0)) {
+        // (die Durchgänge schneidet sie unten wieder hinein)
+        const s = this.stile[this.stil[this.i(A0.x0, A0.z0)]];
+        if (b === a + 1) this.glaswand(s, A0.x1 + 1, A0.z0, A0.x1 + 1, A0.z1);
+        else this.glaswand(s, A0.x0, A0.z1 + 1, A0.x1, A0.z1 + 1);
+      }
       if (!neu && rng() > (o.mehr ?? 0.25)) continue;
       p[wurzel(a)] = wurzel(b);
       const A = out[a];
@@ -284,9 +314,60 @@ export class Bau {
   tafel(x0: number, z0: number, x1: number, z1: number, f: (k: number, x: number, z: number, dx: number, dz: number) => number | undefined): void {
     this.je(x0, z0, x1, z1, (x, z, i) => this.wandStatt.set(i, (k, dx, dz) => f(k, x, z, dx, dz)));
   }
-  /** Die Stadt hinter Glas: an diesen Mauerzellen, vom Boden bis zur Höhe drei */
-  fenster(x0: number, z0: number, x1: number, z1: number): void {
-    this.tafel(x0, z0, x1, z1, (k, x, z, dx) => (k < 3 ? T.BU_FENSTER + (2 - k) * 4 + ((dx !== 0 ? z : x) & 3) : undefined));
+  /** Fenster: diese Mauerzellen sind Glas, vom Boden bis zur Decke, und dahinter liegt die Stadt (ArenaDef.himmel muss sie nennen) */
+  fenster(x0: number, z0: number, x1: number, z1: number, art = FENSTER): void {
+    if (art !== PANZER) this.ausblick = true;
+    this.je(x0, z0, x1, z1, (x, z, i) => {
+      if (this.art[i] !== MAUER) return;
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (this.frei(x + a, z + b) || this.art[this.i(x + a, z + b)] === BLOCK ? this.stil[this.i(x + a, z + b)] : -1)).find((s) => s >= 0);
+      if (n === undefined) return;
+      this.art[i] = art;
+      this.stil[i] = n;
+      if (x0 === x1) this.laengs.add(i);
+    });
+  }
+  /** Hier fehlt die Außenwand: Der Boden hört auf, darunter liegt die Straße. (Eine unsichtbare Brüstung hält einen zurück) */
+  kante(x0: number, z0: number, x1: number, z1: number): void {
+    this.fenster(x0, z0, x1, z1, KANTE);
+  }
+  /** Panzerglas zwischen zwei Kampfplätzen: Man sieht, was einen dort erwartet, aber hindurch kommt nichts */
+  panzerglas(x0: number, z0: number, x1: number, z1: number): void {
+    this.fenster(x0, z0, x1, z1, PANZER);
+  }
+  /** Trennwand aus Glas, eine Zelle breit: Sie hält auf, bis sie zerspringt. Enden gehören an eine Mauer oder einen Pfosten */
+  glaswand(s: Stil, x0: number, z0: number, x1: number, z1: number): void {
+    const n = this.nr(s);
+    this.je(x0, z0, x1, z1, (_, __, i) => {
+      if (this.art[i] !== MAUER && this.art[i] !== FREI) return;
+      this.art[i] = SCHEIBE;
+      this.stil[i] = n;
+      if (x0 === x1) this.laengs.add(i);
+    });
+  }
+  /**
+   * Ein Raum aus Glas mitten in einem anderen: ringsum Scheiben, an den Ecken Pfosten, dazu Türen (je zwei Zellen, auf der Linie der Wand).
+   * Die Ecken nennen die Linie der Scheiben, nicht das Innere.
+   */
+  glasraum(s: Stil, pfosten: Moebel, x0: number, z0: number, x1: number, z1: number, tueren: [number, number][]): void {
+    this.glaswand(s, x0 + 1, z0, x1 - 1, z0);
+    this.glaswand(s, x0 + 1, z1, x1 - 1, z1);
+    this.glaswand(s, x0, z0 + 1, x0, z1 - 1);
+    this.glaswand(s, x1, z0 + 1, x1, z1 - 1);
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) if (this.frei(x, z)) this.block(pfosten, x, z);
+    this.raum(s, x0 + 1, z0 + 1, x1 - 1, z1 - 1);
+    for (const [x, z] of tueren) {
+      const quer = x === x0 || x === x1;
+      this.tuer(x, z, quer ? x : x + 1, quer ? z + 1 : z);
+    }
+  }
+  /** Glasdach über einem Raum im Freien */
+  glasdach(x0: number, z0: number, x1: number, z1: number, y: number): void {
+    this.daecher.push({ x0, z0, x1: x1 + 1, z1: z1 + 1, y });
+  }
+  /** Der Himmel selbst, bis hinunter zur Straße: nichts als Luft */
+  leer(x0: number, z0: number, x1: number, z1: number): void {
+    this.ausblick = true;
+    this.je(x0, z0, x1, z1, (_, __, i) => (this.art[i] = LEER));
   }
   boden(tile: number, x0: number, z0: number, x1 = x0, z1 = z0): void {
     this.je(x0, z0, x1, z1, (_, __, i) => this.boeden.set(i, tile));
@@ -338,8 +419,9 @@ export class Bau {
   glimmt(x: number, y: number, z: number, radius: number, col: RGB, mode: Lichtart, phase = 0): void {
     this.lights.push({ x, y, z, radius, col, sprite: '', sx: x, sy: 0, sz: z, phase, mode });
   }
-  spiegel(x0: number, z0: number, x1: number, z1: number, k = 0.8): void {
-    this.mirrors.push({ y: 0, x0, z0, x1: x1 + 1, z1: z1 + 1, k });
+  /** `sky`: auch der Himmel (im Freien und an großen Fenstern); `y`: Wasser liegt tiefer */
+  spiegel(x0: number, z0: number, x1: number, z1: number, k = 0.8, o: { sky?: boolean; y?: number } = {}): void {
+    this.mirrors.push({ y: 0, x0, z0, x1: x1 + 1, z1: z1 + 1, k, ...o });
   }
 
   // ---------------------------------------------------------------- Requisiten
@@ -371,7 +453,7 @@ export class Bau {
       const i = todo.pop()!;
       for (const d of [1, -1, this.w, -this.w]) {
         const k = this.art[i + d];
-        if (seen[i + d] || k === MAUER || k === BLOCK) continue;
+        if (seen[i + d] || k === MAUER || k === BLOCK || k === SCHEIBE || k === FENSTER || k === PANZER || k === KANTE) continue;
         seen[i + d] = 1;
         todo.push(i + d);
       }
@@ -379,10 +461,11 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
+    if (this.ausblick) this.aushoehlen();
     const cells: Record<string, CellType> = {};
     const zeichen = new Map<string, string>();
     const map: string[] = [];
@@ -391,11 +474,11 @@ export class Bau {
       for (let x = 0; x < this.w; x++) {
         const i = z * this.w + x,
           a = this.art[i];
-        const key = a === MAUER ? 'm' : a + '.' + this.stil[i] + (a === BLOCK ? '.' + this.moebel[i] : '');
+        const key = a === MAUER || a === LEER ? 'm' + a : a + (this.laengs.has(i) ? 'l' : '') + '.' + this.stil[i] + (a === BLOCK ? '.' + this.moebel[i] : '');
         let c = zeichen.get(key);
         if (!c) {
           zeichen.set(key, (c = String.fromCharCode(0xe000 + zeichen.size)));
-          cells[c] = this.zelle(a, this.stile[this.stil[i]], this.arten[this.moebel[i]]);
+          cells[c] = this.zelle(a, this.stile[this.stil[i]], this.arten[this.moebel[i]], this.laengs.has(i));
         }
         row += c;
       }
@@ -422,13 +505,46 @@ export class Bau {
       strings: () => this.strings,
       mirrors: this.mirrors,
       ...o,
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln },
+      // (jeder Ort blickt auf dieselbe Stadt)
+      stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, glasdach: this.daecher },
     };
   }
 
-  private zelle(art: number, s: Stil, m: Moebel): CellType {
+  /** Hat die Etage Fenster, bleibt von der Mauer ringsum nur die Außenwand stehen: alles dahinter ist Luft */
+  private aushoehlen(): void {
+    const { w, h } = this;
+    const dick = (x: number, z: number): boolean => {
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+        const X = x + a,
+          Z = z + b;
+        if (X < 0 || Z < 0 || X >= w || Z >= h) continue;
+        const k = this.art[Z * w + X];
+        if (k !== MAUER && k !== LEER && k !== FENSTER && k !== KANTE) return false;
+      }
+      return true;
+    };
+    const todo: number[] = [];
+    const nimm = (x: number, z: number): void => {
+      if (x < 0 || z < 0 || x >= w || z >= h || this.art[z * w + x] !== MAUER || !dick(x, z)) return;
+      this.art[z * w + x] = LEER;
+      todo.push(z * w + x);
+    };
+    for (let x = 0; x < w; x++) nimm(x, 0), nimm(x, h - 1);
+    for (let z = 0; z < h; z++) nimm(0, z), nimm(w - 1, z);
+    while (todo.length) {
+      const i = todo.pop()!,
+        x = i % w,
+        z = Math.floor(i / w);
+      nimm(x + 1, z), nimm(x - 1, z), nimm(x, z + 1), nimm(x, z - 1);
+    }
+  }
+
+  private zelle(art: number, s: Stil, m: Moebel, laengs = false): CellType {
     const von = (x: number, z: number, dx: number, dz: number, k: number): number => {
       // (über einem Möbel an der Wand gilt der Raum, in dem es steht)
+      const davor = (z - dz) * this.w + x - dx;
+      if (this.art[davor] === LEER || k < 0) return T.BU_FASSADE + ((dx !== 0 ? z : x) & 1) + 2 * (k & 1);
       const statt = this.wandStatt.get(z * this.w + x)?.(k, dx, dz);
       return statt ?? (this.stilAn(x - dx, z - dz) ?? this.stile[0]).wand(k, x, z, dx, dz);
     };
@@ -437,10 +553,22 @@ export class Bau {
       for (let k = Math.floor(y0); k < y1; k++) out.push({ y0: Math.max(y0, k), y1: Math.min(y1, k + 1), tex: (x, z, dx, dz) => von(x, z, dx, dz, k) });
       return out;
     };
-    if (art === MAUER) return { solid: true, height: WAND_H, ceil: 0, segs: schritte(0, WAND_H) };
+    if (art === MAUER) return { solid: true, height: this.wandH, ceil: 0, segs: schritte(this.ausblick ? TIEF : 0, this.wandH) };
+    if (art === LEER) return { solid: true, height: TIEF, ceil: 0, glas: 'leer' };
     const decke = (x: number, z: number): number => this.decken.get(z * this.w + x) ?? (typeof s.decke === 'function' ? s.decke(x, z, 0, 0) : s.decke);
     const boden = (x: number, z: number): number => this.boeden.get(z * this.w + x) ?? (typeof s.boden === 'function' ? s.boden(x, z, 0, 0) : s.boden);
-    const ceil = s.offen ? 0 : art === TUER ? TUER_H : art === TOR ? TOR_H : s.h;
+    if (art === FENSTER || art === PANZER || art === KANTE) return {
+      solid: true,
+      height: 0.04,
+      ceil: 0,
+      glas: art === PANZER ? 'fest' : art === KANTE ? 'leer' : 'aussen',
+      glasH: s.offen ? this.wandH : undefined,
+      laengs,
+      segs: schritte(TIEF, 0.04),
+      topTex: art === KANTE ? T.TU_SCHAL : T.BU_STURZ_D,
+      ...(s.offen ? {} : { roofTex: decke, roofY: s.h, lintel: schritte(s.h, this.wandH), shade: 0 }),
+    };
+    const ceil = art === TUER ? TUER_H : art === TOR ? TOR_H : s.offen ? 0 : s.h;
     const nebel = { mist: s.mist, mistTint: s.mistTint, dark: s.dark };
     if (art === BLOCK) {
       return {
@@ -449,7 +577,7 @@ export class Bau {
         ceil: 0,
         segs: m.hoch ? Array.from({ length: Math.ceil(m.h) }, (_, k) => ({ y0: k, y1: Math.min(m.h, k + 1), tex: (x: number, z: number) => m.hoch!(k, x, z) })) : [{ y0: 0, y1: m.h, tex: m.seite }],
         topTex: m.h < s.h ? (m.oben ?? T.BU_KOJEO) : undefined,
-        ...(s.offen ? {} : { roofTex: decke, roofY: s.h, lintel: schritte(s.h, WAND_H), shade: s.dark ? -1 : 0 }),
+        ...(s.offen ? {} : { roofTex: decke, roofY: s.h, lintel: schritte(s.h, this.wandH), shade: s.dark ? -1 : 0 }),
       };
     }
     return {
@@ -458,9 +586,13 @@ export class Bau {
       ceil,
       floorTex: art === TOR ? T.BU_SCHWELLE : boden,
       ceilTex: art === TUER || art === TOR ? T.BU_DECKE_D : decke,
-      lintel: ceil ? schritte(ceil, WAND_H) : undefined,
+      lintel: ceil ? schritte(ceil, this.wandH) : undefined,
       gate: art === TOR || undefined,
       door: art === TUER || undefined,
+      water: s.wasser,
+      glas: art === SCHEIBE ? 'innen' : undefined,
+      glasH: art === SCHEIBE && s.offen ? 2.75 : undefined,
+      laengs: laengs || undefined,
       ...nebel,
     };
   }
