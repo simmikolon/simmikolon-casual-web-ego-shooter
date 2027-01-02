@@ -125,6 +125,16 @@ export const ARENA_GRADE: Record<string, number> = { gruft: 1, krypta: 3.5, bein
 /** Je Punkt: Treffer schmerzen so viel mehr, die Brut ist so viel schneller, und gefährliche Arten kommen so viele Wellen früher */
 export const GRADE = { hurt: 0.1, speed: 0.015, early: 0.5 };
 
+/**
+ * Mit den klassischen Waffen sind die Arenen ab der zweiten um so viele Punkte leichter: Die Zahlen oben sind auf das Relikt abgestimmt, das mit jedem
+ * Kill wächst. Der Klosterhof bleibt, wie er ist. (Unter 0 heißt: leichter, als es in den Tabellen steht)
+ */
+const KLASSISCH_LEICHTER = 4.5;
+export const gradeOf = (arena: string, klassisch: boolean): number => {
+  const grade = ARENA_GRADE[arena] ?? 0;
+  return klassisch && arena !== 'gruft' && arena in ARENA_GRADE ? grade - KLASSISCH_LEICHTER : grade;
+};
+
 /** Der Schwierigkeitsgrad, wie er in einer bestimmten Arena gilt */
 export interface ArenaDifficulty extends Difficulty {
   /** um so viele Wellen früher kommen die gefährlichen Arten */

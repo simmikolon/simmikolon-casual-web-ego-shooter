@@ -1420,7 +1420,7 @@ Plattenhülle; die Schriften kennen nur Großbuchstaben und wenige Zeichen (`art
 **Grundschwierigkeit:** Spätere Arenen sind von sich aus härter: Treffer schmerzen mehr, die
 Brut ist etwas schneller, und gefährliche Arten kommen ein bis vier Wellen früher. Das gilt
 zusätzlich zum Schwierigkeitsgrad. An den Wellen ändert es nichts: Länge, Zahl der Gegner
-und Pausen sind überall gleich.
+und Pausen sind überall gleich. Mit den klassischen Waffen fällt dieser Aufschlag ab der zweiten Arena kleiner aus.
 
 Die nächste Arena öffnet sich noch während der Partie, sobald der zweite Fürst
 gefallen und Welle 8 damit geschafft ist (Titel und Fanfare; im Klosterhof ist er damit auch bezwungen); bis dahin steht
@@ -2393,7 +2393,7 @@ die Schlüssel aus der Zeit vor den Stufen.
 Dazu kommt die Grundschwierigkeit der Arena, eine Zahl je Arena in `ARENA_GRADE` (dieselbe Datei; `GRADE` sagt, was ein
 Punkt ausmacht). `inArena()` verrechnet sie beim Start der Partie mit der Stufe, danach kennt das Spiel nur noch
 `g.diff`. Die Zahlen sind nach Bot-Messungen gesetzt und steigen nicht der Reihe nach, weil die Arenen verschieden viel
-Auslauf bieten. `&grund=N` probiert eine andere aus, auch mit `npm run balance -- klamm --mit='grund=4'`.
+Auslauf bieten. Mit den klassischen Waffen liegen sie ab der zweiten Arena um `KLASSISCH_LEICHTER` tiefer (`gradeOf`), im Deathmatch nicht. `&grund=N` probiert eine andere aus, auch mit `npm run balance -- klamm --mit='grund=4'`.
 
 Glut ist Teil des Gitters: Läufer bekommen ein eigenes Wegfeld, das sie nie
 betritt (`flowWalk`), Flieger nehmen das direkte (`flow`). Den Glutschein

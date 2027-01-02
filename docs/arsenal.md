@@ -294,12 +294,12 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 
 ## 5 Offen
 
-- **Ab der zweiten Arena ist es deutlich schwerer als mit dem Relikt.** Gemessen am 2. Januar 2027 mit `npm run balance` (schwacher Schütze, je 24 Partien):
-  In der Glutkrypta schafft er 6,5 Wellen (ohne Startwaffe und frühere Funde 5,0; mit dem Relikt 10,3), im Beinhaus 5,6 (3,9; 10,2). Mehr Munition (`BOX_HP` 15)
-  oder die zweite Pistole von Anfang an halfen in je 12 Partien nicht messbar. Mit `?arsenal=alle` sind es in der Glutkrypta 8,9. Wie sich die
-  Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
+- **Ab der zweiten Arena sind die Gegner leichter als mit dem Relikt** (`KLASSISCH_LEICHTER` in `difficulty.ts`, 4,5 Punkte Grundschwierigkeit): Treffer schmerzen
+  weniger, die Brut ist etwas langsamer, gefährliche Arten kommen später. An Waffen und Wellen ändert das nichts. Gemessen am 2. Januar 2027, schwacher
+  Schütze, 12 bis 24 Partien, geschaffte Wellen klassisch | Relikt (Standardfehler 0,3 bis 0,9): Glutkrypta 10,2 | 10,3, Beinhaus 10,3 | 10,2, Rabenstein 9,8 | 10,6,
+  Hölle 8,9 | 10,4, Nebelklamm 9,7 | 10,2, Sonnengrab 9,9 | 7,6, Abstieg 10,8 | 10,4, Zwingburg 10,8 | 10,0, Katakomben 9,4 | 8,6. Ohne das waren es in der
+  Glutkrypta 6,5 und im Beinhaus 5,6. Der starke Schütze schafft 7,8 | 7,8 und 7,0 | 9,2. Die Partien dauern hier länger, und bezwungen werden die
+  Arenen seltener: Die letzten Wellen sind zäher. Wie sich die Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
-- Nach Welle 8 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
+- Nach Welle 8 (ab der zweiten Arena: 7) kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).
 - **Weitere Sorten** sind schnell gebaut, für Uzi und Chaingun gibt es noch keine. Ab vier Sorten für eine Waffe wird die Reihe über dem Magazin breit.
-- Rabenstein und Sonnengrab sind mit dem Relikt eingestellt. Mit den klassischen Waffen sind beide deutlich schwerer: Der Autopilot (Templer, je 12
-  Partien) hält dort 503 statt 803 und 519 statt 961 Sekunden durch.

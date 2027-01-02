@@ -10,7 +10,7 @@
 import { bakeAt } from './bake';
 import { Arena, STEP_UP } from './arena';
 import type { ArenaDef } from './arena-def';
-import { ARENA_GRADE, type ArenaDifficulty, DIFFICULTIES, DIFF_DEFAULT, type Difficulty, inArena } from './difficulty';
+import { type ArenaDifficulty, DIFFICULTIES, DIFF_DEFAULT, type Difficulty, gradeOf, inArena } from './difficulty';
 import { Notes } from './notes';
 import { Particles } from './particles';
 import type { Audio } from '../audio';
@@ -464,7 +464,7 @@ export class Game {
     /** mit den klassischen Waffen statt des Relikts (weapons/arsenal.ts) */
     klassisch = false,
   ) {
-    this.diff = inArena(def.turm ? imTurm(diff) : diff, ARENA_GRADE[def.id] ?? 0);
+    this.diff = inArena(def.turm ? imTurm(diff) : diff, gradeOf(def.id, klassisch));
     this.arena = new Arena(def);
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;

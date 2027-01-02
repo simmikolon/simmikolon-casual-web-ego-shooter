@@ -1,4 +1,5 @@
 // Deathmatch, von außen gesehen: was eingestellt ist (gemerkt wie die Arena), und wie man hineinkommt. Gespielt wird es in game/match/.
+import { ARENA_GRADE, DIFFICULTIES, inArena } from '../game/difficulty';
 import { clamp } from '../core/util';
 import type { ArenaDef } from '../game/arena-def';
 import { ARENAS } from '../game/arenas';
@@ -53,6 +54,8 @@ export class Duell {
   start(): void {
     const { app } = this;
     app.betritt(this.def);
+    // (die Nachsicht für die klassischen Waffen gilt der Brut, nicht den anderen Kämpfern)
+    app.game.diff = inArena(DIFFICULTIES[app.dsel], ARENA_GRADE[this.def.id] ?? 0);
     new Match(app.game, this.wahl);
     this.nachSel = 0;
   }
