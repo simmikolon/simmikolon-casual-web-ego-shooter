@@ -136,6 +136,7 @@ Wer fällt, bezahlt. Die Scheine fliegen einem zu, niemand muss sie einsammeln. 
 | **Gegner** | je gefährlicher, desto mehr: 2 $ je Punkt Gefährlichkeit (`cost`). Auf Stufen, auf denen weniger kommen, ist jeder entsprechend mehr wert |
 | **Fürst, Jäger, Kurier** | 300, 200 und 40 $, auf jeder Stufe gleich, denn sie kommen immer einzeln |
 | **Geschaffte Etage** | 150 $ in der Lobby, 10 $ mehr je Etage |
+| **Volle Seelenschale** | 100 $ und 10 $ mehr je Etage (`KILL BONUS - $140`). Jeder Tote füllt die grüne Leiste unter dem Kontostand, meist ist sie ein- bis zweimal je Etage voll. In den Arenen gibt die Schale weiter Segen |
 | **Geisel** | 400 $ und 50 $ mehr je Etage, wo es nur Geld gibt (`FLOOR 08`, `28`, `36`); 200 $ und 25 $ mehr je Etage zu Leben oder Kern |
 | **Doppelter Fund** | Munition. Ist davon genug da, 40 % des Ladenpreises (`SHOTGUN SOLD - $60`) |
 
@@ -154,7 +155,7 @@ Auf jeder Fahrt geht im gläsernen Aufzug der `COMPANY STORE` von selbst auf. Er
 
 - **Überspringen:** `CONTINUE` ist vorgewählt, ein Druck genügt. `Esc`, `Q`, Rechtsklick und `B` tun dasselbe.
 - **Bedienen:** links/rechts wechselt den Bereich, hoch/runter bewegt die Marke, Enter kauft. Maus und Finger tippen direkt an, was sie wollen.
-- **Kein Segen mehr umsonst** nach jeder Etage. Was Fürsten, Lager, Jäger, Lockdown und die Seelenschale am Waffenschrank geben, bleibt geschenkt.
+- **Kein Segen mehr umsonst** nach jeder Etage. Was Fürsten, Lager, Jäger und Lockdown geben, bleibt geschenkt. Die Seelenschale gibt im Turm Geld.
 - **Gespeichert** wird nach jedem Kauf. Wer im Laden aufhört, steht beim Weiterspielen wieder im Laden.
 - **Vor `FLOOR 31`** fährt der Aufzug genauso lange weiter und bleibt erst stecken, wenn man den Laden verlassen hat.
 

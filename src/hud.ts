@@ -268,7 +268,7 @@ function drawPause(r: Renderer, g: Game, ui: Ui): void {
   const ch = n === 0 ? 22 : n <= PAUSE_NAMED ? 9 + rows * 11 + 1 : 26;
   plate(r, x0, cy, COL_W, ch);
   cardTab(r, cx, cy, n > 0 ? [['BOONS', ASH], ['' + n, BONE]] : [['BOONS', ASH]]);
-  if (n === 0) hud.text('KILLS FILL THE SOUL CHALICE', cx, cy + 9, 1, ASH, 0.5);
+  if (n === 0) hud.text(g.turm ? 'FOR SALE IN THE ELEVATOR' : 'KILLS FILL THE SOUL CHALICE', cx, cy + 9, 1, ASH, 0.5);
   else if (n > PAUSE_NAMED) perkRow(r, g, cx, cy + 9, 16, true);
   else {
     g.perkList.forEach((id, i) => {

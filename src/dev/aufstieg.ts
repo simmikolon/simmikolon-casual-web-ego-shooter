@@ -35,7 +35,7 @@ export function aufstiege(app: App): void {
   const von = Math.max(1, Number(params.get('turm')) || 1) - 1,
     bis = Math.min(ETAGEN, Number(params.get('bis')) || von + 8) - 1,
     versuche = Number(params.get('versuche')) || 4,
-    // (&laden=0: Er kauft nichts. &laden=segen: Stattdessen gibt es nach jeder Etage einen Segen umsonst, wie vor dem Laden)
+    // (&laden=0: Er kauft nichts. &laden=segen: Stattdessen gibt es nach jeder Etage einen Segen umsonst, wie vor dem Laden – nur die Seelenschale gibt weiter Geld)
     laden = params.get('laden');
   const neu = (i: number, kabine = false): Game => new Game(kabine ? fahrt(i) : etage(i), app.audio, DIFFICULTIES[app.dsel], true);
   const stufen = (g: Game): number => Object.values(g.perks).reduce((n, v) => n + v, 0);

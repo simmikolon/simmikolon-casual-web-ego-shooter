@@ -1,10 +1,10 @@
 // Das Geld im Turm. Wer fällt, bezahlt: Scheine lösen sich von ihm und fliegen einem zu, niemand muss sie einsammeln. Dazu gibt es Geld für jede
-// geschaffte Etage und viel davon für jede gerettete Geisel (geisel.ts). Ausgegeben wird es im Aufzug (laden.ts). Mit den Punkten hat es nichts zu tun.
+// geschaffte Etage, für jede volle Seelenschale (rules/souls.ts) und viel davon für jede gerettete Geisel (geisel.ts). Ausgegeben wird es im Aufzug (laden.ts). Mit den Punkten hat es nichts zu tun.
 //
 // Gezählt wird es sofort; was noch fliegt, fehlt nur in der Anzeige. So geht nichts verloren, wenn die Etage endet.
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
-import { raschelt } from '../../klang/turm';
+import { kassiert, raschelt } from '../../klang/turm';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 
@@ -14,9 +14,9 @@ const JE = 2;
 const FUERST = 300,
   JAEGER = 200,
   KURIER = 40;
-/** Für eine geschaffte Etage und für eine Geisel (die einen Segen wert ist – oder etwas anderes schenkt und dazu weniger Geld): auf der untersten, und so viel mehr je Etage
+/** Für eine geschaffte Etage, für eine volle Seelenschale und für eine Geisel (die einen Segen wert ist – oder etwas anderes schenkt und dazu weniger Geld): auf der untersten, und so viel mehr je Etage
  * darüber. Oben kostet auch ein Segen mehr */
-const LOHN = { etage: [150, 10], geisel: [400, 50], dazu: [200, 25] } as const;
+const LOHN = { etage: [150, 10], schale: [100, 10], geisel: [400, 50], dazu: [200, 25] } as const;
 /** Gier (Segen): so viel mehr bringt im Turm jeder Tote, je Stufe */
 const GIER = 0.25;
 /** Ein Schein steht für so viel, und mehr als so viele fliegen nicht auf einmal */
@@ -70,6 +70,16 @@ export class Kasse {
   lohn(wofuer: keyof typeof LOHN): number {
     const [unten, mehr] = LOHN[wofuer];
     return unten + mehr * (this.g.turm!.def.etage ?? 0);
+  }
+
+  /** Die Seelenschale am Waffenschrank ist voll: Sie zahlt aus */
+  schale(x: number, y: number, z: number): void {
+    const { g } = this;
+    const n = this.lohn('schale');
+    this.gibt(n, x, y, z);
+    g.notes.tick('KILL BONUS - $' + n, GELD, 2.6);
+    g.flashes.push({ x, y, z, radius: 6, col: GELD, t: 0, life: 0.5, ball: 0 });
+    g.sfx.play(kassiert);
   }
 
   /** So viel kommt dazu, und von dort kommt es geflogen */

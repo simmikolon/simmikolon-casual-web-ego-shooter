@@ -8,6 +8,7 @@ import { PACTS } from '../game/data/pacts';
 import { PERKS } from '../game/data/perks';
 import { CALL_HOLD, CALL_LEAD, LORD } from '../game/data/waves';
 import { RIFT } from '../game/ai/rifts';
+import { GELD } from '../game/turm/kasse';
 import { MOON, OPEN } from '../game/weapons/relic';
 import type { Game } from '../game/game';
 import type { RGB } from '../gfx/renderer';
@@ -104,21 +105,22 @@ export const boonFrom = (g: Game): [string, RGB][] =>
           ['HAS FALLEN', LAV],
         ];
 
-/** Oben links unter den Punkten, die Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen. Liefert, wo darunter die Reihe der Segen beginnt. */
+/** Oben links unter den Punkten, die Seelenschale: Kills füllen sie; ist sie voll, wartet am Altar ein Segen – im Turm gibt es Geld, darum ist sie dort grün. Liefert, wo darunter die Reihe der Segen beginnt. */
 export function gauge({ r, g, ui }: Frame): number {
   const hud = r.hud;
   const { souls } = g.rules;
-  if (!g.perkLeft && !g.boonWaiting) return 37;
-  const waiting = g.boonWaiting;
+  if (!g.turm && !g.perkLeft && !g.boonWaiting) return 37;
+  const waiting = !g.turm && g.boonWaiting;
+  const col = g.turm ? GELD : SOUL;
   const k = waiting ? 1 : Math.min(1, souls.now / souls.goal);
   const beat = waiting ? 0.6 + 0.4 * Math.sin(ui.clock * 9) : 1;
   hud.sprite2d('soulicon', 9, 36, 1, INK);
-  hud.sprite2d('soulicon', 8, 35, 1, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.9 : 0.3);
+  hud.sprite2d('soulicon', 8, 35, 1, [col[0] * beat, col[1] * beat, col[2] * beat], waiting ? 0.9 : 0.3);
   hud.fill(18, 37, 44, 4, INK);
-  hud.fill(19, 38, 42, 2, [0.14, 0.09, 0.22]);
+  hud.fill(19, 38, 42, 2, g.turm ? [0.07, 0.16, 0.11] : [0.14, 0.09, 0.22]);
   const sw = Math.round(42 * k);
-  if (sw > 0) hud.fill(19, 38, sw, 2, [SOUL[0] * beat, SOUL[1] * beat, SOUL[2] * beat], waiting ? 0.8 : 0.3);
-  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text(g.turm ? 'BOON AT THE ARMORY CASE' : 'BOON AT THE ALTAR', 66, 35, 1, SOUL, 0, 0.6);
+  if (sw > 0) hud.fill(19, 38, sw, 2, [col[0] * beat, col[1] * beat, col[2] * beat], waiting ? 0.8 : 0.3);
+  if (waiting && Math.floor(ui.clock * 3) % 3 !== 0) hud.text('BOON AT THE ALTAR', 66, 35, 1, SOUL, 0, 0.6);
   return 47;
 }
 

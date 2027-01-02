@@ -209,7 +209,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   geht auf, sobald man davorsteht (`src/game/turm/lager.ts`). Darin liegen ein Segen und eine Waffe oder ein **seltener Kern** für die klassischen Waffen, der bis aufs Dach bleibt:
   Kettenblitz, Explosion oder Feuer bei jedem sechsten bis achten Kill, schnelleres Nachladen, mehr Munition, eine schärfere Machete (`src/game/weapons/kerne.ts`).
 - **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt viel Geld – oder Leben oder einen seltenen Kern und dazu etwas weniger Geld (`src/game/turm/geisel.ts`).
-- **Geld:** Wer fällt, bezahlt. Scheine fliegen einem zu, niemand muss sie einsammeln. Dazu gibt es Geld für jede geschaffte Etage und besonders viel für Geiseln. Der Kontostand steht grün
+- **Geld:** Wer fällt, bezahlt. Scheine fliegen einem zu, niemand muss sie einsammeln. Dazu gibt es Geld für jede geschaffte Etage, für jede volle Seelenschale und besonders viel für Geiseln. Der Kontostand steht grün
   neben der Zeit; mit den Punkten hat er nichts zu tun (`src/game/turm/kasse.ts`).
 - **Der Laden:** Auf jeder Fahrt geht im Aufzug der `COMPANY STORE` auf: Waffen, die man noch nicht hat, Munition und vier Segen zur Wahl. Die Stadt zieht dahinter weiter vorbei, und man hat so viel
   Zeit, wie man will. Wer nichts braucht, drückt einmal auf `CONTINUE` (`src/game/turm/laden.ts`, gezeichnet in `src/hud/laden.ts`).
@@ -313,7 +313,8 @@ je 1, Wiedergänger und Gerippe 1,5, Alb 2, Basilisk und Klageweib 3, Schinder u
 Langfinger 5, Wicht 0,2, Feuerteufel 1, Blutschwinge 0,3, Rippenmaul 3 – Gezeichnete doppelt. Ist sie voll, wartet über dem Altar ein Segen – wer ihn
 holt, wählt wie nach einem Fürsten einen von dreien. So kommt man auch
 zwischen den Blutmonden zu Segen. Jeder weitere kostet mehr, und auf den
-härteren Stufen ist die Schale von vornherein tiefer.
+härteren Stufen ist die Schale von vornherein tiefer. Im Turm gibt sie Geld statt
+Segen, denn die kauft man dort im Aufzug.
 
 **Kerne:** Nach jeder geschafften Welle kreisen zwei Kerne über dem Altar (die ersten beiden schon in Welle 1); wer an
 den Altar tritt, nimmt einen davon. Er bestimmt, wie das Relikt schießt, und bleibt, bis man ihn tauscht. Wer einen
