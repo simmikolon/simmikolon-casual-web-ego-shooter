@@ -62,6 +62,8 @@ export class Stations {
     const A = g.arena;
     this.roomOf = new Int8Array(A.w * A.h).fill(-1);
     const bars = new Set(A.gates.flatMap((gt) => gt.cells));
+    // (Türen stehen noch zu, gehen aber jedem auf: Was dahinter liegt, gehört dazu)
+    const tueren = new Set(A.doors.flatMap((d) => d.cells));
     list.forEach((s, n) => {
       const todo = [Math.floor(s.start.z) * A.w + Math.floor(s.start.x)];
       this.roomOf[todo[0]] = n;
@@ -72,7 +74,7 @@ export class Stations {
             x = (i % A.w) + dx;
           // (über der Leere reicht ein Ort bis an den Rand der Karte)
           if (x < 0 || x >= A.w || j < 0 || j >= A.hard.length) continue;
-          if ((A.hard[j] && !A.glas[j]) || bars.has(j) || this.roomOf[j] >= 0) continue;
+          if ((A.hard[j] && !A.glas[j] && !tueren.has(j)) || bars.has(j) || this.roomOf[j] >= 0) continue;
           this.roomOf[j] = n;
           todo.push(j);
         }

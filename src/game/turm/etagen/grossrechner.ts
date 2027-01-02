@@ -21,14 +21,14 @@ export function grossrechner(): ArenaDef {
   liegt(b, z, [14, { kind: 'mun', cal: 'zelle', zahl: 40 }], [9, { kind: 'heart' }], [6, { kind: 'mun', cal: 'gurt', zahl: 120 }], [4, { kind: 'mun', cal: 'rakete', zahl: 4 }], [10, { kind: 'mun', cal: 'super', zahl: 12 }]);
 
   // ---- Der Saal der Bänder
-  b.raum(BANDSAAL, 4, 25, 24, 41);
+  b.raum(BANDSAAL, 4, 26, 24, 41);
   for (const n of [28, 38]) for (const [x0, x1] of [[6, 10], [17, 22]]) b.stell(BANDMASCHINE, x0, n, x1, n), b.schein((x0 + x1 + 1) / 2, 1.4, n + 1.6, 4, [0.3, 0.46, 0.22]), b.schein((x0 + x1 + 1) / 2, 1.4, n - 0.6, 4, [0.3, 0.46, 0.22]);
   for (const [x, n] of [[7, 32], [7, 34], [21, 32], [21, 34]]) b.stell(BANDMASCHINE, x, n, x, n + 1);
   const altar1 = koffer(b, 14, 33);
   b.stell(KONSOLE, 12, 27, 15, 27);
   b.deko('tu_operator', 14, 28.9, 1.15);
-  b.bild('tu_denkt', 'N', 14, 25, 2.3, 3);
-  b.schein(14, 2.4, 26.2, 5, [0.8, 0.5, 0.16]);
+  b.bild('tu_denkt', 'N', 14, 26, 2.3, 3);
+  b.schein(14, 2.4, 26.8, 5, [0.8, 0.5, 0.16]);
   b.deko('tu_drucker', 23, 30.5, 1.2);
   b.flach('tu_lochkarten', 11, 36, 1.9, 0.5), b.flach('tu_lochkarten', 18, 31, 1.9, 2.1);
   b.raster(GIFTGRUEN, 5, 26, 24, 41, { dx: 6, dz: 5, defekt: 0.14, seed: 4, k: 0.95 });
@@ -78,7 +78,7 @@ export function grossrechner(): ArenaDef {
 
   const oben = b.aufzug(KABINE, 11, 14, 'O');
   b.spiegel(15, 7, 39, 24, 0.72);
-  b.spiegel(4, 25, 24, 41, 0.5);
+  b.spiegel(4, 26, 24, 41, 0.5);
   b.spiegel(26, 26, 39, 40, 0.5);
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'abschalten', [16.2, 7.8], [39, 8], [16.4, 24.2]);

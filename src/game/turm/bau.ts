@@ -644,9 +644,32 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
+  /** Zwischen zwei Orten muss ein Tor liegen: Stoßen ihre Räume ohne Mauer aneinander, käme man am Gefecht vorbei, und die Brut wüsste nicht, wohin sie gehört */
+  private getrennt(name: string, orte: StationDef[]): void {
+    orte.forEach((ort, n) => {
+      const von = this.i(ort.start.x, ort.start.z);
+      const seen = new Uint8Array(this.w * this.h);
+      const todo = [von];
+      seen[von] = 1;
+      while (todo.length) {
+        const i = todo.pop()!;
+        for (const d of [1, -1, this.w, -this.w]) {
+          const k = this.art[i + d];
+          // (eine Scheibe hält nicht auf: Sie zerspringt)
+          if (seen[i + d] || k === TOR || k === MAUER || k === BLOCK || k === FENSTER || k === PANZER || k === KANTE || k === SCHACHT) continue;
+          seen[i + d] = 1;
+          todo.push(i + d);
+        }
+      }
+      const offen = orte.find((o, m) => m !== n && seen[this.i(o.start.x, o.start.z)]);
+      if (offen) throw new Error(`Etage ${name}: zwischen ${ort.name} und ${offen.name} fehlt eine Wand`);
+    });
+  }
+
   def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Angaben } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
     this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.hinterhalte.filter((h) => h.art !== 'glas'), ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm]);
+    this.getrennt(o.name, stations);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
     this.gasflaschen(o.turm.gas ?? 0, stations);
     if (this.ausblick) this.aushoehlen();

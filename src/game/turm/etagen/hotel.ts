@@ -35,23 +35,23 @@ export function hotel(): ArenaDef {
   liegt(b, z, [24, { kind: 'mun', cal: 'schrot', zahl: 14 }], [17, { kind: 'heart' }], [12, { kind: 'mun', cal: 'neun', zahl: 90 }], [0, { kind: 'ward' }], [5, { kind: 'mun', cal: 'schrot', zahl: 14 }]);
 
   // ---- Der Ballsaal: fünf Kronleuchter, und darunter tanzen sie
-  b.raum(BALLSAAL, 20, 16, 45, 34);
+  b.raum(BALLSAAL, 20, 17, 45, 34);
   b.fenster(46, 17, 46, 33);
   for (const n of [20, 25, 30]) b.schein(44.2, 1.9, n, 5.4, [0.2, 0.26, 0.66]);
   for (const [x, n] of [[24, 19], [40, 19], [22, 31], [41, 31]]) b.block(SAALSAEULE, x, n, x + 1, n);
   const altar1 = koffer(b, 33, 26);
   b.schwer('luester', 33, 23.4, 4.6);
   for (const [x, n] of [[27.5, 21.5], [38.5, 21.5], [27.5, 30], [38.5, 30]]) b.schwer('luester', x, n, 3);
-  b.deko('tu_fluegel', 33, 17.3, 3.3);
+  b.deko('tu_fluegel', 33, 17.9, 3.3);
   b.schein(33, 2.2, 18.6, 5.4, [0.84, 0.56, 0.26]);
   for (const [x, n, w] of [[29.4, 26.6, 2], [36.8, 27.6, 2], [35.6, 20.4, 1.9], [30, 19.6, 1.9], [26.4, 25.4, 2]]) b.haengt('tu_tanzpaar', x, n, w);
   for (const [x, n] of [[21, 24], [21, 27], [43, 23], [43, 27]]) {
     if (!b.stell(TAFEL, x, n, x + 1, n + 1)) continue;
     b.schein(x + 1, 1.1, n + 1, 3, [0.9, 0.5, 0.2]);
   }
-  b.raster(PINK, 22, 17, 44, 34, { dx: 11, dz: 8, seed: 2, k: 0.8 });
-  b.bild('tu_gemaelde', 'N', 28, 16, 1.2, 1.5);
-  b.bild('tu_gemaelde', 'N', 38, 16, 1.2, 1.5);
+  b.raster(PINK, 22, 18, 44, 34, { dx: 11, dz: 8, seed: 2, k: 0.8 });
+  b.bild('tu_gemaelde', 'N', 28, 17, 1.2, 1.5);
+  b.bild('tu_gemaelde', 'N', 38, 17, 1.2, 1.5);
   lehnt(b, 'S', 29, 34, 'tu_toter_hut');
   b.deko('tu_toter_liegt', 36.4, 32.4, 1.7);
   b.flach('tu_spur', 35, 32, 2.8, 0.3);
@@ -103,10 +103,10 @@ export function hotel(): ArenaDef {
   b.funde.push({ x: 5.4, z: 7.6, kind: 'mun', cal: 'neun', zahl: 80 }, { x: 33.6, z: 13.6, kind: 'heart' });
 
   const oben = b.aufzug(KABINE, 37, 7, 'W');
-  b.spiegel(20, 16, 45, 34, 0.9);
+  b.spiegel(20, 17, 45, 34, 0.9);
   b.spiegel(4, 29, 9, 33, 0.7);
   // ---- Aufgaben und Abzweige
-  b.lagerraum(0, LAGERRAUM, [41, 11, 45, 14], [41, 15, 42, 15], { segen: true, waffe: 'spreng' }, 6);
+  b.lagerraum(0, LAGERRAUM, [41, 12, 45, 15], [41, 16, 42, 16], { segen: true, waffe: 'spreng' }, 6);
   b.auftrag(2, 'durchhalten');
   b.kamera(5.4, 43, 0, 4.5), b.kamera(40.6, 37, Math.PI, 4.5), b.kamera(11, 17.4, Math.PI / 2, 3.5);
   for (const [x, n] of [[36, 39.5], [10, 46.5], [15, 32]]) b.alarm.push({ x, z: n });

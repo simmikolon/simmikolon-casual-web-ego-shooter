@@ -42,9 +42,9 @@ export function garten(): ArenaDef {
   liegt(b, z, [17, { kind: 'mun', cal: 'rakete', zahl: 5 }], [12, { kind: 'heart' }], [6, { kind: 'ward' }], [5, { kind: 'mun', cal: 'gurt', zahl: 120 }], [0, { kind: 'mun', cal: 'zelle', zahl: 40 }]);
 
   // ---- Der alte Baum
-  b.raum(GARTEN, 5, 18, 30, 36);
-  b.fenster(4, 19, 4, 35);
-  b.glasdach(5, 18, 30, 36, 5);
+  b.raum(GARTEN, 5, 20, 30, 36);
+  b.fenster(4, 21, 4, 35);
+  b.glasdach(5, 20, 30, 36, 5);
   const altar1 = koffer(b, 18, 29);
   for (const [x0, n0, x1, n1] of [[16, 29, 19, 32], [17, 33, 18, 36], [6, 28, 15, 29], [20, 28, 30, 29], [17, 25, 18, 27]]) for (let x = x0; x <= x1; x++) for (let n = n0; n <= n1; n++) b.boden(am(x, n) < 0.35 ? T.TU_PFAD2 : T.TU_PFAD, x, n);
   b.block(BEET, 16, 21, 19, 24);
@@ -57,15 +57,15 @@ export function garten(): ArenaDef {
   for (const [x, n, r] of [[8.4, 24.8, 1], [10.4, 26, 3], [25.4, 25.6, 2], [27.4, 24.7, 5]]) b.deko('klseerose' + (r & 1), x, n, 0.7, { flat: true, y: -0.17, rot: r });
   b.deko('tu_treibt', 26.4, 25.4, 1.9, { flat: true, y: -0.175, rot: 2 });
   for (const [x, n] of [[14.4, 27.4], [21.6, 27.4], [14.4, 31.6], [21.6, 31.6]]) laterne(b, x, n, x + n === 53.2);
-  for (const [x, n] of [[6, 19], [13, 19.4], [22.6, 19.4], [29.6, 19], [29.4, 31], [6.4, 30.8], [13, 34.6], [22.8, 35]]) b.deko('tu_farn', x, n, 1.5);
-  for (const x of [8.5, 27]) b.deko('tu_ranken', x, 20, 2, { y: 5, hang: true }), b.deko('tu_ranken', x + 1, 31, 1.8, { y: 5, hang: true });
+  for (const [x, n] of [[6, 20.6], [13, 20.6], [22.6, 20.6], [29.6, 20.6], [29.4, 31], [6.4, 30.8], [13, 34.6], [22.8, 35]]) b.deko('tu_farn', x, n, 1.5);
+  for (const x of [8.5, 27]) b.deko('tu_ranken', x, 20.8, 2, { y: 5, hang: true }), b.deko('tu_ranken', x + 1, 31, 1.8, { y: 5, hang: true });
   for (const n of [21, 27, 33]) b.schein(5.4, 2, n, 6, [0.24, 0.34, 0.84]);
   b.haengt('tu_erhaengt', 23.4, 23.4, 0.85, { y: 5 });
   b.deko('tu_toter_liegt', 12.6, 30.6, 1.7);
   b.flach('tu_spur', 13.8, 30.6, 2.4, 1.5);
   lehnt(b, 'O', 30, 23.4);
-  b.bild('tu_efeu', 'N', 11, 18, 0, 3);
-  b.bild('tu_efeu', 'N', 25, 18, 0, 3.2);
+  b.bild('tu_efeu', 'N', 11, 20, 0, 3);
+  b.bild('tu_efeu', 'N', 25, 20, 0, 3.2);
 
   // ---- Das Treibhaus: eng, feucht, es leuchtet
   const auf2 = b.tor(31, 28, 31, 29);

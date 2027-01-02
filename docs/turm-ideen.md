@@ -81,7 +81,6 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 ### Kleinere Punkte
 
 - **Hinterhalte und Sprinkler beim Spielen beurteilen:** Reicht die Warnzeit, und ist der Stromschlag zu stark? Er nimmt jedem im Nassen gleich viel, und kleine Gegner sterben daran. Stellschrauben: `WARNT` in `hinterhalt.ts`, `BRUT` und `SELBST` in `sprinkler.ts`.
-- **Letzte Kampfplätze auf `FLOOR 11`, `25`, `32` und `34`:** `mechanics/stationen.ts` zählt sie fast ganz zum Ort davor, weil die Zuordnung durch das Panzerglas hindurchläuft. An Glastüren endet sie dagegen. Aufgefallen beim Bau der Hinterhalte, noch nicht behoben: Es ändert, wo dort die Brut antritt.
 - **Autopilot:** Er bleibt gelegentlich an einem geschafften Kampfplatz stehen, obwohl das Tor offen ist (`FLOOR 13`), oder beendet das Gefecht an den offenen Schächten nicht (`FLOOR 36`). Dann den Lauf wiederholen.
 - **Alarm beim Spielen beurteilen:** Löst man den dritten Alarm irgendwann absichtlich aus? Wenn nicht: mehr Lohn oder ein kürzerer Lockdown. Gemessen ist er bisher nur grob, mit ein bis zwei Läufen des Autopiloten je Stelle.
 - **Ein Gegner, der selbst Alarm gibt:** zurückgestellt. Kameras und Lichtschranken sind vorerst genug Auslöser.

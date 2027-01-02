@@ -47,19 +47,19 @@ export function rohbau(): ArenaDef {
   liegt(b, z, [14, { kind: 'waffe', waffe: 'superschrot' }], [10, { kind: 'mun', cal: 'zelle', zahl: 24 }], [6, { kind: 'heart' }], [0, { kind: 'waffe', waffe: 'plasmagewehr' }], [4, { kind: 'mun', cal: 'neun', zahl: 120 }]);
 
   // ---- Das offene Geschoss: Stützen, Säcke, kein Rand
-  b.raum(ROHBAU, 5, 19, 30, 36);
-  b.kante(4, 20, 4, 35);
-  b.boden(T.TU_ESTRICH_SCHNEE, 5, 19, 6, 36);
+  b.raum(ROHBAU, 5, 20, 30, 36);
+  b.kante(4, 21, 4, 35);
+  b.boden(T.TU_ESTRICH_SCHNEE, 5, 20, 6, 36);
   for (const n of [21.8, 25.2, 30.6, 34]) b.deko('tu_schranke', 5.35, n, 1.9, { face: [0, 1] });
   for (const x of [11, 24]) for (const n of [22, 28, 33]) b.block(STAHLTRAEGER, x, n);
   const altar1 = koffer(b, 18, 28);
   for (const [x0, n0, x1, n1] of [[14, 22, 15, 22], [21, 24, 21, 25], [14, 32, 14, 33], [27, 30, 28, 30], [8, 25, 8, 26]]) b.stell(SACK, x0, n0, x1, n1);
   b.stell(BRETTER, 20, 33, 23, 33);
   b.stell(PLANE, 27, 22, 27, 25);
-  b.deko('tu_geruest', 18, 19.6, 3, { far: true });
-  b.deko('tu_geruest', 23.4, 19.6, 3, { far: true });
+  b.deko('tu_geruest', 18, 20.6, 3, { far: true });
+  b.deko('tu_geruest', 23.4, 20.6, 3, { far: true });
   b.deko('tu_mischer', 9.4, 21, 1.6);
-  strahler(b, 12.8, 20.6, 1, 2.4);
+  strahler(b, 12.8, 21.2, 1, 2.4);
   strahler(b, 28.8, 34.6, -2, -2);
   strahler(b, 9, 34.4, 1.6, -2.4, true);
   strahler(b, 29, 21, -2, 1.6);
@@ -120,7 +120,7 @@ export function rohbau(): ArenaDef {
   b.schein(14.8, 2.6, 13.6, 2.6, [0.1, 0.7, 0.4]);
 
   const oben = b.aufzug(KABINE, 10, 9, 'O');
-  b.spiegel(5, 19, 30, 36, 0.55);
+  b.spiegel(5, 20, 30, 36, 0.55);
   b.spiegel(32, 20, 46, 36, 0.55);
   b.spiegel(14, 5, 46, 18, 0.55);
   // ---- Aufgaben und Abzweige
