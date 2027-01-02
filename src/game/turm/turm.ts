@@ -7,6 +7,7 @@
 //   Licht     flackernde Leuchtfelder: Bild und Licht gehen zusammen an und aus (das Licht selbst: draw/lamps.ts)
 //   Türen     Aufzug und Glastüren fahren zur Seite, Rolltore nach oben
 //   Hinterhalt  sie fallen aus der Decke, brechen durch Glas, stürmen aus einem Aufzug (hinterhalt.ts)
+//   Jäger     einer ist von Anfang an hinter dem Spieler her (jaeger.ts)
 //   Wasser    Sprinkler machen den Boden nass, und Strom läuft darin (sprinkler.ts)
 //   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
 import { rand } from '../../core/util';
@@ -33,6 +34,7 @@ import { Geschuetze } from './geschuetz';
 import { Gewichte } from './gewicht';
 import { Glas } from './glas';
 import { Hinterhalte } from './hinterhalt';
+import { Jaeger } from './jaeger';
 import { Kameras } from './kamera';
 import { Lagerraeume } from './lager';
 import { Pulte } from './pult';
@@ -109,6 +111,7 @@ export class Turm {
   readonly pulte: Pulte;
   readonly hinterhalte: Hinterhalte;
   readonly sprinkler: Sprinkler;
+  readonly jaeger: Jaeger;
   private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
@@ -141,6 +144,7 @@ export class Turm {
     });
     this.hinterhalte = new Hinterhalte(g, def.hinterhalte);
     this.sprinkler = new Sprinkler(g, def.sprinkler);
+    this.jaeger = new Jaeger(g, def.jaeger);
     this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
@@ -195,9 +199,9 @@ export class Turm {
     if (!waves) return this.def.label;
     return this.def.label + ' - WAVE ' + Math.max(1, S.wave) + '/' + waves;
   }
-  /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; ein Lockdown; eine Geisel; ein Pult; die Karte in der Hand */
+  /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; ein Lockdown; eine Geisel; ein Pult; die Karte in der Hand; der Jäger */
   get zeile(): { text: string; col: RGB; k?: number } | null {
-    return this.pulte.zeile ?? this.auftraege.zeile ?? this.alarm.zeile ?? this.geiseln.zeile ?? this.lager.zeile;
+    return this.pulte.zeile ?? this.auftraege.zeile ?? this.alarm.zeile ?? this.geiseln.zeile ?? this.lager.zeile ?? this.jaeger.zeile;
   }
   /** ... und wo: Das Radar zeigt alles davon */
   ziele(): { x: number; z: number; col: RGB }[] {
@@ -208,6 +212,8 @@ export class Turm {
     if (a) out.push({ x: a.x, z: a.z, col: [0.4, 0.95, 1] });
     if (l) out.push({ x: l.x, z: l.z, col: ZU });
     if (h) out.push({ x: h.x, z: h.z, col: AUF });
+    const j = this.jaeger.ort;
+    if (j) out.push(j);
     if (!this.pulte.unser) for (const p of this.pulte.list) if (this.g.stations!.hier(p.x, p.z) && Math.hypot(p.x - this.g.x, p.z - this.g.z) < 16) out.push({ x: p.x, z: p.z, col: [0.24, 0.9, 1] });
     return out;
   }
@@ -247,7 +253,7 @@ export class Turm {
     if (n === S.list.length - 1 && !this.def.dach) {
       this.fahrt = 0;
       g.hp = Math.min(g.maxHp, g.hp + Math.round((g.maxHp - g.hp) * ERHOLT));
-      g.notes.stage('GOING UP', FAHRT + 0.6, { over: this.def.label + ' CLEARED', sub: 'CATCH YOUR BREATH', subCol: AUF });
+      g.notes.stage('GOING UP', FAHRT + 0.6, { over: this.def.label + ' CLEARED', sub: this.jaeger.lebt ? 'HE HAS TO TAKE THE STAIRS' : 'CATCH YOUR BREATH', subCol: AUF });
       return true;
     }
     const { name, tip, waves } = S.now;
@@ -315,6 +321,7 @@ export class Turm {
       return;
     }
     this.hinterhalte.update(dt);
+    this.jaeger.update(dt);
     if (g.dead) return;
     for (let i = 0; i < def.lauer.length; i++) {
       if (!this.wartet[i]) continue;
@@ -425,6 +432,7 @@ export class Turm {
     this.pulte.draw(r, cam, time);
     this.hinterhalte.draw(r, cam, time);
     this.sprinkler.draw(r, cam, time);
+    this.jaeger.draw(r, cam, time);
     this.anzeigen.draw(r, cam, time);
     zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);

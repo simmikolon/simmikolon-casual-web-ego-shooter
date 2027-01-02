@@ -11,6 +11,7 @@
 //   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
 //   band, schacht, geschuetz, gewicht, anzeige   was sich auf der Etage bewegt (band.ts, schacht.ts, geschuetz.ts, gewicht.ts, schirm.ts)
 //   auftrag, lagerraum, geisel, kamera, pult   Aufgaben und Abzweige (auftrag.ts, lager.ts, geisel.ts, kamera.ts, pult.ts)
+//   jaeger           einer, der den Spieler durch die ganze Etage verfolgt (jaeger.ts)
 //   hinterhalt, falscherAufzug, sprinkler   was plötzlich kommt, und was alles nass macht (hinterhalt.ts, sprinkler.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
@@ -20,7 +21,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
+import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Jagd, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -139,6 +140,7 @@ export class Bau {
   readonly kameras: Ueberwacht[] = [];
   readonly hinterhalte: Hinterhalt[] = [];
   readonly sprinkleranlagen: Sprinkleranlage[] = [];
+  private jagd?: Jagd;
   private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
@@ -394,6 +396,11 @@ export class Bau {
   /** Hier, vor einem Pult, schaltet man die Sicherheit um (pult.ts) */
   pult(x: number, z: number): void {
     this.pulte.push({ x, z });
+  }
+
+  /** Hier wartet einer, der den Spieler durch die ganze Etage jagt (jaeger.ts) – abseits des Wegs, damit er von hinten kommt */
+  jaeger(j: Jagd): void {
+    this.jagd = j;
   }
 
   /** Hier fallen sie aus der Decke oder brechen durch die Scheibe bei (x,z) (hinterhalt.ts) – im Flur, oder mitten in der `welle`-ten Welle */
@@ -668,7 +675,7 @@ export class Bau {
 
   def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Angaben } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
-    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.hinterhalte.filter((h) => h.art !== 'glas'), ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm]);
+    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.hinterhalte.filter((h) => h.art !== 'glas'), ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm, ...(this.jagd ? [this.jagd] : [])]);
     this.getrennt(o.name, stations);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
     this.gasflaschen(o.turm.gas ?? 0, stations);
@@ -714,7 +721,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen, jaeger: this.jagd },
     };
   }
 

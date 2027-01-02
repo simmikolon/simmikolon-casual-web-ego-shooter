@@ -206,3 +206,16 @@ export function spannt({ t, out, tone, burst }: Kit, vol: number, dauer: number)
   tone('square', 140, 840, t, dauer, 0.035 * vol, out, 0.1);
   for (let i = 0; i < 22; i++) burst('highpass', 3000 + Math.random() * 3000, 1, t + dauer * (i / 22) ** 0.6, 0.025, 0.3 * vol, out);
 }
+
+/** Der Jäger tritt auf: schwer, mit Eisen an den Sohlen */
+export function stapft({ t, out, tone, burst }: Kit, vol: number): void {
+  tone('sine', 74, 34, t, 0.22, 0.55 * vol, out);
+  burst('lowpass', 320, 0.9, t, 0.12, 0.6 * vol, out, 110);
+  burst('bandpass', 1900, 3, t + 0.05, 0.05, 0.06 * vol, out);
+}
+/** ... und er brüllt, aus einer Kehle, die lange nichts gesagt hat */
+export function bruellt({ t, out, tone, burst }: Kit, vol: number): void {
+  for (const [f, d] of [[96, 0], [101, 0.02], [64, 0.05]] as const) tone('sawtooth', f, f * 0.55, t + d, 0.95, 0.15 * vol, out, 0.08);
+  burst('bandpass', 420, 1.4, t, 0.9, 0.55 * vol, out, 210);
+  burst('bandpass', 1250, 2.2, t + 0.05, 0.6, 0.2 * vol, out, 700);
+}

@@ -106,7 +106,7 @@ export class Lagerraeume {
 
   private vergibt(l: Raum): void {
     const { g } = this;
-    const e = g.enemies.find((o) => o.state === S_CHASE && TRAEGT.has(o.type));
+    const e = g.enemies.find((o) => o.state === S_CHASE && !o.jagt && TRAEGT.has(o.type));
     if (e) this.gibt(l, e, 'ONE OF THEM HAS A KEYCARD');
   }
   private gibt(l: Raum, e: Enemy, sagt: string): void {

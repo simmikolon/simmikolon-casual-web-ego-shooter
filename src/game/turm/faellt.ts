@@ -103,7 +103,7 @@ export class Faellt {
         d = Math.hypot(dx, dz);
       if (!g.solidFoe(e) || d > R + e.def.radius) continue;
       if (e.type !== 'lord') (e.kx += (dx / (d || 1)) * 5), (e.kz += (dz / (d || 1)) * 5);
-      g.damage(e, a.brut, 0, 0, e.x, e.y + e.def.h * 0.7, e.z, true, true);
+      g.damage(e, a.brut * g.turm!.jaeger.mal(e, 'eisen'), 0, 0, e.x, e.y + e.def.h * 0.7, e.z, true, true);
     }
     const d = Math.hypot(g.x - h.x, g.z - h.z) - PLAYER_R;
     if (d < R) g.hurt(a.selbst * (d < R * 0.5 ? 1 : 0.5), h.x, h.z, h.art);

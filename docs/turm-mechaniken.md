@@ -91,6 +91,19 @@ Die Brut kommt auch von dort, wo man nicht hinsieht. Jeder Hinterhalt kündigt s
 - Jeder Kasten schlägt nur einmal. Auf trockenem Boden entlädt er sich wie bisher in das, was in der Nähe steht.
 - Niemand muss das benutzen: Es ist eine Falle, die man selbst stellt.
 
+### Der Jäger
+
+Auf `FLOOR 20` und `FLOOR 36` ist von der ersten Minute an einer hinter dem Spieler her, und er hört nicht auf.
+
+- **Wer:** `THE WARDEN`, ein Schinder mit seinem Haken, in der Sicherheitszentrale; `THE FOREMAN`, ein Koloss, im Maschinenraum. Ein violetter Schein verrät sie, auf dem Radar stehen sie immer, und man hört ihre Schritte, bevor man sie sieht.
+- **Langsamer als der Spieler**, auch wenn er weit zurückliegt und aufholt. Welle und Zorn machen ihn nicht schneller. Er schlägt dafür schwächer zu als seinesgleichen.
+- **Rolltore halten ihn nur auf.** Fällt eines zwischen ihm und dem Spieler, kommt er davor an, schlägt dreimal dagegen, stemmt es hoch und schlüpft hindurch. Oben steht dann `HE IS AT THE SHUTTER`. Für den Spieler bleibt das Tor zu.
+- **Der Koloss stürmt:** Er duckt sich, ein bernsteinfarbener Streifen zeigt, wohin, dann rennt er geradeaus und kann nicht anhalten. Eine Wand macht ihn gut zwei Sekunden benommen. Glas zerbricht, und wer von der Brut im Weg steht, wird umgerannt.
+- **Ein Schacht** kostet ihn beim ersten Mal das halbe Leben, und er muss wieder heraufklettern. Beim zweiten Mal bleibt er unten.
+- **Die Etage hilft:** Geschütze treffen ihn anderthalbmal so hart, Gegengewichte und Strom fünfmal, herabfallendes Eisen viermal. Man kann ihn aber auch einfach niederschießen.
+- **Keine Welle wartet auf ihn.** Ist er nah, schickt die Regie dafür weniger nach.
+- **Lohn:** ein Segen (`FLOOR 20`) oder ein seltener Kern (`FLOOR 36`), dazu zwei Herzen und Munition. Wer ihn nicht erlegt, lässt ihn beim Aufzug einfach stehen.
+
 ### Was ineinandergreift
 
 Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
@@ -109,6 +122,9 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 | **Gasflasche oder Feuerteufel + Sprinkler** | die Explosion und jeder Feuerball lösen den Regen aus, und der löscht sie | wie oben |
 | **Lockdown + Sprinkler** | der Alarm stellt die Falle selbst: nasser Boden, und zwanzig Sekunden lang strömt die Brut hinein | 09, 15, 20, 21, 32, 36 |
 | **Hinterhalt + Glas** | wer Scheiben vorher zerschießt, entschärft ihn | 04, 08, 17, 30 |
+| **Jäger + Geschütze** | wer das Pult übernimmt, hetzt ihm die Geschütze auf den Hals | 20 |
+| **Jäger + Schacht, Gegengewichte** | er rennt blind geradeaus: Man stellt sich so hin, dass der Schacht dazwischenliegt, oder lockt ihn unter das Eisen | 36 |
+| **Jäger + Sprinkler** | der Strom im nassen Boden trifft ihn besonders hart | 20, 36 |
 | **Geschütze + alles** | mit dem Pult schießen sie auf die Brut, auch auf den Kurier | 20 |
 
 ### Der Bogen nach oben
@@ -152,7 +168,7 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 15` | 9 | Abschalten | Wachraum | ja | | Schaltraum, Pumpenhalle |
 | `FLOOR 17` | 10 | Durchhalten | Lager (Kern), zugleich | | Glas (Flur), Decke | Halle der Tanks |
 | `FLOOR 19` | 11 | Halten | Geisel (Kern), bewacht | ja | | |
-| `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum | ja, und Geschütze | | Leitstand |
+| `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum, Jäger (Segen) | ja, und Geschütze | | Leitstand |
 | `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), bewacht, Wachraum | ja | Decke (Flur) | Kaltgang |
 | `FLOOR 23` | 14 | Kurier | Wachraum | ja | | |
 | `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe), zugleich | | Decke (Flur), Decke | |
@@ -161,10 +177,10 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja | Glas (Flur) | |
 | `FLOOR 32` | 19 | Abschalten | Geisel (Kern), bewacht | ja | Aufzug (Flur) | Stromversorgung |
 | `FLOOR 34` | 20 | Halten | Geisel (Leben), zugleich | | Aufzug (Flur) | |
-| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht | ja | Decke | Gegengewichte |
+| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
 | Dach | 22 | Halten | | | | |
 
-Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug` und `sprinkler` (`src/game/turm/bau.ts`).
+Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler` und `jaeger` (`src/game/turm/bau.ts`).
 
 Diese Trupps schickt der Alarm, abwechselnd:
 

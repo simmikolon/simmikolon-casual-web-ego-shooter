@@ -105,6 +105,8 @@ export class Leere {
   sinks(e: Enemy): boolean {
     const { g } = this;
     if (e.vy >= 0 || !g.arena.inAbyss(e.x, e.z) || e.y > g.arena.hoverAt(e.x, e.z) - GONE) return false;
+    // (den Jäger im Turm beim ersten Mal nicht)
+    if (e.jagt && g.turm!.jaeger.entkommt(e)) return true;
     this.lost++;
     g.sfx.play(sturz(g.volAt(e.x, e.z), e.def.h));
     g.kill(e, true);

@@ -13,9 +13,9 @@ Ist etwas gebaut, wandert es hier in die Tabelle „Umgesetzt“, und die Einzel
 | --- | --- | --- | --- |
 | 1 | [Hinterhalte](turm-mechaniken.md#hinterhalte) | **fertig** | |
 | 2 | [Sprinkleranlage](turm-mechaniken.md#sprinkleranlage) | **fertig** | |
-| 3 | [Der Jäger](#3-der-jäger) | offen, als Nächstes vorgeschlagen | mittel |
+| 3 | [Der Jäger](turm-mechaniken.md#der-jäger) | **fertig**, auf zwei Etagen | |
 | 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, ein Stück für sich | groß |
-| 5 | [Ein Fürst in der Mitte](#5-ein-fürst-in-der-mitte) | offen | klein bis mittel |
+| 5 | [Ein Fürst in der Mitte](#5-ein-fürst-in-der-mitte) | offen, als Nächstes vorgeschlagen | klein bis mittel |
 | 6 | [Geld und ein Laden im Aufzug](#6-geld-und-ein-laden-im-aufzug) | **für später**, erst nach Absprache | groß |
 
 ## Phase: Entwicklung
@@ -40,17 +40,6 @@ Der Turm wird gerade spielerisch aufgebaut. Solange das so ist, gilt:
 ## Offene Ideen
 
 Die Hinweise unter „Andocken“ sind Vorschläge, wo der vorhandene Code passt, keine Vorgaben.
-
-### 3. Der Jäger
-
-Auf wenigen Etagen ist von Anfang an ein Koloss oder ein Schinder hinter dem Spieler her, durch Glas und Türen. Man kann ihn bekämpfen oder ihn in einen Schacht, unter ein Gewicht oder vor die Geschütze locken.
-
-- **Warum:** Druck, der über mehrere Räume anhält, und eine Gelegenheit, die Umgebung zu benutzen.
-- **Fair bleiben:** Man hört ihn, bevor man ihn sieht, und er steht auf dem Radar. Er ist langsamer als der Spieler.
-- **Lohn:** sichere, gute Beute; später auch viel Geld (Idee 6).
-- **Wo:** höchstens drei bis vier Etagen, nie dort, wo ein Fürst wartet.
-- **Zu klären:** wie er durch die Rolltore zwischen den Stationen kommt, und dass eine Welle nicht auf seinen Tod wartet.
-- **Andocken:** `ai/director.ts` (wer zum Ende einer Welle zählt), `glas.ts`, `mechanics/stationen.ts`, `mechanics/leere.ts`, `gewicht.ts`.
 
 ### 4. Kampf auf dem Lastenaufzug
 
@@ -81,7 +70,8 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 ### Kleinere Punkte
 
 - **Hinterhalte und Sprinkler beim Spielen beurteilen:** Reicht die Warnzeit, und ist der Stromschlag zu stark? Er nimmt jedem im Nassen gleich viel, und kleine Gegner sterben daran. Stellschrauben: `WARNT` in `hinterhalt.ts`, `BRUT` und `SELBST` in `sprinkler.ts`.
-- **Autopilot:** Er bleibt gelegentlich an einem geschafften Kampfplatz stehen, obwohl das Tor offen ist (`FLOOR 13`), oder beendet das Gefecht an den offenen Schächten nicht (`FLOOR 36`). Dann den Lauf wiederholen.
+- **Den Jäger beim Spielen beurteilen:** Macht er Druck, ohne zu nerven? Wenn ja, passt er auf ein bis zwei weitere Etagen, nie dorthin, wo ein Fürst wartet. Stellschrauben: `hp` in der Etage, `NAH`, `FERN`, `TRIFFT` und `SANFT` in `jaeger.ts`. Auf der mittleren Schwierigkeit kam der Autopilot auf `FLOOR 36` mit ihm ungefähr so oft durch wie ohne ihn (8 von 12 gegen 6 von 8 Läufen).
+- **Autopilot:** Er bleibt gelegentlich an einem geschafften Kampfplatz stehen, obwohl das Tor offen ist (`FLOOR 13`; auf `FLOOR 09` stand er in einem von 29 Läufen ohne lebende Gegner still), oder beendet das Gefecht an den offenen Schächten nicht (`FLOOR 36`). Dann den Lauf wiederholen.
 - **Alarm beim Spielen beurteilen:** Löst man den dritten Alarm irgendwann absichtlich aus? Wenn nicht: mehr Lohn oder ein kürzerer Lockdown. Gemessen ist er bisher nur grob, mit ein bis zwei Läufen des Autopiloten je Stelle.
 - **Ein Gegner, der selbst Alarm gibt:** zurückgestellt. Kameras und Lichtschranken sind vorerst genug Auslöser.
 
@@ -99,6 +89,7 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 | Alarm in drei Stufen mit Lockdown, eigener Trupp je Etage | `turm-mechaniken.md`, „Der Alarm“ |
 | Hinterhalte aus Decke, Glas und Aufzug auf 13 Etagen | `turm-mechaniken.md`, „Hinterhalte“ |
 | Sprinkleranlage, nasser Boden und Strom aus dem Schaltkasten auf 8 Etagen | `turm-mechaniken.md`, „Sprinkleranlage“ |
+| Der Jäger auf `FLOOR 20` und `FLOOR 36` | `turm-mechaniken.md`, „Der Jäger“ |
 
 ## Verworfen
 

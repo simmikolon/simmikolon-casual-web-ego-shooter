@@ -53,7 +53,7 @@ export class Gewichte {
     for (const e of [...g.enemies]) {
       if (!g.solidFoe(e) || e.def.fly > 1.2 || !this.drin(w, e.x, e.z, e.def.radius * 0.5)) continue;
       const hp = e.hp;
-      g.damage(e, BRUT, 0, 0, e.x, e.y + e.def.h * 0.8, e.z, true, true);
+      g.damage(e, BRUT * g.turm!.jaeger.mal(e, 'gewicht'), 0, 0, e.x, e.y + e.def.h * 0.8, e.z, true, true);
       if (hp > 0 && e.hp <= 0) this.getroffen++;
     }
     if (this.drin(w, g.x, g.z, PLAYER_R * 0.3)) g.hurt(SELBST, w.x, w.z, 'gewicht');

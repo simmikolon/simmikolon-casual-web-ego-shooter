@@ -18,6 +18,8 @@ export interface Enemy {
   wach?: boolean;
   /** Er kommt leibhaftig, statt zu erscheinen: fällt aus der Decke, steht im Aufzug (turm/hinterhalt.ts) */
   sturz?: boolean;
+  /** Er ist hinter dem Spieler her, über alle Räume hinweg, und keine Welle wartet auf seinen Tod (turm/jaeger.ts) */
+  jagt?: boolean;
   x: number;
   /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
   y: number;

@@ -93,6 +93,8 @@ export function wache(): ArenaDef {
   b.kamera(17.5, 21.3, Math.PI / 2, 5), b.kamera(25, 16.7, -Math.PI / 2, 4);
   for (const i of [6, 11]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[5.5, 34], [29.5, 22], [11.5, 5.5], [41.5, 14]]) b.alarm.push({ x, z: n });
+  // ---- Der Jäger: der Wärter, mit Beil und Haken
+  b.jaeger({ type: 'flayer', name: 'THE WARDEN', tip: 'OUTRUN HIM - OR INTRODUCE HIM TO THE GUNS', x: 37.5, z: 46.5, hp: 240, lohn: 'segen' });
   // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
   for (const [x, n] of [[43, 18], [46, 22], [46, 31], [38, 35]]) schaltkasten(b, x, n);
   b.sprinkler(32, 18, 46, 35);

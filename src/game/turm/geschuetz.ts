@@ -140,7 +140,7 @@ export class Geschuetze {
     if (!e || !g.solidFoe(e)) return;
     const y = e.y + e.def.fly + e.def.h * 0.55;
     this.spuren.push({ ax: d.x, ay: d.y - 0.45, az: d.z, bx: e.x, by: y, bz: e.z, t: 0.09 });
-    g.damage(e, BRUT, 0, 0, e.x, y, e.z, true);
+    g.damage(e, BRUT * g.turm!.jaeger.mal(e, 'geschuetz'), 0, 0, e.x, y, e.z, true);
     g.sfx.play(knattert, g.volAt(d.x, d.z) * 0.6);
   }
 

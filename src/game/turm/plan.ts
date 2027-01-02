@@ -162,6 +162,17 @@ export interface Hinterhalt {
   raum?: [number, number, number, number];
 }
 
+/** Wer den Spieler auf dieser Etage jagt (jaeger.ts), womit er beginnt, und was es dafür gibt, ihn zu erlegen */
+export interface Jagd {
+  type: 'brute' | 'flayer';
+  name: string;
+  tip: string;
+  x: number;
+  z: number;
+  hp: number;
+  lohn: 'segen' | 'kern';
+}
+
 /** Ein Kopf der Sprinkleranlage: Er sitzt bei (x,z) an der Wand und zeigt nach (a,b) */
 export interface Sprinklerkopf {
   x: number;
@@ -215,6 +226,7 @@ export interface TurmDef {
   kameras: Ueberwacht[];
   hinterhalte: Hinterhalt[];
   sprinkler: Sprinkleranlage[];
+  jaeger?: Jagd;
   gewichte: Gewicht[];
   anzeigen: Anzeige[];
   /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */

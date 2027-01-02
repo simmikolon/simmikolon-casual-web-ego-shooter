@@ -287,6 +287,8 @@ export class Bot {
         if (h.state === 0 && Math.hypot(dx, dz) < 2.6 && dx * h.vx + dz * h.vz > 0 && Math.abs(dx * h.vz - dz * h.vx) < 0.8) dodge = true;
       }
       if (g.flayer.hooked) dodge = true;
+      // der Jäger im Turm stürmt heran
+      if (g.turm?.jaeger.gefahr) dodge = true;
       // der Blick des Basilisken: im letzten Augenblick springen
       for (const e of g.enemies) {
         if (e.type !== 'basilisk' || e.state !== 2 || !e.struck) continue;

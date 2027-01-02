@@ -250,6 +250,11 @@ export class Director {
     this.alive = this.heads = this.field = this.press = 0;
     for (const e of g.enemies) {
       if (e.state === S_DYING || e.type === 'thief') continue;
+      // (auf den Jäger wartet keine Welle. Aber ist er am Spieler, zählt er für zwei, und die Regie schickt so lange weniger: turm/jaeger.ts)
+      if (e.jagt) {
+        if (Math.hypot(e.x - g.x, e.z - g.z) < W.PRESS_R) this.press += e.def.cost * 2;
+        continue;
+      }
       this.alive++;
       this.heads += W.HEAD_OF[e.type] ?? 1;
       this.field += e.def.cost;
@@ -286,7 +291,7 @@ export class Director {
     const g = this.g;
     this.stallT = 0;
     for (const e of g.enemies) {
-      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief') continue;
+      if ((e.state !== S_CHASE && e.state !== S_DOWN) || e.type === 'thief' || e.jagt) continue;
       if (Math.hypot(e.x - g.x, e.z - g.z) < 12 && g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot)) continue;
       const p = e.type === 'bat' ? g.bat.swoopIn() : g.rules.entry(true)!;
       e.x = p.x;

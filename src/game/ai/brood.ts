@@ -308,7 +308,7 @@ export class Brood {
         (e.type === 'bat'
           ? A.airLine(e.x, e.y + d.fly, e.z, px, g.y + d.fly, pz, d.h)
           : ground
-            ? A.losWalk(e.x, e.z, px, pz)
+            ? A.losWalk(e.x, e.z, px, pz) || (e.jagt === true && g.turm!.jaeger.bahn(e))
             : A.los(e.x, e.z, px, pz, slip || e.type === 'spitter' ? A.hard : A.solid));
       // Hiebe und Bisse treffen nur, wer auf gleicher Höhe steht – nicht den, der oben an der Kante lehnt
       const level = Math.abs(e.y - g.y) < 0.75;
@@ -362,7 +362,8 @@ export class Brood {
         else if (dist < ESCORT_NEAR) g.squads.rally(e.lead);
       }
       if (e.escort && !dazed) g.squads.follow(e, spd, nx, nz);
-      switch (dazed || e.escort ? null : e.type) {
+      const gelenkt = e.jagt && !dazed && g.turm!.jaeger.lenkt(e, dt, dist, ux, uz);
+      switch (dazed || e.escort || gelenkt ? null : e.type) {
         case 'grunt':
         case 'brute':
         case 'revenant':
@@ -621,12 +622,17 @@ export class Brood {
   /**
    * Abgehängt und außer Sicht: die Gruft holt das Monster zurück. Es verschwindet ohne Aufhebens,
    * sein Preis fließt in den Nachschub – der tritt an den Brutpforten beim Spieler neu an.
-   * Rotten bleiben beisammen, Gezeichnete bleiben in der Arena: die will man noch erlegen.
+   * Rotten bleiben beisammen, Gezeichnete bleiben in der Arena: die will man noch erlegen
+   * (außer hinter einem Gitter, durch das niemand mehr zurückkommt).
    */
   private recall(e: Enemy, dist: number): boolean {
     const g = this.g;
-    if (e.state !== S_CHASE || e.mark || e.banner || e.lead || e.pack || e.daze > 0) return false;
+    if (e.state !== S_CHASE || e.jagt || e.daze > 0) return false;
+    // (hinter dem Gitter, das hinter dem Spieler fiel, erlegt sie niemand mehr: Dort bliebe die Welle ewig offen)
+    const gefangen = g.stations !== null && !g.stations.hier(e.x, e.z);
+    if (!gefangen && (e.mark || e.banner || e.lead || e.pack)) return false;
     if (dist < 30 && g.arena.los(e.x, e.z, g.x, g.z, g.arena.shot)) return false;
+    for (const m of e.pack ?? []) (m.lead = null), (m.escort = false);
     e.state = S_DYING;
     e.t = 0;
     e.dieT = 0;

@@ -180,6 +180,8 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   Schatten, Risse im Glas, ein Gong. Jeder kommt nur einmal (`src/game/turm/hinterhalt.ts`).
 - **Sprinkler:** Ein Schuss auf einen der Köpfe an der Wand, eine Explosion, Feuer oder der Lockdown, und es regnet im ganzen Raum. Feuer geht aus, der Boden wird nass und spiegelt. Wer dann einen
   Schaltkasten zerstört, setzt ihn unter Strom: Es knistert knapp eine Sekunde, dann trifft der Schlag alle, die im Nassen stehen, auch den Spieler – außer im Schub (`src/game/turm/sprinkler.ts`).
+- **Der Jäger:** Auf `FLOOR 20` und `FLOOR 36` ist von Anfang an einer hinter dem Spieler her, langsamer als er, aber auch ein Rolltor hält ihn nicht lange auf. Man schießt ihn nieder oder
+  lässt Geschütze, Gewichte und offene Schächte die Arbeit tun (`src/game/turm/jaeger.ts`).
 - **Spielautomaten:** Im Casino ist ein Schuss der Einsatz. Die Walzen laufen, dann kommt Munition, ein Herz oder ein Siegel heraus – oder drei Totenköpfe (die Brut klettert aus der
   Schale) oder drei Bomben. Jeder Automat zahlt einmal, was, ist jedes Mal neu gemischt (`src/game/turm/automaten.ts`).
 - **Schaubecken:** Im Aquarium platzen die Becken wie die Tanks im Labor, nur kommt das Wasser mit und wirft um, was davorsteht.

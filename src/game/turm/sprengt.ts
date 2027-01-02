@@ -150,7 +150,7 @@ export class Sprengt {
     const ziele = g.enemies.filter((e) => g.solidFoe(e) && Math.hypot(e.x - s.x, e.z - s.z) < STROM.R && sicht(e.x, e.z)).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z));
     for (const e of ziele.slice(0, STROM.zahl)) {
       g.arcs.push({ pts: [s.x, 1.3, s.z, e.x, e.y + e.def.h * 0.55, e.z], t: 0, life: 0.34, col: FUNKE });
-      g.damage(e, STROM.brut, 0, 0, e.x, e.y + e.def.h * 0.55, e.z, true);
+      g.damage(e, STROM.brut * g.turm!.jaeger.mal(e, 'strom'), 0, 0, e.x, e.y + e.def.h * 0.55, e.z, true);
     }
     // (wo niemand steht, schlägt er in den Boden)
     for (let i = ziele.length; i < 4; i++) {

@@ -145,6 +145,11 @@ export class Stations {
     return this.roomOf[Math.floor(z) * this.g.arena.w + Math.floor(x)] ?? -1;
   }
 
+  /** Das Gitter, das hinter dem Spieler fiel (null: keins) */
+  get zurueck(): Gate | null {
+    return this.back[this.at];
+  }
+
   /** Gehört dieser Ort zu der Station, an der man ist? */
   hier(x: number, z: number): boolean {
     return this.room(x, z) === this.at;

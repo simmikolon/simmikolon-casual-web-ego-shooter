@@ -202,7 +202,7 @@ export class Sprinkler {
       this.getroffen++;
       const y = e.y + e.def.h * 0.55;
       if (this.getroffen < 400) g.arcs.push({ pts: [e.x + rand(-0.8, 0.8), 0.05, e.z + rand(-0.8, 0.8), e.x, y, e.z], t: 0, life: 0.36, col: CYAN });
-      g.damage(e, BRUT, 0, 0, e.x, y, e.z, true);
+      g.damage(e, BRUT * g.turm!.jaeger.mal(e, 'strom'), 0, 0, e.x, y, e.z, true);
     }
     for (let i = 0; i < 26; i++) {
       const x = rand(a.x0, a.x1 + 1),

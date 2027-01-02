@@ -88,6 +88,8 @@ export function winden(): ArenaDef {
   for (const i of [6, 2]) b.alarm.push(mitte(b, z[i]));
   // ---- Hinterhalte
   b.hinterhalt('decke', 22, 13, [['leaper', 6]], 2);
+  // ---- Der Jäger: Er sieht nicht, wohin er rennt
+  b.jaeger({ type: 'brute', name: 'THE FOREMAN', tip: 'HE CANNOT STOP - LET HIM RUN INTO THE SHAFT', x: 6.5, z: 42.5, hp: 300, lohn: 'kern' });
   // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
   for (const [x, n] of [[4, 23], [16, 29], [9, 35]]) schaltkasten(b, x, n);
   b.sprinkler(4, 18, 16, 35);
