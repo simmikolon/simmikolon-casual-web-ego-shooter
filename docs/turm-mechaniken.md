@@ -1,12 +1,12 @@
 # Der Turm: neue Mechaniken
 
-Was im Corvin Tower spielerisch dazukommt, in welcher Reihenfolge und nach welchen Regeln. Wie der Turm heute funktioniert, steht in der
-[README](../README.md#der-turm); hier steht, wohin er soll.
+Was im Corvin Tower spielerisch dazugekommen ist und nach welchen Regeln. Wie der Turm sonst funktioniert, steht in der
+[README](../README.md#der-turm); was noch offen, umgesetzt oder verworfen ist, in [turm-ideen.md](turm-ideen.md).
 
 ## Warum
 
-22 Etagen, rund 60 Kampfplätze, und auf jedem dasselbe: Rolltor zu, alles töten, Rolltor auf. Die Etagen sehen verschieden aus und haben ihre eigenen
-Gefahren, aber das **Ziel** wechselt nie. Mehr Etagen machen das nicht besser. Es braucht wechselnde Aufgaben und Abzweige, die sich lohnen.
+22 Etagen, rund 60 Kampfplätze, und anfangs auf jedem dasselbe: Rolltor zu, alles töten, Rolltor auf. Die Etagen sehen verschieden aus und haben ihre eigenen
+Gefahren, aber das **Ziel** wechselte nie. Mehr Etagen machen das nicht besser. Es brauchte wechselnde Aufgaben und Abzweige, die sich lohnen.
 
 ## Regeln für den Spielfluss
 
@@ -94,7 +94,7 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 
 Wo niemand eine Kamera hinhängen würde, hängt keine: im vergessenen Archiv, im Rohbau, in der Kapelle und im Garten. Das sind die Atempausen. Nachbarn haben nie denselben Auftrag.
 
-### Der Alarm (Etappe 2)
+### Der Alarm
 
 Kameras und Lichtschranken melden, wen sie erwischen, und das Haus merkt es sich die ganze Etage lang. Drei Lampen unter dem Radar zeigen, wie weit es ist.
 
@@ -109,36 +109,9 @@ Kameras und Lichtschranken melden, wen sie erwischen, und das Haus merkt es sich
 - Höchstens **ein** Lockdown je Etage, und nie mehr als rund ein Dutzend auf einmal. Es soll eng werden, keine Strafe sein.
 - Keine neuen Gegner: Jede Etage schickt **ihren eigenen Trupp** aus denen, die es schon gibt (`wachdienst`).
 
-Zurückgestellt, bis der Alarm gespielt ist: einer aus der Brut, der selbst Alarm gibt, und Hinterhalte.
-
-### Die Wahl im Aufzug (Etappe 3)
-
-In der Kabine zwei Knöpfe: die nächste Etage oder eine Abkürzung. Zum Beispiel eine ruhigere mit wenig Beute gegen eine härtere mit sicherem Lager. Mit 22
-Etagen ist genug da, dass jeder Aufstieg anders verläuft. Etagen mit einem Fürsten kann man nicht überspringen. Der Spielstand muss sich dafür den Weg merken.
-
-## Plan
-
-### Etappe 1: Aufgaben und Abzweige
-
-1. Aufträge: Regie (`ai/director.ts`) hält die Welle offen, `turm/auftrag.ts` führt sie, dazu Anzeige, Radar und Autopilot.
-2. Keycards, Lager, seltene Kerne; die Kerne kommen in den Spielstand.
-3. Geiseln.
-4. Kameras und Wachräume.
-5. Jede geänderte Etage einmal vom Autopiloten durchspielen lassen.
-
-### Etappe 2: der Alarm
-
-1. Stufen, Trupps, Lockdown und Lohn in `turm/alarm.ts`; Kameras und Lichtschranken melden nur noch.
-2. Je Etage ein eigener Trupp.
-3. Messen, was ein Lockdown kostet: Der Autopilot spielt dieselbe Stelle mit und ohne.
-
-### Etappe 3: die Wahl im Aufzug
-
-Knöpfe in der Kabine, Regeln für die Auswahl, Spielstand mit Weg.
-
 ## Stand
 
-Etappe 1 und 2 sind gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
+Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
 
 | Etage | `?turm=` | Auftrag | Optional | Kameras |
 | --- | --- | --- | --- | --- |
@@ -182,5 +155,3 @@ Diese Trupps schickt der Alarm, abwechselnd:
 | `FLOOR 30` | Häscher und Glöckner; Marodeure und Wichte |
 | `FLOOR 32` | Gerippe und Wichte; Schinder und Irrlichter |
 | `FLOOR 36` | Gerippe und Wichte; Häscher; Koloss |
-
-Etappe 3 steht noch aus.

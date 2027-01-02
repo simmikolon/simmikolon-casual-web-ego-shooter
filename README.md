@@ -205,7 +205,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   Kamera senkt die Stufe, das Pult beendet den Alarm ohne Lohn. Jede Etage schickt ihren eigenen Trupp (`src/game/turm/alarm.ts`, `wachdienst` in der Etage).
 - **Ineinander:** Je höher, desto mehr davon auf einmal, und es hängt zusammen. Kameras bewachen Geiseln und Haltezonen, und mit den Anlagen eines Saals gehen auch seine Kameras aus. Wer das Pult hat,
   braucht für das Lager keine Karte; läuft dort ein Kurier, trägt er sie. Und manches Lager liegt dort, wo man auf den Aufzug wartet.
-- **Wohin es damit geht**, und nach welchen Regeln, steht in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).
+- **Wohin es damit geht**, steht in [docs/turm-ideen.md](docs/turm-ideen.md), nach welchen Regeln, in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
 - **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
