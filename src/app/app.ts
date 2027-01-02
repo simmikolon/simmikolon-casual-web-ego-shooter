@@ -8,6 +8,7 @@ import type { Renderer } from '../gfx/renderer';
 import type { ArenaDef } from '../game/arena-def';
 import { ARENAS } from '../game/arenas';
 import { schauDef } from '../game/arenas/schau';
+import { STARTWAFFEN, waehltStart } from '../game/data/arsenal';
 import { BROOD } from '../game/data/brut';
 import { DIFFICULTIES, DIFF_DEFAULT } from '../game/difficulty';
 import { Game } from '../game/game';
@@ -252,6 +253,16 @@ export class App {
     this.audio.playing = true;
     this.audio.intensity = 0;
     this.input.requestLock();
+    // (vorgewählt ist, was er beim letzten Mal nahm: Wer gleich noch einmal will, drückt nur Enter)
+    if (!this.zoo && this.bietet()) this.choiceMenu.open(STARTWAFFEN.length, clamp(Math.round(store.get('startwaffe', 0)), 0, STARTWAFFEN.length - 1));
+  }
+
+  /** Mit den klassischen Waffen darf er sich ab der zweiten Arena aussuchen, was er mitnimmt (außer ?arsenal=… legt ihm schon etwas in die Hand) */
+  bietet(): boolean {
+    const { arsenal } = this.game.rules;
+    if (!arsenal || !waehltStart(this.game.arena.def.id) || params.has('arsenal')) return false;
+    arsenal.bietet();
+    return true;
   }
 
   /** Schlägt eine Seite des Titels auf. */

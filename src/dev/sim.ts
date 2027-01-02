@@ -30,6 +30,7 @@ export function simulate(app: App): void {
     testPerks(app.game);
     testLimits(app.game);
     testArms(app.game);
+    app.bietet();
     const lv = [0, 0, 0, 0, 0, 0, 0];
     const marks: string[] = [];
     // Gedränge: wie viele Monster stehen im Umkreis von 7 Schritt (zweimal je Sekunde gemessen)

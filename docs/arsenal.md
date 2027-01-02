@@ -61,7 +61,12 @@ Dazu die **besondere Munition**. Jede gehört zu einer Waffe, hat ihren eigenen 
   3, die Plasmakanone nach Welle 4 – die Beute des ersten Fürsten –, die zweite Uzi mitten in Welle 5, das Plasmagewehr nach Welle 5, der Granatwerfer
   mitten in Welle 6, die Chaingun nach Welle 6, der Laser mitten in Welle 7, der Raketenwerfer nach Welle 7, die Gravitationsgranaten mitten
   in Welle 8 (`GABEN`; eine halbe Zahl heißt: mitten in der nächsten). Die übrige besondere Munition kommt mitten in Welle 2 (Dum-Dum), 3 (Explosionsgeschosse)
-  und 4 (Super Schrot). Was man findet, hat man gleich in der Hand.
+  und 4 (Super Schrot). Was man findet, hat man gleich in der Hand. So ist es im Klosterhof.
+- **Ab der zweiten Arena** sucht man sich vor der ersten Welle eine **Startwaffe** aus (`STARTWAFFEN`): Schrotflinte, Uzi oder Plasmakanone, zu Pistole und
+  Machete dazu. Vorgewählt ist die vom letzten Mal, `Enter` genügt. Der Altar gibt dort jede halbe Welle etwas her, die schweren Waffen zuerst (`FOLGE`):
+  die Chaingun nach Welle 2, den Raketenwerfer mitten in Welle 3, die Doppelflinte nach Welle 3, den Laser mitten in Welle 4, das Plasmagewehr mitten in Welle 5, den
+  Granatwerfer nach Welle 5. Dafür kommen die zweite Uzi (mitten in Welle 6) und die besondere Munition später als im Klosterhof, nach Welle 7 ist alles da. Was man gewählt hat, fällt
+  heraus, und der Rest rückt auf; wer mit der Uzi beginnt, findet die zweite also an derselben Stelle wie jeder andere.
 - **Die Plasmakanone** verschießt kein Blei, sondern Kugeln, denen man nachsehen kann (20 Schritt je Sekunde): Auf Entfernung muss man vorhalten.
   Jede trägt eine Ladung von 7 und gibt jedem, den sie trifft, so viel davon, wie er zum Sterben braucht. Was stirbt, hält sie nicht auf: Zwei Ghule
   hintereinander fallen mit einem Schuss. Erst an dem, der stehen bleibt, oder an der Mauer zerplatzt sie; dann trifft knapp ein Drittel der vollen
@@ -289,7 +294,9 @@ Stehen sie unter den festen (`art/deko/`), rücken dort alle anderen, und der Ra
 
 ## 5 Offen
 
-- **Gemessen ist nur grob:** Der Autopilot kommt mit beiden Systemen etwa gleich weit, am ersten Fürsten braucht er hier länger. Wie sich die
+- **Ab der zweiten Arena ist es deutlich schwerer als mit dem Relikt.** Gemessen am 2. Januar 2027 mit `npm run balance` (schwacher Schütze, je 24 Partien):
+  In der Glutkrypta schafft er 6,5 Wellen (ohne Startwaffe und frühere Funde 5,0; mit dem Relikt 10,3), im Beinhaus 5,6 (3,9; 10,2). Mehr Munition (`BOX_HP` 15)
+  oder die zweite Pistole von Anfang an halfen in je 12 Partien nicht messbar. Mit `?arsenal=alle` sind es in der Glutkrypta 8,9. Wie sich die
   Waffen in der Hand eines Menschen anfühlen, zeigt erst das Spielen.
 - Munition ist eher reichlich. Wird sie nie knapp, ist `BOX_HP` die Schraube dafür.
 - Nach Welle 8 kommt nichts Neues mehr. Alle zehn Zifferntasten sind vergeben; jede weitere Waffe teilt sich eine mit einer anderen (gleicher `platz`).

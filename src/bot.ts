@@ -564,7 +564,8 @@ export class Bot {
 
   /** Der Bot nimmt irgendeinen der angebotenen Segen, Pakte und Kerne. */
   pick(g: Game): void {
-    const { relic } = g.rules;
+    const { relic, arsenal } = g.rules;
+    if (arsenal?.wahl) arsenal.waehlt(Math.floor(Math.random() * arsenal.wahl.length));
     if (relic.offer) relic.choose(Math.floor(Math.random() * (relic.offer.length + (g.core ? 1 : 0))));
     if (g.pact.offer) g.pact.sign(g.pact.offer[Math.floor(Math.random() * g.pact.offer.length)]);
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);

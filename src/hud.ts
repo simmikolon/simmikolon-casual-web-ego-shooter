@@ -6,6 +6,7 @@ import { CORES, stageAt, STAGES } from './game/data/arms';
 import { GOLD, INFERNO, MARKS, WINE } from './game/data/enemies';
 import { MERCY_TEXT } from './game/mercy';
 import { PACTS } from './game/data/pacts';
+import { WAFFEN, type WaffenId } from './game/data/arsenal';
 import { MUTATORS, PERKS, type PerkId } from './game/data/perks';
 import { CANDLE, FROST, LOW_HP, SOUL } from './game/common';
 import { DISCHARGE_LEVEL } from './game/weapons/discharge';
@@ -19,7 +20,7 @@ import type { Renderer, RGB } from './gfx/renderer';
 import { angDiff, clamp } from './core/util';
 import { dashBar, dashCount, dashLines } from './hud/dash';
 import { lootColor } from './game/draw/loot';
-import { drawArsenal, drawArsenalPanel } from './hud/arsenal';
+import { drawArsenal, drawArsenalPanel, waffenbild } from './hud/arsenal';
 import { coreCards, drawRelic, drawRelicPanel } from './hud/relic';
 import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
@@ -291,6 +292,8 @@ interface Pick {
   desc: string;
   col: RGB;
   icon?: string;
+  /** ein breites Bild am rechten Rand (eine Waffe) */
+  bild?: string;
   note?: string;
   /** Farbe des Zusatzes (sonst: matt, auf der markierten Karte deren Farbe) */
   noteCol?: RGB;
@@ -322,6 +325,13 @@ function pickCards(r: Renderer, ui: Ui, cards: readonly Pick[]): number {
     }
     hud.text(p.name, tx, y + 5, 2, on ? WHITE : p.col, 0, on ? 0.4 : 0.15);
     hud.text(p.desc, tx, y + 22, 1, on ? BONE : ASH);
+    if (p.bild) {
+      const q = r.rects[p.bild],
+        bx = x1 - 8 - q.w,
+        by = y + 11 - Math.round(q.h / 2);
+      hud.sprite2d(p.bild, bx + 1, by + 1, 1, INK);
+      hud.sprite2d(p.bild, bx, by, 1, on ? p.col : LAV, on ? 0.35 : 0);
+    }
     if (on && ui.pad) badge(r, 'A', x1 + 29, y + PICK_H / 2);
     if (!p.note) return;
     // reicht der Name bis unter den Vermerk, sitzt der als Schild oben auf dem Rahmen
@@ -346,6 +356,15 @@ function drawPact(r: Renderer, g: Game, ui: Ui, offer: readonly Deal[]): void {
     cards.push({ name: p.name, desc: p.desc, col: p.col, note: '+ ' + Pact.wage(d), noteCol: YELLOW });
   }
   pickCards(r, ui, cards);
+}
+
+/** Vor der ersten Welle, mit den klassischen Waffen: welche er mitnimmt */
+function drawStartwaffe(r: Renderer, ui: Ui, wahl: readonly WaffenId[]): void {
+  dim(r);
+  dim(r);
+  title(r, 'WEAPON', 16, [0.08, 0.26, 0.55]);
+  tagline(r, [['TAKE ONE - THE ALTAR HOLDS THE REST', BONE]], 48);
+  pickCards(r, ui, wahl.map((id) => ({ name: WAFFEN[id].eine.name, desc: WAFFEN[id].sagt, col: WAFFEN[id].col, bild: waffenbild(r, id) ?? undefined })));
 }
 
 /** Am Altar kreisen zwei Kerne für das Relikt: einer davon – oder behalten, was man hat */
@@ -573,6 +592,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
   }
   if (ui.mode === 'laden') {
     drawLaden(r, g, ui);
+    return;
+  }
+  if (ui.mode === 'choice' && g.rules.arsenal?.wahl) {
+    drawStartwaffe(r, ui, g.rules.arsenal.wahl);
     return;
   }
   if (ui.mode === 'choice' && g.choice) {

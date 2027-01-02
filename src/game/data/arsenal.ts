@@ -327,6 +327,16 @@ export const GABEN: readonly { welle: number; id: WaffenId }[] = [
   { welle: 7.5, id: 'gravitation' },
 ];
 
+/** Womit man ab der zweiten Arena antreten kann, neben Pistole und Machete: eine für die Nähe, eine für überall, eine für ganze Reihen */
+export const STARTWAFFEN: readonly WaffenId[] = ['flinte', 'uzi', 'plasma'];
+/** ... im Klosterhof nicht: Dort lernt man sie eine nach der anderen kennen */
+export const waehltStart = (arena: string): boolean => arena !== 'gruft';
+/** Dort kommt alles früher: jede halbe Welle etwas, die schweren zuerst und die besondere Munition danach. Was er gewählt hat, fällt heraus, und der Rest rückt auf */
+const FOLGE: readonly WaffenId[] = [
+  'pistole', 'flinte', 'uzi', 'plasma', 'chaingun', 'raketenwerfer', 'doppelflinte', 'laser', 'spreng', 'plasmagewehr', 'granatwerfer', 'uzi', 'dumdum', 'gravitation', 'superschrot',
+];
+export const gabenNach = (start: WaffenId): typeof GABEN => FOLGE.filter((_, i) => i !== FOLGE.indexOf(start)).map((id, i) => ({ welle: (i + 1) / 2, id }));
+
 /** Schwere Munition (Segen): so viel mehr Schaden, so viel langsamer */
 export const SCHWER = { dmg: 1.35, pace: 1.12 };
 /** Overdrive: so viel schneller, und kein Schuss kostet etwas */

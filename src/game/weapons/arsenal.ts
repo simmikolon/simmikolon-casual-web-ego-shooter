@@ -16,7 +16,7 @@
 import { clamp, rand } from '../../core/util';
 import { EYE, PLAYER_R, S_DYING, S_SPAWN } from '../common';
 import * as klang from '../../klang/arsenal';
-import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte, type Zweit } from '../data/arsenal';
+import { BOX_HP, GABEN, gabenNach, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, STARTWAFFEN, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte, type Zweit } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { CoreKind } from '../data/arms';
@@ -207,6 +207,10 @@ export class Arsenal {
   private boxes = 0;
   /** der Rückstoß trägt ihn noch (Schritt je Sekunde) */
   private readonly schub = { x: 0, z: 0 };
+  /** Vor der ersten Welle: Diese stehen zur Wahl, eine nimmt er mit (null: nichts zu wählen) */
+  wahl: readonly WaffenId[] | null = null;
+  /** Was der Altar wann hergibt */
+  private gaben = GABEN;
   /** so viele Gaben des Altars sind schon vergeben */
   private given = 0;
   private pumped = 0;
@@ -941,11 +945,25 @@ export class Arsenal {
     return (this.besitz.has(id) ? 'A SECOND ' : '') + WAFFEN[id].eine.name + ' AT THE ALTAR';
   }
 
+  /** Ab der zweiten Arena: Er darf sich eine Waffe aussuchen ... */
+  bietet(): void {
+    this.wahl = STARTWAFFEN;
+  }
+  /** ... und hat sie gleich in der Hand. Der Altar gibt danach die übrigen her, früher als im Klosterhof */
+  waehlt(i: number): void {
+    const id = this.wahl?.[i];
+    this.wahl = null;
+    if (!id) return;
+    this.gib(id, false);
+    this.gaben = gabenNach(id);
+    this.g.sfx.play(klang.gefunden);
+  }
+
   /** Nach so vielen Wellen (GABEN): Liegt eine Waffe bereit? Dann schwebt sie über dem Altar */
   gift(welle: number): WaffenId | null {
     // (im Turm liegen sie herum)
     if (this.g.turm) return null;
-    const gabe = GABEN[this.given];
+    const gabe = this.gaben[this.given];
     if (!gabe || gabe.welle > welle) return null;
     this.given++;
     const { g } = this;
@@ -965,11 +983,11 @@ export class Arsenal {
       if (!this.besitz.has(id)) this.nimm(id);
       if (WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(id);
     }
-    this.given = GABEN.length;
+    this.given = this.gaben.length;
     this.endlos = true;
   }
 
-  /** Zum Testen: Diese in der Hand, `zwei` = als Paar */
+  /** Diese gleich in die Hand, `zwei` = als Paar */
   gib(id: WaffenId, zwei: boolean): void {
     if (!this.besitz.has(id)) this.nimm(id);
     if (zwei && WAFFEN[id].paar && this.besitz.get(id)!.haende.length < 2) this.nimm(stamm(id));

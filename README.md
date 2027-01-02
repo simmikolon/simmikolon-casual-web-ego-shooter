@@ -591,6 +591,9 @@ liegende Granaten stürzen hinein, und was es verschluckt, kommt nicht wieder. D
 brennt, desto tiefer. Schrot, 9 mm, Plasma, Gurte, Raketen, beide Sorten Granaten und Kristalle lassen die Toten fallen, und nach jeder Welle füllt der Altar etwas
 auf.
 
+Das gilt im Klosterhof. Ab der zweiten Arena sucht man sich vor der ersten Welle eine Startwaffe aus, Schrotflinte, Uzi oder Plasmakanone, und der Altar
+gibt alles früher her: die Chaingun nach Welle 2, den Raketenwerfer mitten in Welle 3, den Laser mitten in Welle 4.
+
 In drei weitere Waffen passt besondere Munition; auch sie schwebt das erste Mal über dem Altar und ist danach rar. **Dum-Dum-Geschosse** für die Pistole
 (mitten in Welle 2) halten auf, wen sie treffen, und er verblutet von selbst. **Explosionsgeschosse** für die Schrotflinte (mitten in Welle 3) bleiben
 stecken, werfen den Getroffenen zu den anderen und gehen dann hoch, auf jede Entfernung. **Super Schrot** für die Doppelflinte (mitten in Welle 4) räumt
