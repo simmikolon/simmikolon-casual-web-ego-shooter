@@ -14,9 +14,10 @@ Ist etwas gebaut, wandert es hier in die Tabelle „Umgesetzt“, und die Einzel
 | 1 | [Hinterhalte](turm-mechaniken.md#hinterhalte) | **fertig** | |
 | 2 | [Sprinkleranlage](turm-mechaniken.md#sprinkleranlage) | **fertig** | |
 | 3 | [Der Jäger](turm-mechaniken.md#der-jäger) | **fertig**, auf zwei Etagen | |
-| 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, als Nächstes vorgeschlagen, ein Stück für sich | groß |
+| 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, ein Stück für sich | groß |
 | 5 | [Ein Fürst in der Mitte](turm-mechaniken.md#der-fürst-im-becken) | **fertig**, auf `FLOOR 19` | |
 | 6 | [Geld und ein Laden im Aufzug](#6-geld-und-ein-laden-im-aufzug) | **für später**, erst nach Absprache | groß |
+| 7 | [Durch die Lüftung](#7-durch-die-lüftung) | offen, als Nächstes vorgeschlagen | mittel |
 
 ## Phase: Entwicklung
 
@@ -58,6 +59,24 @@ Ein Kampfplatz innerhalb einer Etage: eine offene Plattform, die langsam durch d
 - **Warum:** Die Fahrt ist ohnehin eine Pause. Lager, Lockdown und Jäger bekommen einen weiteren Lohn.
 - **Zu klären:** Preise und was verkauft wird, ohne dass die Waffen zu stark werden; ob die Fahrt mit dem Laden länger dauern darf oder man ihn einfach auslässt; das Geld muss in den Spielstand.
 - **Bis dahin:** Belohnungen so anlegen, dass Geld später dazukommen kann.
+
+### 7. Durch die Lüftung
+
+Ein Labyrinth aus Lüftungsschächten, so groß, dass man aufrecht hindurchläuft. Es gibt dort keine Kampfplätze und keine Wellen: Es kommen immer wieder Gegner, und geschafft ist es, wenn man durch ist.
+
+- **Warum:** Es ist der einzige Ort im Turm mit einem anderen Takt. Überall sonst heißt es Flur, Tor zu, Welle, Tor auf; hier heißt es: weiter.
+- **Der Unterschied zu den Fluren:** Verwinkelte Zimmer hat jede Etage schon. Dort wartet aber nur, wer von Anfang an da ist. In der Lüftung kommt Nachschub, von hinten und aus den Seiten, und Stehenbleiben lohnt sich nicht.
+
+Vorschläge für die Umsetzung:
+
+- **Nie suchen:** Der Luftzug zeigt den Weg. Staub und Papier fliegen immer zum großen Ventilator am Ausgang. Lieber Schleifen als Sackgassen; eine Sackgasse ist kurz, und an ihrem Ende liegt etwas.
+- **Wie sie kommen:** durch Gitter in der Decke (wie der Hinterhalt „Decke“) und aus Seitenschächten. Vorher dröhnt und beult sich das Blech. Nur Gegner aus dem Bestand, und zwar solche, die in die Enge passen.
+- **Was sonst im Weg ist:** Ventile, die Dampf blasen, und Ventilatoren quer im Schacht, die man mit einem Schuss anhält. Durch Bodengitter sieht man in die Büros darunter.
+- **Ende:** kein letztes Gefecht. Man hält den großen Ventilator an und geht hindurch.
+- **Länge:** zwei bis drei Minuten.
+- **Wo:** eine eigene kurze Etage, am besten `FLOOR 31`: Nach `THE CHAIRMAN` bleibt der Aufzug stecken, und man muss durch die Lüftung weiter. Die Folge der Etagen bleibt fest.
+- **Zu klären:** Der Nachschub braucht eine Grenze, sonst kann man dort endlos Punkte sammeln. Bisher hängen Regie und Tore an Wellen, ein Ort mit Nachschub ohne Welle ist neu. Mit einer Etage mehr verschieben sich die Nummern für `?turm=`; alte Spielstände müssen trotzdem passen.
+- **Passt zu:** Hinterhalten, Dampf und der Sprinkleranlage.
 
 ### Kleinere Punkte
 
