@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
 import { am, BLAU, innen, KABINE, KALT, RIFF, RIFF_HOCH, SAEULE, TIEFE, TIEFE_BECKEN, TIEFE_DUNKEL, TIEFE_HALLE, TUERKIS, VIOLETT } from '../stile';
-import { becken, geisel, koffer, lauert, lehnt, liegt, toter } from '../zimmer';
+import { becken, bewacht, geisel, koffer, lauert, lehnt, liegt, mitte, toter } from '../zimmer';
 
 /** Ein Stück Tunnel: Riff, ein Becken, oder es steht einer in seinem Anzug da */
 function tunnel(b: Bau, r: Zimmer): void {
@@ -101,7 +101,10 @@ export function aquarium(): ArenaDef {
   b.spiegel(7, 6, 22, 20, 0.8, { sky: true });
   b.spiegel(24, 5, 47, 20, 0.75, { sky: true });
   // ---- Aufgaben und Abzweige
+  b.auftrag(0, 'halten', [33, 33.5]);
   geisel(b, z[7], 'kern', 'b', 'spitter', 2);
+  bewacht(b, z[7]), bewacht(b, z[2]);
+  for (const i of [6, 8]) b.alarm.push({ type: 'grunt', n: 3, ...mitte(b, z[i]) });
   return b.def({
     id: 'turm-aquarium',
     name: 'THE AQUARIUM',

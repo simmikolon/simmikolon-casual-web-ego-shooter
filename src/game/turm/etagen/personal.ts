@@ -101,6 +101,7 @@ export function personal(): ArenaDef {
   b.spiegel(20, 4, 40, 18, 0.16);
   b.spiegel(4, 20, 28, 33, 0.14);
   // ---- Aufgaben und Abzweige
+  b.auftrag(0, 'halten', [10, 27.5]);
   b.lagerraum(2, LAGERRAUM, [42, 4, 45, 6], [41, 5, 41, 6], { kern: true }, 3.5);
   return b.def({
     id: 'turm-personal',

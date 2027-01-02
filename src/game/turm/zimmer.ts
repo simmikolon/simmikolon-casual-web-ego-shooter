@@ -304,3 +304,7 @@ export function wachraum(b: Bau, r: Zimmer): void {
   }
   throw new Error('Etage: im Wachraum ist kein Platz für das Pult');
 }
+/** Hier sieht eine Kamera zu: Ihr Fleck wandert durch die Mitte des Zimmers */
+export function bewacht(b: Bau, r: Zimmer): void {
+  b.kamera((r.x0 + r.x1 + 1) / 2, r.z0 + 0.3, Math.PI / 2, (r.z1 - r.z0 + 1) / 2 - 0.1);
+}

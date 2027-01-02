@@ -121,7 +121,7 @@ export class Geiseln {
     const A = g.arena;
     if (!this.feld) {
       this.feld = new Int16Array(A.w * A.h);
-      const { x, z } = this.ausgang(h);
+      const { x, z } = g.stations!.now.start;
       A.fillField(this.feld, x, z, true);
     }
     A.fieldDir(this.feld, h.x, h.z, dir, true);
@@ -130,13 +130,6 @@ export class Geiseln {
     if (!A.collides(x, h.z, 0.2)) h.x = x;
     if (!A.collides(h.x, z, 0.2)) h.z = z;
   }
-  /** (der Aufzug nach unten ist zu: Er rennt bis vor die Tür) */
-  private ausgang(h: Mensch): { x: number; z: number } {
-    const { g } = this;
-    const S = g.stations!;
-    return S.now.waves ? h : S.now.start;
-  }
-
   /** Für Radar und Autopilot: wer noch kniet und schon gesehen ist */
   get ziel(): Mensch | null {
     return this.list.find((h) => h.zustand === 'kniet' && h.gesehen) ?? null;

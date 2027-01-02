@@ -3,7 +3,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, innen, KABINE, KALT, KLIMA, KONTROLLE, PINK, RACK, SERVER, SERVER_DUNST, TECHNIK, TECHNIK_DUNKEL, TECHNIK_DUNST, TISCH, TRESEN } from '../stile';
-import { geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, monitor, serverkammer, toter, wachraum } from '../zimmer';
+import { bewacht, geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, monitor, serverkammer, toter, wachraum } from '../zimmer';
 
 export function rechner(): ArenaDef {
   const b = new Bau(52, 60);
@@ -101,10 +101,12 @@ export function rechner(): ArenaDef {
   b.auftrag(2, 'abschalten', [32, 22], [46.6, 22], [46.4, 36.6]);
   b.auftrag(3, 'halten', [17, 8.6]);
   geisel(b, z[8], 'leben', 'b', 'grunt', 3);
-  for (const i of [14, 2]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  for (const i of [14]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  // (eine sieht der Geisel zu, eine dem Kreis im Leitstand)
+  bewacht(b, z[8]), b.kamera(17, 5.3, Math.PI / 2, 4.6), b.kamera(39.5, 21.4, Math.PI / 2, 5);
   b.kamera(4.4, 25.8, 0, 5.5), b.kamera(29.6, 34.9, Math.PI, 5.5);
   for (const i of [3, 12]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[5, 31], [28.5, 23]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
+  for (const [x, n] of [[5, 31], [28.5, 23], [28.5, 17.5], [47, 30]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
   return b.def({
     id: 'turm-rechner',
     name: 'DATA CENTRE',

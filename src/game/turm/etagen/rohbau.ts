@@ -124,7 +124,7 @@ export function rohbau(): ArenaDef {
   b.spiegel(32, 20, 46, 36, 0.55);
   b.spiegel(14, 5, 46, 18, 0.55);
   // ---- Aufgaben und Abzweige
-  b.lagerraum(0, LAGERRAUM, [6, 15, 10, 17], [6, 18, 7, 18], { segen: true, waffe: 'gravitation' }, 3.5);
+  b.lagerraum(2, LAGERRAUM, [8, 3, 12, 6], [13, 5, 13, 6], { segen: true, waffe: 'gravitation' }, 3.5);
   b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-rohbau',

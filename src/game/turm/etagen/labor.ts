@@ -120,7 +120,7 @@ export function labor(): ArenaDef {
   b.spiegel(15, 4, 44, 16, 0.5);
   b.spiegel(5, 36, 39, 49, 0.45);
   // ---- Aufgaben und Abzweige
-  b.lagerraum(1, LAGERRAUM, [41, 35, 45, 38], [42, 34, 43, 34], { kern: true }, 4);
+  b.lagerraum(2, LAGERRAUM, [46, 10, 48, 14], [45, 12, 45, 13], { kern: true }, 3.5);
   b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-labor',

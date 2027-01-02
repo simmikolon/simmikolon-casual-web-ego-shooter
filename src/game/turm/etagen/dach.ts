@@ -56,6 +56,9 @@ export function dach(): ArenaDef {
   b.funde.push({ x: 35.5, z: 34.5, kind: 'mun', cal: 'gurt', zahl: 150 }, { x: 12, z: 17.5, kind: 'waffe', waffe: 'plasma' }, { x: 19.5, z: 33.4, kind: 'mun', cal: 'rakete', zahl: 6 }, { x: 31, z: 12, kind: 'mun', cal: 'gurt', zahl: 120 }, { x: 37, z: 21, kind: 'heart' });
 
   b.spiegel(10, 10, 38, 37, 0.55, { sky: true });
+  // ---- Das letzte Signal, ehe der Hausherr kommt
+  b.auftrag(1, 'halten', [33.5, 26.5]);
+
   return b.def({
     id: 'turm-dach',
     name: 'THE ROOF',

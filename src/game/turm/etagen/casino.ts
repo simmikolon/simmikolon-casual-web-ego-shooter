@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
 import { BARREN, CASINO, CASINO_DUNKEL, CASINO_GANG, GOLDLICHT, innen, KABINE, KARTENTISCH, LACKSAEULE, PINK, ROULETTE, SOFA, SPOT, TABLEAU, TRESOR, TRESEN, VIOLETT } from '../stile';
-import { automat, koffer, lauert, lehnt, liegt, toter } from '../zimmer';
+import { automat, koffer, lauert, lehnt, liegt, mitte, toter, wachraum } from '../zimmer';
 
 /** Ein Gang voller Automaten; davor sitzt manchmal noch einer */
 function gang(b: Bau, r: Zimmer): void {
@@ -23,7 +23,7 @@ export function casino(): ArenaDef {
   // ---- Die Automaten: 5 × 3
   const z = b.flure({ x: 8, z: 40, cols: 5, rows: 3, rw: 6, rd: 4, seed: 2323, mehr: 0.5, auf: 0.2, tueren: 0.2, glas: 0.25, stil: (i) => (i === 9 ? CASINO_DUNKEL : CASINO_GANG) });
   const auf1 = b.tor(31, 39, 32, 39);
-  z.forEach((r) => gang(b, r));
+  z.forEach((r, i) => (i === 7 ? wachraum : gang)(b, r));
   b.bild('tu_etage_23', 'W', 8, 48.2, 1.3, 0.95);
   lauert(b, z, [6, 'imp', 4], [11, 'marauder', 2], [13, 'duelist', 1], [14, 'pyro', 2], [9, 'rattler', 3], [4, 'brute', 2], [2, 'imp', 5], [0, 'banshee', 1]);
   liegt(b, z, [14, { kind: 'heart' }], [0, { kind: 'mun', cal: 'zelle', zahl: 30 }], [4, { kind: 'mun', cal: 'super', zahl: 12 }], [12, { kind: 'mun', cal: 'schrot', zahl: 16 }], [9, { kind: 'ward' }]);
@@ -101,6 +101,10 @@ export function casino(): ArenaDef {
   b.spiegel(14, 20, 39, 38, 0.28);
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'kurier');
+  for (const i of [6, 3]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  b.kamera(27, 20.4, Math.PI / 2, 4.5);
+  for (const i of [8, 2]) b.alarm.push({ type: 'marauder', n: 1, ...mitte(b, z[i]) });
+  for (const [x, n] of [[15.5, 37], [38.5, 21.5]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
   return b.def({
     id: 'turm-casino',
     name: 'THE CASINO',

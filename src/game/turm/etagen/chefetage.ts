@@ -127,7 +127,7 @@ export function chefetage(): ArenaDef {
   b.spiegel(32, 8, 48, 25, 0.5);
   b.spiegel(5, 5, 30, 23, 0.85);
   // ---- Aufgaben und Abzweige
-  b.lagerraum(2, LAGERRAUM, [50, 27, 52, 31], [49, 28, 49, 29], { kern: true }, 3.5);
+  b.lagerraum(3, LAGERRAUM, [34, 4, 38, 6], [34, 7, 35, 7], { kern: true }, 4);
   b.auftrag(3, 'kurier');
   for (const i of [8, 3]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
   b.kamera(17.5, 25.4, Math.PI / 2, 6), b.kamera(40.5, 8.5, Math.PI / 2, 5.5);

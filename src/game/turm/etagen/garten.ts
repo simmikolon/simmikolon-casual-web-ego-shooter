@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
 import { am, BEET, GARTEN, HECKE, HECKEN, innen, KABINE, TEICH, TREIBHAUS } from '../stile';
-import { geisel, koffer, lauert, lehnt, liegt, toter } from '../zimmer';
+import { koffer, lauert, lehnt, liegt, toter } from '../zimmer';
 
 const PILZLICHT: [number, number, number] = [0.14, 0.72, 0.86];
 const pilze = (b: Bau, x: number, z: number, w = 0.8): void => {
@@ -126,7 +126,8 @@ export function garten(): ArenaDef {
   b.spiegel(24, 15, 29, 17, 0.9, { y: -0.2, sky: true });
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'halten', [39.5, 24.8]);
-  geisel(b, z[8], 'leben', 'a', 'grunt', 4);
+  // (wer den Kreis hält, lässt sie allein)
+  b.geisel(44, 21.5, 'leben', 'a', 'grunt', 2);
   return b.def({
     id: 'turm-garten',
     name: 'SKY GARDEN',

@@ -220,6 +220,8 @@ export class Auftraege {
     this.erledigt++;
     g.score += Math.round(400 * (1 + 0.15 * g.wave) * g.greed);
     g.sfx.play(schaltet);
+    // (an den Anlagen hingen auch die Kameras des Saals)
+    if (art === 'abschalten' && g.turm!.kameras.schaltetAus(true)) g.notes.tick('THE CAMERAS ARE DARK', CYAN, 2.6);
     if (art === 'durchhalten') g.director.bricht();
     else g.director.genug();
     g.notes.stage(fertig, 2.6, { look: 'glow', col: GRUEN, over: g.stations!.now.name, sub: danach, subCol: GRUEN, instead: true });
@@ -232,6 +234,10 @@ export class Auftraege {
     if (!this.laeuft) return null;
     if (this.jetzt!.art === 'halten') return this.jetzt!.orte[0];
     return this.offene ?? (this.kurier && this.kurier.state !== S_DYING ? this.kurier : null);
+  }
+  /** Der Kurier, solange er rennt; `null`: Er kommt noch, `undefined`: Hier gibt es keinen */
+  get bote(): Enemy | null | undefined {
+    return this.jetzt?.art === 'kurier' && this.k < 1 ? this.kurier : undefined;
   }
   /** Für den Autopiloten: worauf er schießen soll */
   get scheibe(): { x: number; z: number } | null {

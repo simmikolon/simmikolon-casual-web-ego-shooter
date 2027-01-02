@@ -191,15 +191,17 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   (`src/game/turm/gewicht.ts`).
 - **Offene Schächte:** Wer hineingerät, stürzt ab. Der Spieler kommt wieder, es kostet ihn Leben; die Brut kommt nicht wieder (`src/game/mechanics/leere.ts`, gezeichnet in
   `src/game/turm/schacht.ts`).
-- **Aufträge:** Auf gut jedem vierten Kampfplatz genügt es nicht, alles zu töten. Mal gilt es, in einer Zone zu bleiben (`HOLD THE ZONE`), mal drei Anlagen zu zerstören, die nacheinander
+- **Aufträge:** Auf etwa jedem dritten Kampfplatz genügt es nicht, alles zu töten. Mal gilt es, in einer Zone zu bleiben (`HOLD THE ZONE`), mal drei Anlagen zu zerstören, die nacheinander
   aufgehen (`SHUT IT DOWN`), mal einen Kurier zu jagen, der mit der Karte für das Rolltor davonrennt (`THE COURIER`), mal auszuhalten, bis der Aufzug da ist (`SURVIVE`). So lange
   rückt Brut nach; das Ziel leuchtet und blinkt auf dem Radar (`src/game/turm/auftrag.ts`).
 - **Keycards und Lager:** Auf sechs Etagen liegt neben einem Kampfplatz ein verschlossenes Lager. Einer von denen, die kommen, trägt die Karte; fällt er, fliegt sie einem zu, und die Tür
   geht auf, sobald man davorsteht (`src/game/turm/lager.ts`). Darin liegen ein Segen und eine Waffe oder ein **seltener Kern** für die klassischen Waffen, der bis aufs Dach bleibt:
   Kettenblitz, Explosion oder Feuer bei jedem sechsten bis achten Kill, schnelleres Nachladen, mehr Munition, eine schärfere Machete (`src/game/weapons/kerne.ts`).
 - **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt einen Segen, Leben oder einen seltenen Kern (`src/game/turm/geisel.ts`).
-- **Kameras und Wachräume:** Vier Etagen werden überwacht. Wer zu lange im hellen Fleck einer Kamera steht, hat den Wachdienst am Hals; ein Schuss holt sie herunter
+- **Kameras und Wachräume:** Ab `FLOOR 09` sind Kameras auf den meisten Etagen zu Hause. Wer zu lange im hellen Fleck einer Kamera steht, hat den Wachdienst am Hals; ein Schuss holt sie herunter
   (`src/game/turm/kamera.ts`). Oder man biegt in den Wachraum ab und bleibt kurz am Pult: Dann gehen Kameras und Lichtschranken aus, und die Geschütze wechseln die Seite (`pult.ts`).
+- **Ineinander:** Je höher, desto mehr davon auf einmal, und es hängt zusammen. Kameras bewachen Geiseln und Haltezonen, und mit den Anlagen eines Saals gehen auch seine Kameras aus. Wer das Pult hat,
+  braucht für das Lager keine Karte; läuft dort ein Kurier, trägt er sie. Und manches Lager liegt dort, wo man auf den Aufzug wartet.
 - **Wohin es damit geht**, und nach welchen Regeln, steht in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).

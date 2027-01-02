@@ -117,6 +117,7 @@ export function bad(): ArenaDef {
   b.spiegel(14, 4, 42, 15, 0.8);
   const warm = innen([0.1, 0.055, 0.03], [0.19, 0.14, 0.1], 0.024, { a: [0.62, 0.36, 0.17], b: [0.24, 0.5, 0.52], k: 0.5 });
   // ---- Aufgaben und Abzweige
+  b.auftrag(2, 'kurier');
   geisel(b, z[2], 'segen', 'b', 'leaper', 2);
   return b.def({
     id: 'turm-bad',

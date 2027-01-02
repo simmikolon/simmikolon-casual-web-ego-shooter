@@ -3,7 +3,7 @@
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, CALL, CALL_DUNKEL, CALLKOJE, CALLSAAL, innen, KABINE, KALT, KUEBEL, PULT, SOFA, TISCH, VIOLETT, WEISS } from '../stile';
-import { callkojen, callzimmer, koffer, kopierraum, lauert, lehnt, licht, liegt, monitor, pause, telefonplatz } from '../zimmer';
+import { callkojen, callzimmer, koffer, kopierraum, lauert, lehnt, licht, liegt, mitte, monitor, pause, telefonplatz, wachraum } from '../zimmer';
 
 export function callcenter(): ArenaDef {
   const b = new Bau(50, 54);
@@ -12,7 +12,7 @@ export function callcenter(): ArenaDef {
   const z = b.flure({ x: 4, z: 39, cols: 6, rows: 2, rw: 6, rd: 4, seed: 909, mehr: 0.34, auf: 0.2, tueren: 0.4, glas: 0.45, stil: (i) => (i === 5 || i === 6 ? CALL_DUNKEL : CALL) });
   const auf1 = b.tor(34, 38, 35, 38);
   z.forEach((r, i) => {
-    (i === 9 ? pause : i === 3 ? kopierraum : callzimmer)(b, r);
+    (i === 10 ? wachraum : i === 9 ? pause : i === 3 ? kopierraum : callzimmer)(b, r);
     if (i !== 5 && i !== 6) licht(b, r, [WEISS, VIOLETT, KALT][i % 3], 0.22, 0.05);
   });
   b.leuchte(KALT, 41, 41, 'zuckt');
@@ -75,6 +75,10 @@ export function callcenter(): ArenaDef {
   b.spiegel(6, 4, 30, 17, 0.16);
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'abschalten', [7.5, 4.7], [29, 4.8], [28.5, 16.6]);
+  for (const i of [3, 4]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  b.kamera(25, 19.4, Math.PI / 2, 5), b.kamera(18.5, 4.4, Math.PI / 2, 4);
+  for (const i of [7, 2]) b.alarm.push({ type: 'grunt', n: 2, ...mitte(b, z[i]) });
+  for (const [x, n] of [[7.5, 31], [43, 26.5], [7.5, 15.5]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
   return b.def({
     id: 'turm-callcenter',
     name: 'THE CALL CENTRE',

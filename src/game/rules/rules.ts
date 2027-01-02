@@ -466,6 +466,8 @@ export class Rules {
     let best: Spot | null = null,
       far = (this.arsenal ?? relic).low ? 1e9 : 4;
     for (const p of g.pickups) {
+      // (im Turm liegt auch hinter Toren, die zu sind, noch etwas)
+      if (g.turm && !g.stations!.hier(p.x, p.z)) continue;
       const d = p.kind === 'vial' || p.kind === 'mun' || p.kind === 'waffe' ? Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
       if (d >= far) continue;
       far = d;

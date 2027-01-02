@@ -101,6 +101,8 @@ export function lobby(): ArenaDef {
   b.funde.push({ x: 6.5, z: 6.5, kind: 'waffe', waffe: 'flinte' }, { x: 28.6, z: 5.4, kind: 'mun', cal: 'schrot', zahl: 12 }, { x: 29.5, z: 6.5, kind: 'heart' });
 
   b.spiegel(4, 9, 29, 30, 0.85);
+  // ---- Aufgaben und Abzweige
+  b.geisel(5.5, 6.6, 'leben', 'a', 'grunt', 1);
   return b.def({
     id: 'turm-lobby',
     name: 'CORVIN TOWER',

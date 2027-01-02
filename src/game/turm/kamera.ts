@@ -61,9 +61,16 @@ export class Kameras {
     g.sfx.play(knistert, g.volAt(c.x, c.z));
     g.parts.burst(c.x, c.y - 0.3, c.z, 28, SPARK, 4, 0.6, 0.032, 7, 1, true);
   }
-  /** Am Pult abgeschaltet */
-  schaltetAus(): void {
-    for (const c of this.list) (c.aus = true), (c.k = 0);
+  /** Am Pult gehen alle aus, mit den Anlagen nur die in ihrem Saal (`nurHier`). War bis eben noch eine an? */
+  schaltetAus(nurHier = false): boolean {
+    let sah = false;
+    for (const c of this.list) {
+      if (nurHier && !this.g.stations!.hier(c.x, c.z)) continue;
+      sah ||= !c.tot && !c.aus;
+      c.aus = true;
+      c.k = 0;
+    }
+    return sah;
   }
 
   update(dt: number): void {

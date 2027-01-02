@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { GELBLICHT, GOLDLICHT, HEIZUNG, HEIZUNG_DAMPF, HEIZUNG_DUNKEL, innen, KABINE, KALT, KESSELHAUS, KLIMA, PUMPE, PUMPENHALLE, ROSTGANG, SPIND, TRAFO } from '../stile';
-import { arbeitsplatz, kessel, koffer, lager, lauert, lehnt, licht, liegt, pumpraum, schaltkasten, toter } from '../zimmer';
+import { arbeitsplatz, kessel, koffer, lager, lauert, lehnt, licht, liegt, mitte, pumpraum, schaltkasten, toter, wachraum } from '../zimmer';
 
 export function technik(): ArenaDef {
   const b = new Bau(44, 54);
@@ -13,7 +13,8 @@ export function technik(): ArenaDef {
   const z = b.flure({ x: 4, z: 37, cols: 5, rows: 3, rw: 6, rd: 3, seed: 1515, mehr: 0.4, auf: 0.2, tueren: 0.15, stil: (i) => (i === 5 || i === 13 ? HEIZUNG_DUNKEL : i % 4 === 1 ? HEIZUNG_DAMPF : i % 4 === 3 ? ROSTGANG : HEIZUNG) });
   const auf1 = b.tor(27, 36, 28, 36);
   z.forEach((r, i) => {
-    (i === 12 || i % 5 === 0 ? toter : i % 5 === 2 ? lager : pumpraum)(b, r, 0.6);
+    if (i === 8) wachraum(b, r);
+    else (i === 12 || i % 5 === 0 ? toter : i % 5 === 2 ? lager : pumpraum)(b, r, 0.6);
     if (i === 5 || i === 13) return;
     licht(b, r, [GOLDLICHT, KALT, GELBLICHT][i % 3], 0.24, 0.08);
   });
@@ -89,6 +90,10 @@ export function technik(): ArenaDef {
   b.spiegel(4, 20, 15, 35, 0.4);
   // ---- Aufgaben und Abzweige
   b.auftrag(0, 'abschalten', [18, 22], [37.6, 22.2], [18.2, 34.4]);
+  for (const i of [7, 3]) b.kamera(z[i].x0 + 3.6, z[i].z0 + 0.3, Math.PI / 2, 1.9);
+  b.kamera(28, 21.4, Math.PI / 2, 5), b.kamera(20, 18.5, -Math.PI / 2, 5);
+  for (const i of [6, 4]) b.alarm.push({ type: 'rattler', n: 1, ...mitte(b, z[i]) });
+  for (const [x, n] of [[18, 28], [37.5, 34], [28.5, 7.5]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
   return b.def({
     id: 'turm-technik',
     name: 'THE BOILER HOUSE',

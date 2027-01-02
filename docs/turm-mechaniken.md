@@ -17,9 +17,10 @@ Der Turm ist ein schneller Shooter. Jede neue Mechanik muss sich daran messen la
 3. **Keine Extrataste.** Man geht hin, bleibt kurz stehen oder schießt darauf.
 4. **Nie warten.** Kein Auftrag hat Leerlauf: Solange er läuft, kommt Brut. Nach höchstens einer Minute ist er vorbei.
 5. **Optional heißt optional.** Wer Lager, Geiseln und Wachräume auslässt, kommt trotzdem nach oben, nur schwächer.
-6. **Nicht überall.** Gut jeder vierte Kampfplatz hat einen Auftrag. Das reine Gefecht bleibt der Normalfall.
+6. **Nicht überall.** Etwa jeder dritte Kampfplatz hat einen Auftrag, jede Etage ab der zweiten genau einen (`FLOOR 21` zwei). Das reine Gefecht bleibt der Normalfall.
 7. **Stärker wird man durch Auswahl, nicht durch Masse.** Keine stärkeren Waffen, keine größeren Wellen zum Ausgleich.
-8. **Zeichen sind bernstein, cyan, grün oder violett**, nicht rot. Rot ist schon das Blut.
+8. **Eine Kombination gibt Druck oder eine Gelegenheit, nie einen weiteren Pflichtschritt.** An einem Ort treffen sich höchstens drei Dinge.
+9. **Zeichen sind bernstein, cyan, grün oder violett**, nicht rot. Rot ist schon das Blut.
 
 ## Die Mechaniken
 
@@ -68,6 +69,30 @@ Ein Kampfplatz hat statt der gewöhnlichen Welle eine Aufgabe. Ist sie erfüllt,
 - **Wachräume** liegen in den Fluren mancher Etagen. Zwei Sekunden am Pult: Kameras und Lichtschranken gehen aus, die Geschütze wechseln die Seite.
 - Wer durchrennt, kämpft gegen mehr. Wer abbiegt, hat es danach leichter.
 
+### Was ineinandergreift
+
+Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
+
+| Zusammen | Was passiert | Wo |
+| --- | --- | --- |
+| **Wachraum + Lager** | wer das Pult übernommen hat, braucht für das Lager keine Karte | 20, 30 |
+| **Kurier + Lager** | der Kurier trägt beide Karten: das Rolltor und das Lager | 30 |
+| **Anlagen + Kameras** | an den Anlagen hängen auch die Kameras desselben Saals; sind sie zerstört, gehen die aus | 09, 15, 21, 32 |
+| **Kamera + Geisel** | über der Geisel wandert der Fleck einer Kamera: erst sie herunterholen oder im richtigen Augenblick hin | 19, 21, 32, 36 |
+| **Kamera + Haltezone** | sie sieht dem Kreis zu: Wer sie hängen lässt, hält ihn auch gegen den Wachdienst | 21 |
+| **Durchhalten + Lager** | der Aufzug kommt gleich, die Karte läuft herum: holen oder überleben? | 17, 25 |
+| **Gefecht + Geisel** | sie kniet auf dem Kampfplatz selbst; im Treibhaus lässt man sie allein, solange man den Kreis hält | Lobby, 34 |
+| **Geschütze + alles** | mit dem Pult schießen sie auf die Brut, auch auf den Kurier | 20 |
+
+### Der Bogen nach oben
+
+1. **Lobby bis `FLOOR 08`: kennenlernen.** Jede Etage zeigt höchstens einen Auftrag und eine Sache nebenbei. Keine Kameras.
+2. **`FLOOR 09` bis `FLOOR 19`: das Haus sieht zu.** Kameras kommen dazu und bleiben. Zwei Dinge treffen sich.
+3. **`FLOOR 20` bis `FLOOR 36`: alles greift ineinander.** Mehreres auf einer Etage, und eines hilft gegen das andere.
+4. **Dach:** ein letztes Mal halten, damit jemand das Signal hört. Dann kommt der Hausherr.
+
+Wo niemand eine Kamera hinhängen würde, hängt keine: im vergessenen Archiv, im Rohbau, in der Kapelle und im Garten. Das sind die Atempausen. Nachbarn haben nie denselben Auftrag.
+
 ### Die Schildwache (Etappe 2)
 
 Ein Gegner, den es nur im Turm gibt: ein Wachmann mit Panzerschild. Von vorn prallt fast alles ab. Man umgeht ihn, trifft ihn in den Rücken, wirft ihn mit dem
@@ -100,29 +125,31 @@ Knöpfe in der Kabine, Regeln für die Auswahl, Spielstand mit Weg.
 
 Etappe 1 ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
 
-| Etage | `?turm=` | Auftrag | Optional |
-| --- | --- | --- | --- |
-| `FLOOR 02` | 2 | Kurier | |
-| `FLOOR 04` | 3 | Durchhalten | Geisel (Leben) |
-| `FLOOR 06` | 4 | | Lager (Kern) |
-| `FLOOR 08` | 5 | | Geisel (Segen) |
-| `FLOOR 09` | 6 | Abschalten | |
-| `FLOOR 11` | 7 | Durchhalten | Lager (Segen, Waffe) |
-| `FLOOR 13` | 8 | Halten | Geisel (Leben) |
-| `FLOOR 15` | 9 | Abschalten | |
-| `FLOOR 17` | 10 | Durchhalten | Lager (Kern) |
-| `FLOOR 19` | 11 | | Geisel (Kern) |
-| `FLOOR 20` | 12 | | Lager (Kern), Kameras, Wachraum |
-| `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), Kameras, Wachraum |
-| `FLOOR 23` | 14 | Kurier | |
-| `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe) |
-| `FLOOR 27` | 16 | Kurier | Kameras, Wachraum |
-| `FLOOR 28` | 17 | Halten | Geisel (Segen) |
-| `FLOOR 30` | 18 | Kurier | Lager (Kern), Kameras, Wachraum |
-| `FLOOR 32` | 19 | Abschalten | Geisel (Kern) |
-| `FLOOR 34` | 20 | Halten | Geisel (Leben) |
-| `FLOOR 36` | 21 | Durchhalten | |
+| Etage | `?turm=` | Auftrag | Optional | Kameras |
+| --- | --- | --- | --- | --- |
+| Lobby | 1 | | Geisel (Leben), im Gefecht | |
+| `FLOOR 02` | 2 | Kurier | | |
+| `FLOOR 04` | 3 | Durchhalten | Geisel (Leben) | |
+| `FLOOR 06` | 4 | Halten | Lager (Kern) | |
+| `FLOOR 08` | 5 | Kurier | Geisel (Segen) | |
+| `FLOOR 09` | 6 | Abschalten | Wachraum | ja |
+| `FLOOR 11` | 7 | Durchhalten | Lager (Segen, Waffe) | ja |
+| `FLOOR 13` | 8 | Halten | Geisel (Leben) | |
+| `FLOOR 15` | 9 | Abschalten | Wachraum | ja |
+| `FLOOR 17` | 10 | Durchhalten | Lager (Kern), zugleich | |
+| `FLOOR 19` | 11 | Halten | Geisel (Kern), bewacht | ja |
+| `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum | ja, und Geschütze |
+| `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), bewacht, Wachraum | ja |
+| `FLOOR 23` | 14 | Kurier | Wachraum | ja |
+| `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe), zugleich | |
+| `FLOOR 27` | 16 | Kurier | Wachraum | ja, und Lichtschranken |
+| `FLOOR 28` | 17 | Halten | Geisel (Segen) | |
+| `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja |
+| `FLOOR 32` | 19 | Abschalten | Geisel (Kern), bewacht | ja |
+| `FLOOR 34` | 20 | Halten | Geisel (Leben), zugleich | |
+| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht | ja |
+| Dach | 22 | Halten | | |
 
-Die Lobby und das Dach bleiben, wie sie sind. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera` und `pult` (`src/game/turm/bau.ts`).
+Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera` und `pult` (`src/game/turm/bau.ts`).
 
 Etappe 2 und 3 stehen noch aus.

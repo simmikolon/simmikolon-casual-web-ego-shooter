@@ -84,7 +84,16 @@ export class Lagerraeume {
     if (!l || g.dead) return;
     const { phase, waveT } = g.director;
     if (l.karte === 'aus') {
-      if (phase === 'fight' && waveT > AB) this.vergibt(l);
+      const bote = g.turm!.auftraege.bote;
+      // (wem das Haus gehört, der braucht keine Karte)
+      if (g.turm!.pulte.unser && phase === 'fight' && waveT > AB) {
+        l.karte = 'hat';
+        g.sfx.play(kartenton);
+        g.notes.tick('OVERRIDE - THE STORAGE IS YOURS', GELB, 3);
+      } else if (bote !== undefined && phase === 'fight') {
+        // (der Kurier hat beide Karten)
+        if (bote) this.gibt(l, bote, 'HE CARRIES THE STORAGE CARD TOO');
+      } else if (phase === 'fight' && waveT > AB) this.vergibt(l);
       // (es kam keiner, der sie hätte tragen können)
       else if (phase === 'rest' && g.stations!.wave > 0) this.fort(l, g.altar.x, 1, g.altar.z);
     } else if (l.karte === 'traegt') {
@@ -98,10 +107,13 @@ export class Lagerraeume {
   private vergibt(l: Raum): void {
     const { g } = this;
     const e = g.enemies.find((o) => o.state === S_CHASE && TRAEGT.has(o.type));
-    if (!e) return;
+    if (e) this.gibt(l, e, 'ONE OF THEM HAS A KEYCARD');
+  }
+  private gibt(l: Raum, e: Enemy, sagt: string): void {
+    const { g } = this;
     this.traeger = e;
     l.karte = 'traegt';
-    g.notes.tick('ONE OF THEM HAS A KEYCARD', GELB, 3);
+    g.notes.tick(sagt, GELB, 3);
     g.flashes.push({ x: e.x, y: e.y + 1, z: e.z, radius: 5, col: GELB, t: 0, life: 0.4, ball: 0.2 });
   }
   private fort(l: Raum, x: number, y: number, z: number): void {
@@ -166,7 +178,8 @@ export class Lagerraeume {
       r.lights.add(x, y, z, 3.4, GELB[0] * 0.8, GELB[1] * 0.8, GELB[2] * 0.8);
     };
     const e = this.traeger;
-    if (e && e.state !== S_DYING) {
+    // (den Kurier zeichnet sein Auftrag)
+    if (e && e.state !== S_DYING && !e.bote) {
       const y = e.y + e.def.fly + e.def.h + 0.16;
       karte(e.x, y + 0.05 * Math.sin(time * 4), e.z, 0.42);
       r.add.beam(e.x, y + 0.3, e.z, e.x, y + 2.6, e.z, cam.x, cam.y, cam.z, 0.09, GELB[0], GELB[1], GELB[2], 0.26 + 0.08 * Math.sin(time * 7));

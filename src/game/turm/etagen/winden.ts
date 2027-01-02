@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { GELBLICHT, GOLDLICHT, innen, KABINE, KALT, PFOSTEN, RELAIS, WINDE, WINDEN, WINDEN_DUNKEL, WINDEN_DUNST, WINDENHALLE } from '../stile';
-import { koffer, lager, lauert, lehnt, licht, liegt, triebwerk } from '../zimmer';
+import { bewacht, geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, triebwerk } from '../zimmer';
 
 export function winden(): ArenaDef {
   const b = new Bau(48, 54);
@@ -83,6 +83,9 @@ export function winden(): ArenaDef {
   b.spiegel(4, 4, 34, 16, 0.5, { sky: true });
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'durchhalten');
+  geisel(b, z[8], 'segen', 'b', 'imp', 4);
+  bewacht(b, z[8]), bewacht(b, z[3]);
+  for (const i of [6, 2]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
   return b.def({
     id: 'turm-winden',
     name: 'THE MACHINE ROOM',
