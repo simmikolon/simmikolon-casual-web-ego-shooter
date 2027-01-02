@@ -55,7 +55,7 @@ const family = (stem: string): string[] => Object.keys(ALL).filter((n) => n.star
 /** Was erst im Spiel dazukommt: herabgefallene Leuchter, laufende Walzen, gesprungene Becken */
 function sonderbar(t: TurmDef | undefined): string[] {
   if (!t) return [];
-  const out: string[] = [];
+  const out: string[] = ['tu_geld'];
   for (const art of ['luester', 'glocke']) if (t.haengt.some((h) => h.art === art)) out.push('tu_' + art, `tu_${art}_liegt`);
   if (t.automaten.length) out.push('tu_walze0', 'tu_walze1', 'tu_walze2', 'tu_walze3', 'tu_walze_gold', 'tu_walze_herz', 'tu_walze_schachtel', 'tu_walze_tod', 'tu_walze_bombe', 'tu_automat_aus');
   if (t.sprengt.some((s) => s.art === 'becken')) out.push('tu_becken_riss', 'tu_becken_leer');

@@ -24,6 +24,7 @@ import { arrive } from './arrival';
 import { Duell } from './duell';
 import { Turmfahrt } from './turm';
 import { ChoiceMenu } from './menus/choice';
+import { LadenMenu } from './menus/laden';
 import { SettingsMenu } from './menus/settings';
 import { gateFor } from './pforte';
 import { Progress } from './progress';
@@ -53,6 +54,7 @@ export class App {
   readonly settings: Settings;
   readonly settingsMenu = new SettingsMenu(this);
   readonly choiceMenu = new ChoiceMenu(this);
+  readonly ladenMenu = new LadenMenu(this);
   /** Deathmatch: wogegen, wo und wie lange */
   readonly duell = new Duell(this);
   /** Der Turm: wo man einsteigt und wie weit man ist */

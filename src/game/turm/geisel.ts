@@ -1,5 +1,5 @@
 // Geiseln: In manchen Fluren kniet jemand, der noch lebt. Sobald man ihn sieht, läuft eine Uhr – aber nur, solange noch einer von denen in der Nähe ist,
-// die ihn fressen wollen. Hingehen genügt. Lohn: ein Segen, Leben oder ein seltener Kern. Läuft die Uhr ab, ist er tot; mehr passiert nicht.
+// die ihn fressen wollen. Hingehen genügt. Lohn: ein großer Batzen Geld – oder Leben oder ein seltener Kern und dazu etwas weniger Geld (kasse.ts). Läuft die Uhr ab, ist er tot; mehr passiert nicht.
 // Die eigenen Kugeln tun ihm nichts.
 import { clamp, rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -20,7 +20,7 @@ const TEMPO = 4.2,
   RENNT = 7;
 const GRUEN: RGB = [0.42, 1, 0.68],
   BERNSTEIN: RGB = [1, 0.72, 0.24];
-const GIBT = { segen: 'A BOON FOR YOUR MERCY', leben: 'SHE GIVES YOU HER LIGHT', kern: 'SHE HID SOMETHING FROM THEM' } as const;
+const GIBT = { geld: 'SHE GIVES YOU ALL SHE HAS', leben: 'SHE GIVES YOU HER LIGHT', kern: 'SHE HID SOMETHING FROM THEM' } as const;
 const tmpL: [number, number, number] = [1, 1, 1];
 const dir = { x: 0, z: 0 };
 
@@ -92,11 +92,13 @@ export class Geiseln {
     g.parts.burst(h.x, 0.9, h.z, 26, GRUEN, 3, 0.8, 0.04, 1.5);
     g.flashes.push({ x: h.x, y: 1, z: h.z, radius: 6, col: GRUEN, t: 0, life: 0.5, ball: 0 });
     const kern = h.lohn === 'kern' ? seltener(g) : null;
-    const lohn = h.lohn === 'kern' && !kern ? 'segen' : h.lohn;
-    g.notes.stage('FREED', 2.6, { look: 'glow', col: GRUEN, sub: GIBT[lohn].replace(/SHE/g, h.wer === 'b' ? 'HE' : 'SHE').replace('HER LIGHT', h.wer === 'b' ? 'HIS LIGHT' : 'HER LIGHT'), subCol: GRUEN, slight: true });
+    const lohn = h.lohn === 'kern' && !kern ? 'geld' : h.lohn;
+    const geld = g.turm!.kasse.lohn(lohn === 'geld' ? 'geisel' : 'dazu');
+    g.notes.stage('FREED', 2.6, { look: 'glow', col: GRUEN, sub: GIBT[lohn].replace(/SHE/g, h.wer === 'b' ? 'HE' : 'SHE').replace('HER LIGHT', h.wer === 'b' ? 'HIS LIGHT' : 'HER LIGHT') + ' - $' + geld, subCol: GRUEN, slight: true });
+    g.turm!.kasse.gibt(geld, h.x, 1, h.z);
+    if (lohn === 'geld') return;
     const fliegt = { x: h.x, y: 1, z: h.z, t: 0, ttl: 20, orbit: false, homing: true };
     if (kern) g.pickups.push({ ...fliegt, kind: 'core', core: kern });
-    else if (lohn === 'segen' && g.perkLeft) g.owed++;
     else if (g.lives < g.livesMax) g.pickups.push({ ...fliegt, kind: 'life' });
     else {
       g.maxHp += 15;

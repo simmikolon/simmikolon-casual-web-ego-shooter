@@ -13,6 +13,21 @@ export function klirr({ t, out, tone, burst }: Kit, vol: number): void {
   }
 }
 
+/** Ein Schein kommt an */
+export function raschelt({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 4200 + Math.random() * 1400, 1.1, t, 0.05, 0.12, out, 6400);
+  tone('triangle', 1870 + Math.random() * 240, 2240, t, 0.05, 0.025, out);
+}
+/** Die Schublade der Kasse springt auf */
+export function kassiert({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 1500, 2, t, 0.05, 0.5, out);
+  burst('lowpass', 500, 1, t + 0.05, 0.1, 0.5, out);
+  for (const [i, f] of [1568, 2093].entries()) {
+    tone('triangle', f, f, t + 0.06 + i * 0.07, 0.34, 0.12, out);
+    tone('sine', f * 2.01, f * 2.01, t + 0.06 + i * 0.07, 0.2, 0.03, out);
+  }
+}
+
 /** Der Aufzug ist da */
 export function gong({ t, out, tone }: Kit): void {
   for (const [d, f] of [[0, 880], [0.34, 698.5]] as const) {

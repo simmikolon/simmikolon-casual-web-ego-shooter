@@ -453,6 +453,8 @@ export class Rules {
 
   /** Was ein Segen tut, in einer Zeile – und was er aus dem Relikt gerade jetzt machen würde ('' = nichts Besonderes) */
   perkWords(id: PerkId): { desc: string; fits: string } {
+    // (im Turm zahlt sich Gier auch in Geld aus: turm/kasse.ts)
+    if (id === 'greed' && this.g.turm) return { desc: '+25% CASH, POINTS x1.5, -20 LIFE', fits: '' };
     if (this.arsenal) return { desc: id === 'calm' ? 'YOUR FRENZY COOLS MORE SLOWLY' : PERKS[id].desc, fits: '' };
     const form = this.relic.completes(id);
     const fits = form ? 'BECOMES: ' + form : '';
@@ -538,6 +540,7 @@ export class Rules {
     this.souls.add(SOUL_OF[e.type] * (e.mark !== null ? 2 : 1));
     this.loot.falls(e);
     (this.arsenal ?? this.relic).falls(e);
+    this.g.turm?.kasse.kill(e);
   }
 
   /** Was ein Großer bei sich trägt (die Beute des Fürsten fliegt einem zu) */

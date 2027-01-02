@@ -83,7 +83,7 @@ export function winden(): ArenaDef {
   b.spiegel(4, 4, 34, 16, 0.5, { sky: true });
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'durchhalten');
-  geisel(b, z[8], 'segen', 'b', 'imp', 4);
+  geisel(b, z[8], 'geld', 'b', 'imp', 4);
   bewacht(b, z[8]), bewacht(b, z[3]);
   for (const i of [6, 2]) b.alarm.push(mitte(b, z[i]));
   // ---- Hinterhalte

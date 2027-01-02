@@ -33,6 +33,7 @@ import { allScenery } from './art/deko';
 import { simulate } from './dev/sim';
 import { dropGates, skipAhead, standAt, testStation } from './dev/switches';
 import { fillZoo } from './dev/zoo';
+import { aufstiege } from './dev/aufstieg';
 import { Input } from './input';
 import { Perf } from './perf';
 import { TouchLayer } from './touchpad';
@@ -88,7 +89,9 @@ function boot(): void {
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__neongruft = { audio, game: () => app.game, mode: () => app.mode, show: () => app.show, helm, r };
 
   // Für die Balance: ?sim=N spielt N Partien im Zeitraffer und meldet die Ergebnisse
-  if (params.has('sim')) simulate(app);
+  if (params.has('sim') && !params.has('turm')) simulate(app);
+  // ... mit &turm=1 stattdessen N Aufstiege im Turm, samt Einkauf
+  if (params.has('sim') && params.has('turm')) aufstiege(app);
 
   // Für Tests: ?bot&t=45 spult 45 Spielsekunden vor
   if (app.bot && !params.has('deathmatch') && !params.has('turm')) {
@@ -116,7 +119,7 @@ function boot(): void {
   }
 
   // Zum Testen: ?turm=3 beginnt gleich auf der dritten Etage des Turms
-  if (params.has('turm') && !app.zoo) {
+  if (params.has('turm') && !app.zoo && !params.has('sim')) {
     app.turm.ausUrl();
     if (app.bot) skipAhead(app.game, app.pilot);
     else testStation(app.game);
@@ -162,6 +165,10 @@ function boot(): void {
 
         case 'choice':
           app.choiceMenu.update(dt, want);
+          break;
+
+        case 'laden':
+          app.ladenMenu.update(dt);
           break;
 
         case 'settings':

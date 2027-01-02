@@ -42,6 +42,16 @@ const karte = (): Pix =>
     for (const x of [10, 12, 14]) p.rect(x, 23, 1, 2, SCHWARZ);
     p.rect(24, 14, 14, 2, GOLD[1]), p.rect(24, 18, 10, 2, GOLD[1]), p.rect(31, 22, 8, 5, emi('#fff0b0'));
   });
+/** Ein Bündel Scheine: kaltes Grün, ein Schädel im Oval, eine Banderole */
+const SCHEIN = ramp('#0c2a1c', '#1b4a31', '#327350', '#5ba57a', '#a4dcb4');
+const geld = (): Pix =>
+  bild(36, 20, (p) => {
+    kiste(p, 2, 4, 33, 15, SCHEIN, 1), kiste(p, 0, 1, 33, 15, SCHEIN, 3);
+    p.rect(2, 3, 29, 1, SCHEIN[1]), p.rect(2, 13, 29, 1, SCHEIN[1]);
+    p.ball(11, 8, 4.6, 4.4, SCHEIN);
+    for (const x of [9.4, 12.6]) p.disc(x, 8, 1, 1.1, SCHEIN[0]);
+    p.rect(20, 1, 6, 15, HEMD[3]), p.rect(20, 1, 1, 15, HEMD[1]);
+  });
 /** Die Tür zum Lager: Panzerstahl, quer verriegelt, ein Auge von einem Leser */
 const lagertor = (): Pix => {
   const p = new Pix(128, 160);
@@ -204,6 +214,7 @@ const tafel = (text: string, farbe: number, grund = KOHLE): Pix =>
 
 export const turmSechsDeko: Deko = {
   tu_karte: karte,
+  tu_geld: geld,
   tu_lagertor: lagertor,
   tu_fachwand: fachwand,
   tu_anlage_zu: () => anlage('zu'),

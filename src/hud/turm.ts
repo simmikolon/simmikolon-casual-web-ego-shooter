@@ -2,7 +2,9 @@
 import { DIFFICULTIES } from '../game/difficulty';
 import type { Game } from '../game/game';
 import type { Renderer, RGB } from '../gfx/renderer';
+import { GELD } from '../game/turm/kasse';
 import type { Ui } from '../hud';
+import type { Frame } from './frame';
 import { ASH, barb, BONE, ease, ember, HOT, HOT_INK, IRON, plate, pointers, row, STEEL_INK, tally, ticks, word } from './eisen';
 import { COL_W, dim, inked, keyLine, mmss, tagline, WHITE } from './kit';
 import { badge } from './knoepfe';
@@ -17,7 +19,7 @@ export interface TurmUi {
   nr: number;
   von: number;
   /** ein angefangener Aufstieg ist gewählt: das hat man bei sich (sonst null) */
-  stand: { hp: number; waffen: number; score: number } | null;
+  stand: { hp: number; waffen: number; score: number; geld: number } | null;
   sel: number;
   nachSel: number;
 }
@@ -85,7 +87,7 @@ export function drawTurm(r: Renderer, ui: Ui): void {
       hud.fill(X, y, 11, 6, [0.03, 0.03, 0.05]);
       hud.fill(X + 1, y + 1, 9, 4, i === nr ? NEON : i < nr ? [0.16, 0.2, 0.26] : [0.3, 0.27, 0.2], i === nr ? 0.7 : 0);
     }
-    inked(hud, sel === TURM_STUFE ? diff.desc : stand ? `${stand.hp} HEALTH - ${stand.waffen} WEAPONS - ${stand.score} POINTS` : nr ? 'YOU ARRIVE ARMED FOR THIS FLOOR' : 'PISTOL, MACHETE - THE REST LIES UPSTAIRS', cx, y + 10, 1, ASH, 0.5);
+    inked(hud, sel === TURM_STUFE ? diff.desc : stand ? `${stand.hp} HEALTH - $${stand.geld} - ${stand.waffen} WEAPONS - ${stand.score} POINTS` : nr ? 'YOU ARRIVE ARMED FOR THIS FLOOR' : 'PISTOL, MACHETE - THE REST LIES UPSTAIRS', cx, y + 10, 1, ASH, 0.5);
   }
   const back = sel === TURM_BACK,
     go = sel === TURM_GO;
@@ -98,6 +100,17 @@ export function drawTurm(r: Renderer, ui: Ui): void {
   if (!ui.pad) return;
   badge(r, 'B', x0 + BACK_W - 4, FOOT_Y + FOOT_H / 2);
   if (go) badge(r, 'A', gx + gw - 4, FOOT_Y + FOOT_H / 2);
+}
+
+// ---------------------------------------------------------------- Unterwegs
+
+/** Oben links neben der Zeit: was er hat – und daneben, was eben dazukam */
+export function drawGeld({ r, g }: Frame, x: number, y: number): void {
+  const { zeigt, neu } = g.turm!.kasse;
+  const da = '$' + zeigt,
+    k = Math.min(1, neu.t * 2);
+  r.hud.text(da, x, y, 1, GELD, 0, 0.15 + 0.5 * k);
+  if (k > 0) r.hud.text('+' + neu.n, x + r.hud.textWidth(da) + 6, y, 1, [GELD[0] * k, GELD[1] * k, GELD[2] * k], 0, 0.5 * k);
 }
 
 // ---------------------------------------------------------------- Danach

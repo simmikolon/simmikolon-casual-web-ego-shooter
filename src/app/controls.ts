@@ -7,6 +7,7 @@ import type { Controls } from '../game/entities';
 import { DEAD_GO, deadHit, PAUSE_QUIT, pauseHit, settingsButtonHit } from '../hud';
 import { BROOD_FIGHT, broodHit } from '../hud/brut';
 import { DUELL_GO, duellHit, NACH_AGAIN, nachHit } from '../hud/duell';
+import { ladenHit, WEITER } from '../hud/laden';
 import { arenaHit } from '../hud/titel';
 import { ENDE_AGAIN, endeHit, TURM_GO, turmHit } from '../hud/turm';
 import type { App } from './app';
@@ -33,6 +34,7 @@ export function listen(app: App): void {
     if (app.mode === 'dead' && app.game.turm) return endeHit(r.W, r.H, x, y) > ENDE_AGAIN;
     if (app.mode === 'dead' && app.game.match) return nachHit(r.W, r.H, x, y) > NACH_AGAIN;
     if (app.mode === 'title') return !(app.page === 'arenen' && app.canStart && arenaHit(r.W, r.H, x, y, ARENAS.length).go);
+    if (app.mode === 'laden') return ladenHit(r.W, r.H, x, y, app.ladenMenu.n).zeile !== WEITER;
     if (app.mode === 'brut') return broodHit(r.W, r.H, x, y).row !== BROOD_FIGHT;
     if (app.mode === 'dead') return !app.canStart || deadHit(r.W, r.H, x, y).row > DEAD_GO;
     return false;

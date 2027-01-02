@@ -21,6 +21,7 @@ import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
 import type { CoreKind } from '../data/arms';
 import type { RGB } from '../../gfx/renderer';
+import { doppelt } from '../turm/laden';
 import { BolzenFlug } from './bolzen';
 import { Casings, type Huelse } from './casings';
 import { Granaten } from './granaten';
@@ -819,7 +820,7 @@ export class Arsenal {
 
   // ---------------------------------------------------------------- Fundstücke
 
-  /** Er bekommt diese Waffe – oder, hat er schon eine, die zweite für die linke Hand. Hat er alles, gibt es Munition. `still`: ohne Fanfare */
+  /** Er bekommt diese Waffe – oder, hat er schon eine, die zweite für die linke Hand. Hat er alles, gibt es Munition – im Turm Geld, wenn er die nicht braucht. `still`: ohne Fanfare */
   nimm(id: WaffenId, still = true): void {
     const { g } = this;
     const d = WAFFEN[id];
@@ -833,7 +834,11 @@ export class Arsenal {
       // (auch seine andere Munition verschießt er jetzt mit beiden)
       for (const b of this.besitz.values()) if (WAFFEN[b.id].statt === id) b.haende.push(hand(-1, WAFFEN[b.id].magazin));
     } else {
-      if (d.kaliber) this.munition(d.kaliber, KALIBER[d.kaliber].start);
+      if (g.turm && (!d.kaliber || KALIBER[d.kaliber].most - this.vorrat[d.kaliber] < KALIBER[d.kaliber].start / 2)) {
+        const n = doppelt(id);
+        g.turm.kasse.gibt(n, g.x + Math.cos(g.yaw), g.y + 0.4, g.z + Math.sin(g.yaw));
+        g.notes.tick(`${d.eine.name} SOLD - $${n}`, d.col, 2.4);
+      } else if (d.kaliber) this.munition(d.kaliber, KALIBER[d.kaliber].start);
       return;
     }
     if (d.kaliber) this.vorrat[d.kaliber] = Math.min(KALIBER[d.kaliber].most, this.vorrat[d.kaliber] + KALIBER[d.kaliber].start);

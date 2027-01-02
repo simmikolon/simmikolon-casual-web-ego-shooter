@@ -1,7 +1,7 @@
 // Der Autopilot (?bot): spielt für Tests und Bildschirmfotos (main.ts), im Rauchtest und in den Balance-Läufen (?sim).
 // Er liest das Spiel und liefert dieselbe Eingabe wie ein Mensch (controls); was er kann, steht in skill.
 import { STEP_UP } from './game/arena';
-import { WAFFEN, type WaffenId } from './game/data/arsenal';
+import { KALIBER, WAFFEN, type WaffenId } from './game/data/arsenal';
 import type { Controls, Enemy } from './game/entities';
 import type { Game } from './game/game';
 import { METEOR_R } from './game/mechanics/hell';
@@ -568,5 +568,26 @@ export class Bot {
     if (relic.offer) relic.choose(Math.floor(Math.random() * (relic.offer.length + (g.core ? 1 : 0))));
     if (g.pact.offer) g.pact.sign(g.pact.offer[Math.floor(Math.random() * g.pact.offer.length)]);
     if (g.choice) g.takePerk(g.choice[Math.floor(Math.random() * g.choice.length)]);
+    if (g.turm?.laden?.offen) {
+      this.kauft(g);
+      g.turm.laden.offen = false;
+    }
+  }
+
+  /** Im Laden des Turms: erst Munition, wenn etwas fast leer ist, dann Segen und Waffen, wie es kommt (Segen etwas öfter), bis das Geld nicht mehr reicht */
+  kauft(g: Game): void {
+    const laden = g.turm!.laden!,
+      a = g.rules.arsenal!;
+    for (const k of a.kaliber) {
+      if (a.vorrat[k] > KALIBER[k].most * 0.25) continue;
+      const w = laden.waren.munition.find((w) => w.cal === k);
+      if (w) laden.kauf(w);
+    }
+    for (;;) {
+      const [segen, waffen] = (['segen', 'waffen'] as const).map((b) => laden.waren[b].filter((w) => laden.geht(w)));
+      const was = segen.length && (!waffen.length || Math.random() < 0.6) ? segen : waffen;
+      if (!was.length) return;
+      laden.kauf(was[Math.floor(Math.random() * was.length)]);
+    }
   }
 }

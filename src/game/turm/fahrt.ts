@@ -9,6 +9,9 @@ export const DAUER = 9;
 /** Abstand der Ringe (Schritt), und so viele davon kommen vorbei */
 const RING = 3.4,
   RINGE = 17;
+/** Auf halbem Weg fährt er am schnellsten. Dort bleibt er, solange der Laden offen ist (laden.ts): Die Ringe ziehen weiter vorbei, so lange man will */
+const MITTE = 0.4 + (DAUER - 1) / 2,
+  VOLL = (1.875 / (DAUER - 1)) * RING * RINGE;
 /** Bleibt er stecken, dann nach so langer Zeit (s) */
 const STECKT = 6.1;
 const BERNSTEIN: RGB = [1, 0.72, 0.26];
@@ -24,6 +27,8 @@ const LICHT: RGB = [1, 1, 1];
 
 export class Fahrt {
   t = 0;
+  /** So viel Schacht (Schritt) zog vorbei, während er auf halbem Weg blieb */
+  private mehr = 0;
   constructor(
     private readonly g: Game,
     private readonly von: number,
@@ -46,6 +51,12 @@ export class Fahrt {
   }
   get oben(): boolean {
     return this.t >= DAUER;
+  }
+
+  /** Der Laden ist offen */
+  gleitet(dt: number): void {
+    if (this.t < MITTE) this.t = Math.min(MITTE, this.t + dt);
+    else this.mehr += (dt * VOLL) / (this.steckt ? this.bahn(STECKT) : 1);
   }
 
   update(dt: number): void {
@@ -74,7 +85,7 @@ export class Fahrt {
       balken(x - 0.09, z, x + 0.09, z, -14, 16, EISEN);
       balken(x, z - 0.09, x, z + 0.09, -14, 16, EISEN_HELL);
     }
-    const lauf = this.weg * RING * RINGE;
+    const lauf = this.weg * RING * RINGE + this.mehr;
     for (let k = -3; k < 5; k++) {
       const y = k * RING + RING - (lauf % RING);
       for (const [ax, az, bx, bz] of [[X0, Z0, X1, Z0], [X0, Z0, X0, Z1], [X1, Z0, X1, Z1]]) {

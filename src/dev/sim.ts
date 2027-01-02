@@ -4,17 +4,23 @@ import type { App } from '../app/app';
 import { CORE_KINDS } from '../game/data/arms';
 import { DIFFICULTIES } from '../game/difficulty';
 import { Game } from '../game/game';
+import type { Bot } from '../bot';
 import { params } from '../params';
 import { testLimits, testArms, testPerks } from './switches';
 
+/** So gut ist der Autopilot: &turn, &noise, und was er benutzen darf */
+export function geuebt({ skill }: Bot): void {
+  skill.turn = Number(params.get('turn') ?? 3.5);
+  skill.noise = Number(params.get('noise') ?? 0.07);
+  skill.cores = params.get('cores') !== '0';
+  skill.alt = params.get('alt') !== '0';
+  skill.dash = params.get('dash') !== '0';
+  skill.ram = params.get('rammen') !== '0';
+}
+
 /** Spielt die Partien durch. Danach steht eine frische Partie bereit. */
 export function simulate(app: App): void {
-  app.pilot.skill.turn = Number(params.get('turn') ?? 3.5);
-  app.pilot.skill.noise = Number(params.get('noise') ?? 0.07);
-  app.pilot.skill.cores = params.get('cores') !== '0';
-  app.pilot.skill.alt = params.get('alt') !== '0';
-  app.pilot.skill.dash = params.get('dash') !== '0';
-  app.pilot.skill.ram = params.get('rammen') !== '0';
+  geuebt(app.pilot);
   const runs = Number(params.get('sim') || 5);
   // so lange (s) darf eine Partie höchstens dauern
   const simMax = Number(params.get('simmax') || 900);

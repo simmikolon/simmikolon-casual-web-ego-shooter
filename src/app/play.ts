@@ -82,6 +82,11 @@ export function play(app: App, dt: number, want: Intent): void {
     app.choiceMenu.open(app.game.pact.offer.length + 1, 0);
     return;
   }
+  if (turm?.laden?.offen) {
+    // im Aufzug zwischen zwei Etagen: Der Laden macht auf, und das Spiel hält an, bis man genug gesehen hat
+    app.ladenMenu.open();
+    return;
+  }
   if (app.game.rules.done) {
     // (im Turm geht es mit dem Aufzug weiter, bis aufs Dach)
     if (turm && !turm.def.dach) app.turm.hinauf();

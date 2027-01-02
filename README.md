@@ -137,8 +137,8 @@ Startseite führt `DEATHMATCH` zur Aufstellung; `↑` `↓` bewegt die Marke, `�
 ### Der Turm
 
 Ein Versuch: Heiligabend im Corvin Tower, ganz unten in der Lobby, und der einzige Weg führt nach oben. Gespielt wird mit den
-[klassischen Waffen](#die-klassischen-waffen), anfangs nur mit Pistole und Machete; alles andere liegt auf den Etagen. Wer fällt, beginnt die Etage noch einmal mit dem, womit er sie betreten hat.
-Und wer aufhört, macht später dort weiter: Mit jeder Fahrt im Aufzug merkt sich der Browser die nächste Etage samt Waffen, Leben, Segen und Punkten. Auf der Seite des Turms steht
+[klassischen Waffen](#die-klassischen-waffen), anfangs nur mit Pistole und Machete; alles andere liegt auf den Etagen oder ist im Aufzug zu kaufen. Wer fällt, beginnt die Etage noch einmal mit dem, womit er sie betreten hat, auch mit dem Geld.
+Und wer aufhört, macht später dort weiter: Mit jeder Fahrt im Aufzug merkt sich der Browser die nächste Etage samt Waffen, Leben, Segen, Geld und Punkten, und nach jedem Kauf im Laden noch einmal. Auf der Seite des Turms steht
 dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sich dabei ändern.
 
 | Etage | Kampfplätze | Wellen | |
@@ -168,7 +168,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | `THE ROOF` | Landeplatz | 3 | am Ende `THE LANDLORD` |
 
 - **Flure:** Zwischen den Kampfplätzen liegen verwinkelte Zimmer. Dort kommt keine Welle, aber es wartet etwas darin – und dort liegen Waffen, Munition und Herzen.
-- **Kampfplätze:** Hinter dem Spieler fällt das Rolltor; sind die Wellen überstanden, öffnet sich das nächste, zuletzt der Aufzug. Er bringt die Hälfte des fehlenden Lebens zurück, und oben gibt es einen Segen.
+- **Kampfplätze:** Hinter dem Spieler fällt das Rolltor; sind die Wellen überstanden, öffnet sich das nächste, zuletzt der Aufzug. Er bringt die Hälfte des fehlenden Lebens zurück.
 - **Glas:** Viele Räume trennen nur Scheiben. Man sieht hindurch und schießt hindurch – dann zerspringen sie, und der Weg ist frei, auch für die Brut, die sich
   ihrerseits dagegen wirft. Ein Schub, die Machete und jede Explosion schaffen es auch. Panzerglas zwischen zwei Kampfplätzen und die Fenster nach draußen halten
   (`src/game/turm/glas.ts`).
@@ -208,7 +208,11 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Keycards und Lager:** Auf sechs Etagen liegt neben einem Kampfplatz ein verschlossenes Lager. Einer von denen, die kommen, trägt die Karte; fällt er, fliegt sie einem zu, und die Tür
   geht auf, sobald man davorsteht (`src/game/turm/lager.ts`). Darin liegen ein Segen und eine Waffe oder ein **seltener Kern** für die klassischen Waffen, der bis aufs Dach bleibt:
   Kettenblitz, Explosion oder Feuer bei jedem sechsten bis achten Kill, schnelleres Nachladen, mehr Munition, eine schärfere Machete (`src/game/weapons/kerne.ts`).
-- **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt einen Segen, Leben oder einen seltenen Kern (`src/game/turm/geisel.ts`).
+- **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt viel Geld – oder Leben oder einen seltenen Kern und dazu etwas weniger Geld (`src/game/turm/geisel.ts`).
+- **Geld:** Wer fällt, bezahlt. Scheine fliegen einem zu, niemand muss sie einsammeln. Dazu gibt es Geld für jede geschaffte Etage und besonders viel für Geiseln. Der Kontostand steht grün
+  neben der Zeit; mit den Punkten hat er nichts zu tun (`src/game/turm/kasse.ts`).
+- **Der Laden:** Auf jeder Fahrt geht im Aufzug der `COMPANY STORE` auf: Waffen, die man noch nicht hat, Munition und vier Segen zur Wahl. Die Stadt zieht dahinter weiter vorbei, und man hat so viel
+  Zeit, wie man will. Wer nichts braucht, drückt einmal auf `CONTINUE` (`src/game/turm/laden.ts`, gezeichnet in `src/hud/laden.ts`).
 - **Kameras und Wachräume:** Ab `FLOOR 09` sind Kameras auf den meisten Etagen zu Hause. Wer zu lange im hellen Fleck einer Kamera steht, löst Alarm aus; ein Schuss holt sie herunter
   (`src/game/turm/kamera.ts`). Oder man biegt in den Wachraum ab und bleibt kurz am Pult: Dann gehen Kameras und Lichtschranken aus, und die Geschütze wechseln die Seite (`pult.ts`).
 - **Alarm:** Er hat drei Stufen und bleibt die ganze Etage lang bestehen; drei Lampen unter dem Radar zeigen ihn. Erst kommt ein Trupp, dann zwei, beim dritten Mal heißt es `LOCKDOWN`:
@@ -219,7 +223,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Wohin es damit geht**, steht in [docs/turm-ideen.md](docs/turm-ideen.md), nach welchen Regeln, in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
-- **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
+- **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang (und solange der Laden offen ist) außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).
 - **Aussicht:** Hinter den Fenstern liegt ringsum die Stadt, aus der Höhe der jeweiligen Etage gesehen: unten steht man zwischen den Fassaden, oben darüber, mit Verkehr, Blaulicht
   am Fuß des Turms und Schnee. Ausgerechnet wird sie in `src/art/himmel/hochhaus.ts`, gezeichnet in `src/gfx/himmel/stadt.ts`.
   Nur im Aquarium ist es die Tiefsee (`src/art/himmel/tiefsee.ts`, `src/gfx/himmel/tiefsee.ts`): Lichtschächte, Schwärme, eine versunkene Stadt und das Tier, das in knapp
@@ -1976,7 +1980,7 @@ src/
                    zurück in den Titel); Eingaben, Menüs, Bild und Klang bekommen die App übergeben
     controls.ts    Eingaben: der Mensch am Steuer, globale Tasten, was sie in den Menüs bedeuten
     play.ts        ein Bild lang spielen
-    menus/         die übrigen Zustände, je eine Datei: title.ts, brut.ts (Raum der Brut), paused.ts, choice.ts (Segenswahl),
+    menus/         die übrigen Zustände, je eine Datei: title.ts, brut.ts (Raum der Brut), paused.ts, choice.ts (Segenswahl), laden.ts (der Laden im Turm),
                    settings.ts (Einstellungen), dead.ts – gezeichnet werden sie in hud.ts und hud/
     pforte.ts      das Tor vor allem anderen (ab 18); recht.ts: die Links zu Impressum und Datenschutz
     picture.ts     ein Bild zeichnen: Kamera, Welt, Helm, HUD (Werte dafür: ui.ts), Nachbearbeitung
@@ -1988,13 +1992,13 @@ src/
     store.ts       was der Browser sich merkt (localStorage)
   bot.ts           der Autopilot (?bot, ?sim)
   dev/             Hilfen zum Testen: switches.ts (Schalter der Adresse, die an der Partie drehen),
-                   sim.ts (?sim), zoo.ts (?zoo), art.ts (?debug=art)
+                   sim.ts (?sim), aufstieg.ts (?sim mit &turm: Aufstiege im Turm), zoo.ts (?zoo), art.ts (?debug=art)
   params.ts        die Schalter in der Adresse
   hud.ts           HUD und Menüs zeichnen
   hud/             pforte.ts (das Tor: ab 18), titel.ts (der Titel: Startseite und Arenen), brut.ts (die Tafel im Raum der Brut), einstellungen.ts (ihre vier Seiten),
                    knoepfe.ts (Knöpfe auf den Schaltflächen, der gezeichnete Controller), eisen.ts (womit alle Menüs zeichnen: Eisenplatten, Glut, Lettern,
                    Schädel als Zeiger); arena.ts (Texte, Anzeigen, Radar);
-                   duell.ts (Deathmatch: Aufstellung, Anzeige im Kampf, Tafeln);
+                   duell.ts (Deathmatch: Aufstellung, Anzeige im Kampf, Tafeln); laden.ts (der Laden im Aufzug des Turms);
                    dash.ts (der Schub: Leiste mit den Ladungen, Zähler am Fadenkreuz, Tempolinien);
                    notes.ts (was das Spiel sagt: Bühne, Zuruf, Ticker, Karte), lettering.ts (der Auftritt eines Titels);
                    relic.ts (das Relikt, seine Anzeige und seine Karten am Altar), arsenal.ts (die klassischen Waffen und ihre Anzeige), hand.ts (Wiegen, Licht und Feuer der Waffe),
@@ -2545,7 +2549,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?andrang=0.3` – so voll ist der Turm (1 = wie ursprünglich gedacht; sonst gilt je Stufe, was in `src/game/turm/probe.ts` steht)
 - `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 23) mit passender Bewaffnung; `&station=4` an deren vierter Station,
-  mit `&bot` spielt der Autopilot, `&t=40` spult vor
+  mit `&bot` spielt der Autopilot, `&t=40` spult vor. `&geld=500` gibt so viel Geld mit, und `&fahrt` beginnt im Aufzug zu dieser Etage, also im Laden: `?turm=5&fahrt&geld=800`
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,
   Unke, Glöckner, der Marodeur mit seinen beiden Flaschenteufeln und der Langfinger; `?zoo=grauen`: Wiedergänger – einer
@@ -2563,6 +2567,9 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   Schritte Spielzeit, damit die Lampe brennt und Türen offen stehen
 - `&visier` – schaltet für diesen Besuch das Helm-Visier ein (`&visier=0`:
   aus), gleich was eingestellt ist
+- `?sim=3&turm=1` – der Autopilot steigt dreimal im Zeitraffer durch den Turm und kauft unterwegs ein; in der Konsole steht je Etage als JSON, was er verdient, gekauft und ausgehalten hat.
+  `&bis=23` ist die letzte Etage (sonst acht), `&versuche=4`, so oft darf er auf einer fallen; mit `&laden=0` kauft er nichts, mit `&laden=segen` bekommt er stattdessen nach jeder Etage einen
+  Segen umsonst, wie vor dem Laden. Ein ungeschickter Spieler ist `&turn=2&noise=0.3&rammen=0` (`src/dev/aufstieg.ts`)
 - `?sim=5` – spielt 5 Partien im Zeitraffer, Ergebnis in der Konsole
   (`&cores=0` / `&alt=0` / `&dash=0`: der Bot ignoriert Kerne, die Entladung (oder den Zweitschuss)
   bzw. den Schub; `&rammen=0`: er benutzt ihn nur zum Ausweichen; `&arena=2` für die Glutkrypta, `&arena=3` fürs Beinhaus,

@@ -18,7 +18,7 @@ Der Turm ist ein schneller Shooter. Jede neue Mechanik muss sich daran messen la
 4. **Nie warten.** Kein Auftrag hat Leerlauf: Solange er läuft, kommt Brut. Nach höchstens einer Minute ist er vorbei.
 5. **Optional heißt optional.** Wer Lager, Geiseln und Wachräume auslässt, kommt trotzdem nach oben, nur schwächer.
 6. **Nicht überall.** Etwa jeder dritte Kampfplatz hat einen Auftrag, jede Etage ab der zweiten genau einen (`FLOOR 21` zwei, `FLOOR 31` keinen). Das reine Gefecht bleibt der Normalfall.
-7. **Stärker wird man durch Auswahl, nicht durch Masse.** Keine stärkeren Waffen, keine größeren Wellen zum Ausgleich.
+7. **Stärker wird man durch Auswahl, nicht durch Masse.** Das gilt auch im Laden: Für alles reicht das Geld lange nicht. Keine stärkeren Waffen, keine größeren Wellen zum Ausgleich.
 8. **Eine Kombination gibt Druck oder eine Gelegenheit, nie einen weiteren Pflichtschritt.** An einem Ort treffen sich höchstens drei Dinge.
 9. **Zeichen sind bernstein, cyan, grün oder violett**, nicht rot. Rot ist schon das Blut.
 
@@ -60,7 +60,7 @@ Ein Kampfplatz hat statt der gewöhnlichen Welle eine Aufgabe. Ist sie erfüllt,
 
 - In manchen Fluren kniet jemand, der noch lebt, und um ihn stehen die, die ihn fressen wollen.
 - Sobald man ihn sieht, läuft eine Uhr. Sie steht, solange niemand mehr bei ihm ist. Läuft sie ab, ist er tot – brutal, aber ohne Strafe.
-- Hingehen genügt. Lohn: ein **Segen**, **Leben** (ein Lebenslicht, sonst volle Heilung und mehr Höchstleben) oder ein **seltener Kern**.
+- Hingehen genügt. Lohn: ein **großer Batzen Geld**, ungefähr so viel, wie dort ein Segen kostet – oder **Leben** (ein Lebenslicht, sonst volle Heilung und mehr Höchstleben) oder ein **seltener Kern**, und dazu halb so viel Geld.
 - Die eigenen Kugeln tun ihm nichts. Aufpassen zu müssen, würde bremsen.
 
 ### Sicherheitssysteme
@@ -127,6 +127,37 @@ Fünf Fürsten warten im Turm: auf `FLOOR 13`, `19`, `23`, `30` und auf dem Dach
 - **Der große Ventilator** am Ausgang saugt. Er braucht gut zwanzig Treffer oder ein paar Sprengungen, dann steht er für immer, und man geht zwischen den Flügeln hindurch zum Aufzug. Ein letztes Gefecht gibt es nicht.
 - **Unterwegs:** Dampfventile, Bodengitter mit Blick in die Büros darunter, eine Filterkammer, der Luftwäscher mit Sprinklern und Schaltkästen, ein offener Schacht und eine Geisel (Leben).
 
+### Geld
+
+Wer fällt, bezahlt. Die Scheine fliegen einem zu, niemand muss sie einsammeln. Der Kontostand steht grün oben links neben der Zeit. Mit den Punkten hat er nichts zu tun.
+
+| Wofür | Wie viel |
+| --- | --- |
+| **Gegner** | je gefährlicher, desto mehr: 2 $ je Punkt Gefährlichkeit (`cost`). Auf Stufen, auf denen weniger kommen, ist jeder entsprechend mehr wert |
+| **Fürst, Jäger, Kurier** | 300, 200 und 40 $, auf jeder Stufe gleich, denn sie kommen immer einzeln |
+| **Geschaffte Etage** | 150 $ in der Lobby, 10 $ mehr je Etage |
+| **Geisel** | 400 $ und 50 $ mehr je Etage, wo es nur Geld gibt (`FLOOR 08`, `28`, `36`); 200 $ und 25 $ mehr je Etage zu Leben oder Kern |
+| **Doppelter Fund** | Munition. Ist davon genug da, 40 % des Ladenpreises (`SHOTGUN SOLD - $60`) |
+
+- Was man nicht ausgibt, bleibt. Wer stirbt, beginnt die Etage mit dem Geld, mit dem er sie betreten hat.
+- `GREED` bringt im Turm zusätzlich ein Viertel mehr Geld je Gegner.
+
+### Der Laden im Aufzug
+
+Auf jeder Fahrt geht im gläsernen Aufzug der `COMPANY STORE` von selbst auf. Er ist aus dunklem Glas: Die Stadt zieht dahinter weiter vorbei, so lange man will. Erst wenn man ihn verlässt, fährt der Aufzug zu Ende, und der Hausherr spricht.
+
+| Bereich | Was es gibt |
+| --- | --- |
+| **Waffen** | die fünf neuesten, die man noch nicht hat, auch das Paar für beide Hände und besondere Munition für eine Waffe, die man trägt. Die meisten gibt es, bevor sie irgendwo auf den Etagen liegen. 150 bis 700 $ |
+| **Munition** | alles auffüllen, oder kistenweise, was am leersten ist. 40 bis 80 $ je Kiste |
+| **Segen** | vier zur Wahl, einer davon immer zum Schub, jeder einmal je Fahrt. Der erste kostet 150 $, der zehnte rund 350, der zwanzigste rund 720. Gehen sie aus, gibt es mehr Höchstleben und ein Lebenslicht |
+
+- **Überspringen:** `CONTINUE` ist vorgewählt, ein Druck genügt. `Esc`, `Q`, Rechtsklick und `B` tun dasselbe.
+- **Bedienen:** links/rechts wechselt den Bereich, hoch/runter bewegt die Marke, Enter kauft. Maus und Finger tippen direkt an, was sie wollen.
+- **Kein Segen mehr umsonst** nach jeder Etage. Was Fürsten, Lager, Jäger, Lockdown und die Seelenschale am Waffenschrank geben, bleibt geschenkt.
+- **Gespeichert** wird nach jedem Kauf. Wer im Laden aufhört, steht beim Weiterspielen wieder im Laden.
+- **Vor `FLOOR 31`** fährt der Aufzug genauso lange weiter und bleibt erst stecken, wenn man den Laden verlassen hat.
+
 ### Was ineinandergreift
 
 Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
@@ -140,6 +171,7 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 | **Kamera + Haltezone** | sie sieht dem Kreis zu: Wer sie hängen lässt, hält ihn auch gegen den Wachdienst | 21 |
 | **Durchhalten + Lager** | der Aufzug kommt gleich, die Karte läuft herum: holen oder überleben? | 17, 25 |
 | **Gefecht + Geisel** | sie kniet auf dem Kampfplatz selbst; im Treibhaus lässt man sie allein, solange man den Kreis hält | Lobby, 34 |
+| **Alles + Laden** | Lager, Geiseln, Jäger und Lockdown lohnen sich doppelt: Wer abbiegt, kauft auf der nächsten Fahrt mehr | überall |
 | **Lockdown + Auftrag** | die Welle geht weiter, und der Lockdown kommt obendrauf: am besten hebt man ihn sich für einen Flur auf | alle mit Kameras |
 | **Sprinkler + Schaltkasten** | der Strom trifft den ganzen nassen Raum statt nur die Nächsten | 04, 09, 15, 17, 20, 21, 31, 32, 36 |
 | **Gasflasche oder Feuerteufel + Sprinkler** | die Explosion und jeder Feuerball lösen den Regen aus, und der löscht sie | wie oben |
@@ -177,7 +209,7 @@ Kameras und Lichtschranken melden, wen sie erwischen, und das Haus merkt es sich
 
 ## Stand
 
-Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht. Hinterhalte ohne „(Flur)“ kommen mitten in einer Welle.
+Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht, `?turm=N&fahrt&geld=500` beginnt im Laden auf der Fahrt dorthin. Hinterhalte ohne „(Flur)“ kommen mitten in einer Welle.
 
 | Etage | `?turm=` | Auftrag | Optional | Kameras | Hinterhalte | Sprinkler |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -185,7 +217,7 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 02` | 2 | Kurier | | | Aufzug (Flur), Decke | |
 | `FLOOR 04` | 3 | Durchhalten | Geisel (Leben) | | Glas (Flur), Glas | Großraum |
 | `FLOOR 06` | 4 | Halten | Lager (Kern) | | Aufzug (Flur), Decke | |
-| `FLOOR 08` | 5 | Kurier | Geisel (Segen) | | Decke (Flur), Glas | |
+| `FLOOR 08` | 5 | Kurier | Geisel (Geld) | | Decke (Flur), Glas | |
 | `FLOOR 09` | 6 | Abschalten | Wachraum | ja | | Saal |
 | `FLOOR 11` | 7 | Durchhalten | Lager (Segen, Waffe) | ja | | |
 | `FLOOR 13` | 8 | Halten | Geisel (Leben) | | Decke (Flur), Aufzug (Flur) | |
@@ -197,12 +229,12 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 23` | 14 | Kurier | Wachraum | ja | | |
 | `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe), zugleich | | Decke (Flur), Decke | |
 | `FLOOR 27` | 16 | Kurier | Wachraum | ja, und Lichtschranken | | |
-| `FLOOR 28` | 17 | Halten | Geisel (Segen) | | Decke (Flur), Decke | |
+| `FLOOR 28` | 17 | Halten | Geisel (Geld) | | Decke (Flur), Decke | |
 | `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja | Glas (Flur) | |
 | `FLOOR 31` | 19 | keiner, hindurchkommen | Geisel (Leben) | | überall, als Nachschub | Luftwäscher |
 | `FLOOR 32` | 20 | Abschalten | Geisel (Kern), bewacht | ja | Aufzug (Flur) | Stromversorgung |
 | `FLOOR 34` | 21 | Halten | Geisel (Leben), zugleich | | Aufzug (Flur) | |
-| `FLOOR 36` | 22 | Durchhalten | Geisel (Segen), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
+| `FLOOR 36` | 22 | Durchhalten | Geisel (Geld), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
 | Dach | 23 | Halten | | | | |
 
 Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler`, `jaeger`, `grossbecken`, `lueftung`, `propeller`, `gitter` und `klappe` (`src/game/turm/bau.ts`).

@@ -25,6 +25,7 @@ import * as arena from './hud/arena';
 import type { Frame } from './hud/frame';
 import { drawSettings, type FlagId, type SliderId } from './hud/einstellungen';
 import { badge } from './hud/knoepfe';
+import { drawLaden, type LadenUi } from './hud/laden';
 import { drawGate, type GateUi } from './hud/pforte';
 import { type ArenaSpot, drawTitle, type Page } from './hud/titel';
 import { BLITZ_COL } from './game/mechanics/gewitter';
@@ -33,12 +34,12 @@ import type { PadState } from './input';
 import { ASH, BONE, DULL_INK, ember, GLOW, HOT, HOT_INK, IRON, plate, pointers, row as bar, STEEL_INK, ticks, word } from './hud/eisen';
 import { type BroodUi, drawBrood, drawTrial } from './hud/brut';
 import { drawKampf, drawLiegt, drawNach, type DuellUi } from './hud/duell';
-import { drawTurmEnde, type TurmUi } from './hud/turm';
+import { drawGeld, drawTurmEnde, type TurmUi } from './hud/turm';
 import { drawWord, inkOf } from './hud/lettering';
 import { drawBonus, drawCard, drawCry, drawStage, drawTicker } from './hud/notes';
 import { BLOOD, box, cardTab, COL_W, CURSE, CYAN, DIM, dim, EMBER, headline, INK, keyLine, LAV, mmss, OFF, PANEL, perkRow, PINK, RED, tagline, title, WHITE, YELLOW } from './hud/kit';
 
-export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings' | 'brut';
+export type Mode = 'title' | 'playing' | 'paused' | 'choice' | 'dead' | 'settings' | 'brut' | 'laden';
 
 export interface Ui {
   mode: Mode;
@@ -139,8 +140,9 @@ export interface Ui {
   trial: { name: string; kills: number } | null;
   /** Deathmatch: was eingestellt ist (der Kampf selbst: game.match) */
   duell: DuellUi;
-  /** Der Turm: auf welcher Etage es losgeht */
+  /** Der Turm: auf welcher Etage es losgeht – und der Laden in seinem Aufzug */
   turm: TurmUi;
+  laden: LadenUi;
 }
 
 /** Warnmarke für den Blick des Basilisken */
@@ -569,6 +571,10 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     drawPause(r, g, ui);
     return;
   }
+  if (ui.mode === 'laden') {
+    drawLaden(r, g, ui);
+    return;
+  }
   if (ui.mode === 'choice' && g.choice) {
     drawChoice(r, g, ui, g.choice);
     return;
@@ -771,7 +777,8 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     else if (g.rules.bonus > 0) hud.text('+' + Math.round(100 * g.rules.bonus) + '%', afterScore, 7, 1, YELLOW, 0, 0.3);
     const time = mmss(g.rules.clock);
     hud.text(time, 8, 25, 1, LAV);
-    hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
+    if (g.turm) drawGeld(f, 16 + hud.textWidth(time), 25);
+    else hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
     const gaugeY = arena.gauge(f);
     perkRow(r, g, 8, gaugeY, 7);
     const unter = gaugeY + Math.ceil(g.perkList.length / 7) * 14;

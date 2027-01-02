@@ -11,6 +11,7 @@
 //   Lüftung   ein Labyrinth ohne Welle: Der Luftzug zeigt den Weg, und es kommen immer neue nach (lueftung.ts, propeller.ts)
 //   Jäger     einer ist von Anfang an hinter dem Spieler her (jaeger.ts)
 //   Wasser    Sprinkler machen den Boden nass, und Strom läuft darin (sprinkler.ts)
+//   Kasse     was die Toten bringen, und der Laden auf der Fahrt (kasse.ts, laden.ts)
 //   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -39,6 +40,8 @@ import { Glas } from './glas';
 import { Hinterhalte } from './hinterhalt';
 import { Jaeger } from './jaeger';
 import { Kameras } from './kamera';
+import { Kasse } from './kasse';
+import { Laden } from './laden';
 import { Lagerraeume } from './lager';
 import { Lueftung } from './lueftung';
 import { Propeller } from './propeller';
@@ -63,6 +66,8 @@ const PAUSE = 14,
   PAUSE_FUERST = 24;
 /** So groß (Halbmesser) ist die runde Tür des Haupttresors */
 const RUND = 1.78;
+/** So lange (s) fährt die Kabine schon, wenn der Laden aufgeht */
+const LADEN_AB = 0.8;
 /** So viel vom fehlenden Leben bringt die Fahrt zurück */
 const ERHOLT = 0.5;
 
@@ -87,6 +92,8 @@ export interface Gepaeck {
   bestLevel: number;
   fuersten: number;
   tasche: Tasche | null;
+  /** (ältere Spielstände kennen keines) */
+  geld?: number;
 }
 
 export class Turm {
@@ -100,6 +107,9 @@ export class Turm {
   private funkT = 1;
   private warOffen = false;
 
+  /** Was er verdient hat – und auf der Fahrt der Laden, in dem er es ausgibt (sonst null) */
+  readonly kasse: Kasse;
+  laden: Laden | null = null;
   readonly glas: Glas;
   readonly sprengt: Sprengt;
   readonly faellt: Faellt;
@@ -131,6 +141,7 @@ export class Turm {
     private readonly g: Game,
     readonly def: TurmDef,
   ) {
+    this.kasse = new Kasse(g);
     this.glas = new Glas(g);
     this.sprengt = new Sprengt(g, def.sprengt);
     this.faellt = new Faellt(g, def.haengt);
@@ -270,7 +281,9 @@ export class Turm {
     if (n === S.list.length - 1 && !this.def.dach) {
       this.fahrt = 0;
       g.hp = Math.min(g.maxHp, g.hp + Math.round((g.maxHp - g.hp) * ERHOLT));
-      g.notes.stage('GOING UP', FAHRT + 0.6, { over: this.def.label + ' CLEARED', sub: this.jaeger.lebt ? 'HE HAS TO TAKE THE STAIRS' : 'CATCH YOUR BREATH', subCol: AUF });
+      const lohn = this.kasse.lohn('etage');
+      this.kasse.gibt(lohn, g.x + Math.cos(g.yaw) * 1.5, g.y + 0.4, g.z + Math.sin(g.yaw) * 1.5);
+      g.notes.stage('GOING UP', FAHRT + 0.6, { over: this.def.label + ' CLEARED - $' + lohn, sub: this.jaeger.lebt ? 'HE HAS TO TAKE THE STAIRS' : 'CATCH YOUR BREATH', subCol: AUF });
       return true;
     }
     const { name, tip, waves } = S.now;
@@ -289,6 +302,7 @@ export class Turm {
 
   update(dt: number): void {
     const { g, def } = this;
+    this.kasse.update(dt);
     this.glas.update(dt);
     this.sprengt.update(dt);
     this.faellt.update(dt);
@@ -305,14 +319,20 @@ export class Turm {
     this.kameras.update(dt);
     this.pulte.update(dt);
     this.sprinkler.update(dt);
-    this.funk.update(dt);
+    // (solange der Laden offen ist, schweigt er)
+    if (!this.laden?.offen) this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
       this.ereignisT = rand(EREIGNIS[0], EREIGNIS[1]);
       g.sfx.play(ereignis, def.raum);
     }
     if (this.kabine) {
+      if (this.laden?.offen) {
+        this.kabine.gleitet(dt);
+        return;
+      }
       this.kabine.update(dt);
+      if (!this.laden && this.kabine.t >= LADEN_AB) this.laden = new Laden(g, def.etage ?? 1);
       if (this.kabine.oben && !this.oben) {
         this.oben = true;
         g.sfx.play(gong);
@@ -414,16 +434,18 @@ export class Turm {
       bestLevel: g.bestLevel,
       fuersten: g.lord.kills,
       tasche: g.rules.arsenal?.tasche ?? null,
+      geld: this.kasse.geld,
     };
   }
   /** ... und hier wieder aus */
   packtAus(p: Gepaeck): void {
     const { g } = this;
-    const { tasche, fuersten, perks, perkList, ...rest } = p;
+    const { tasche, fuersten, perks, perkList, geld, ...rest } = p;
     Object.assign(g, rest, { perks: { ...perks }, perkList: [...perkList] });
     // (ein alter Spielstand kennt den Fürsten noch nicht, der seither auf einer Etage darunter eingezogen ist)
     g.lord.kills = g.lord.count = Math.max(fuersten, this.def.gefallen ?? 0);
     if (tasche) g.rules.arsenal?.pack(tasche);
+    this.kasse.geld = geld && geld > 0 ? Math.floor(geld) : 0;
   }
   /** Man steigt hier erst ein (Testen): mit dem, was man bis hierher gefunden hätte */
   ruestet(): void {
@@ -438,6 +460,7 @@ export class Turm {
 
   /** Die flackernden Leuchtfelder */
   draw(r: Renderer, cam: Camera, time: number): void {
+    this.kasse.draw(r, cam, time);
     this.glas.draw(r, cam);
     this.sprengt.draw(r, cam, time);
     this.faellt.draw(r, cam, time);

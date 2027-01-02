@@ -98,7 +98,7 @@ export const boonFrom = (g: Game): [string, RGB][] =>
   g.choiceWhy === 'altar'
     ? [[g.turm ? 'EARNED THE HARD WAY' : 'THE SOUL CHALICE IS FULL', SOUL]]
     : g.choiceWhy === 'pact'
-      ? [g.turm ? ['ON THE WAY UP', [0.5, 0.85, 1]] : ['THE PACT IS FULFILLED', YELLOW]]
+      ? [['THE PACT IS FULFILLED', YELLOW]]
       : [
           [g.lord.name, g.lord.col],
           ['HAS FALLEN', LAV],

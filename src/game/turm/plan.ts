@@ -133,7 +133,7 @@ export interface Lager {
 export interface Geisel {
   x: number;
   z: number;
-  lohn: 'segen' | 'leben' | 'kern';
+  lohn: 'geld' | 'leben' | 'kern';
   wer: 'a' | 'b';
 }
 

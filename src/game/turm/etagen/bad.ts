@@ -118,7 +118,7 @@ export function bad(): ArenaDef {
   const warm = innen([0.1, 0.055, 0.03], [0.19, 0.14, 0.1], 0.024, { a: [0.62, 0.36, 0.17], b: [0.24, 0.5, 0.52], k: 0.5 });
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'kurier');
-  geisel(b, z[2], 'segen', 'b', 'leaper', 2);
+  geisel(b, z[2], 'geld', 'b', 'leaper', 2);
   // ---- Hinterhalte
   b.hinterhalt('decke', 15, 40, [['grunt', 3]]);
   b.hinterhalt('glas', 33, 22, [['leaper', 3]], 1);

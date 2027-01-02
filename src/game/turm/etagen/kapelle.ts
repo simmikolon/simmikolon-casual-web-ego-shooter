@@ -105,7 +105,7 @@ export function kapelle(): ArenaDef {
   b.spiegel(8, 43, 41, 53, 0.5);
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'halten', [44.4, 24.2]);
-  geisel(b, z[7], 'segen', 'a', 'grunt', 4);
+  geisel(b, z[7], 'geld', 'a', 'grunt', 4);
   // ---- Hinterhalte
   b.hinterhalt('decke', 27, 44, [['rattler', 3], ['skull', 2]]);
   b.hinterhalt('decke', 31, 13, [['brute', 1], ['leaper', 3]], 2);

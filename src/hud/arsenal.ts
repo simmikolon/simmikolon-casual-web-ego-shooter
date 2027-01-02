@@ -16,7 +16,7 @@ import { KALIBER, pulver, stamm, WAFFEN, WAFFEN_IDS, type WaffenId } from '../ga
 import { LEVEL_TIME } from '../game/notes';
 import { type Arsenal, DRIN, type Hand, KOMMT, PUMPE, RASTET, SCHNAPPT } from '../game/weapons/arsenal';
 import { AUSHOLEN } from '../game/weapons/wurf';
-import type { RGB } from '../gfx/renderer';
+import type { Renderer, RGB } from '../gfx/renderer';
 import type { Frame } from './frame';
 import { flash, flying, grid, hang, HOT, light, lit, place, smokes, sprite } from './hand';
 import { CYAN, DIM, INK, LAV, OFF, radarSpot, RADAR_SCALE, WHITE, YELLOW } from './kit';
@@ -457,6 +457,12 @@ function zeichen(id: WaffenId): Pix {
   return p;
 }
 
+/** ... und wie es im Atlas heißt (null: dort ist gerade kein Platz) */
+export function waffenbild(r: Renderer, id: WaffenId): string | null {
+  const name = 'guertel_' + id;
+  return r.rects[name] || r.addSprite(name, zeichen(id)) ? name : null;
+}
+
 /** Hat er für die Waffe in der Hand mehr als eine Sorte Munition, stehen sie über dem Magazin nebeneinander: Die geladene leuchtet, an jeder steht, wie
  * viel davon noch da ist. Liefert, wo es darüber weitergeht */
 function sorten({ r, ui }: Frame, a: Arsenal, x1: number, y: number): number {
@@ -524,8 +530,8 @@ function liste({ r }: Frame, a: Arsenal, x1: number, y: number): number {
     let x = x1;
     for (const { id, on, leer, zwei } of [...hier].reverse()) {
       const tint: RGB = on ? WAFFEN[id].col : leer ? OFF : LAV;
-      const name = 'guertel_' + id;
-      if (!r.rects[name] && !r.addSprite(name, zeichen(id))) continue;
+      const name = waffenbild(r, id);
+      if (!name) continue;
       const q = r.rects[name],
         at = y - Math.round(q.h / 2);
       x -= q.w;

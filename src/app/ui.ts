@@ -77,6 +77,7 @@ export function uiState(app: App, helmOn: boolean): Ui {
     trial: app.trial ? { name: app.trial.kin.name, kills: app.trial.kills } : null,
     duell: { arena: app.duell.def.name, wahl: app.duell.wahl, sel: app.duell.sel, nachSel: app.duell.nachSel },
     turm: { ...app.turm.bild, von: ETAGEN, sel: app.turm.sel, nachSel: app.turm.nachSel },
+    laden: app.ladenMenu,
     pauseSel: app.pauseSel,
     deadSel: app.deadSel,
   };
