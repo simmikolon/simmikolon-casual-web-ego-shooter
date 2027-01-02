@@ -18,9 +18,18 @@ Ist etwas gebaut, wandert es hier in die Tabelle „Umgesetzt“, und die Einzel
 | 5 | [Ein Fürst in der Mitte](#5-ein-fürst-in-der-mitte) | offen | klein bis mittel |
 | 6 | [Geld und ein Laden im Aufzug](#6-geld-und-ein-laden-im-aufzug) | **für später**, erst nach Absprache | groß |
 
+## Phase: Entwicklung
+
+Der Turm wird gerade spielerisch aufgebaut. Solange das so ist, gilt:
+
+- **Nur dieser Turm zählt.** In alten Branches und Repositories liegt ein früherer Turm-Modus. Er wird ignoriert: nicht danach suchen, nichts daraus übernehmen. Maßgeblich ist, was im Hauptbranch steht.
+- **Grafik darf einfach sein.** Neue Kacheln, Texturen und Sprites sind willkommen, aber ohne viel Feinarbeit. Man muss erkennen, was es ist, und es muss zum Rest passen. Die Details kommen nach dieser Phase.
+- **Gegner nur aus dem Bestand.** Neue werden vorerst nicht erfunden und nicht gezeichnet.
+- **Immer das klassische Waffensystem** ([README, „Die klassischen Waffen“](../README.md#die-klassischen-waffen)), nie das Relikt aus den Arenen.
+
 ## Was feststeht
 
-- **Keine neuen Gegner.** Abwechslung kommt aus denen, die es gibt: wer zusammen auftritt, wie und wo.
+- **Abwechslung aus vorhandenen Gegnern:** wer zusammen auftritt, wie und wo.
 - **Von einer Etage zur nächsten.** Die Reihe ist fest: keine Abzweige, keine übersprungenen Etagen.
 - **Ein Büroturm.** Neues kommt aus dem Alltag eines Hochhauses: Büros, Technik, Server, Heizung, Tresor.
 - **Der schnelle Spielfluss geht vor.** Kein Suchen, kein Warten, kein Zurücklaufen.
@@ -112,7 +121,7 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 
 | Was | Warum |
 | --- | --- |
-| Schildwache, ein Wachmann mit Panzerschild | keine neuen Gegner |
+| Schildwache, ein Wachmann mit Panzerschild | vorerst keine neuen Gegner |
 | Wahl im Aufzug zwischen zwei Etagen | der Turm führt von einer Etage zur nächsten, und das soll so bleiben |
 
 ## Ausprobieren und prüfen
