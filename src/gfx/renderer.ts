@@ -745,6 +745,8 @@ export interface PostParams {
   blur?: { x: number; y: number; zoom: number } | null;
   /** polierter Boden: auf dieser Höhe spiegelt sich die Welt – so stark (0 = gar nicht), auf Wunsch samt dem Himmel */
   mirror?: { y: number; k: number; sky: boolean } | null;
+  /** ... und nass ist er in diesem Rechteck, so sehr (0..1): Dort spiegelt jede Kachel (nur zusammen mit `mirror`) */
+  nass?: { x0: number; z0: number; x1: number; z1: number; k: number } | null;
   /** festes Licht der Karte: so hell (0 = aus) */
   bake?: number;
   /** Helm-Visier: gesetzt, solange der Helm im Bild ist (und `setVisor` das Bildformat kennt) */
@@ -1517,11 +1519,18 @@ export class Renderer {
     gl.polygonOffset(0, 32);
   }
 
+  /** Wo der Boden nass ist (GLOSS in shaders.ts) */
+  private pfuetzen(p: Program, n: PostParams['nass']): void {
+    const { gl } = this;
+    gl.uniform4f(p.u('uNass'), n?.x0 ?? 0, n?.z0 ?? 0, n?.x1 ?? 0, n?.z1 ?? 0);
+    gl.uniform1f(p.u('uNassK'), n?.k ?? 0);
+  }
+
   /**
    * Vordurchgang einer schwebenden Karte mit Spiegel (Farbe ist aus): erst die ganze Welt, dann schreibt der blanke Boden seine Löcher in die
    * Schablone; in ihnen wird die Tiefe zurückgesetzt – sonst stünde dort der Fels unter der Insel – und dann nur in ihnen das Spiegelbild gelegt.
    */
-  private punch(cam: Camera, mir: { y: number; k: number }): void {
+  private punch(cam: Camera, mir: { y: number; k: number }, nass: PostParams['nass']): void {
     const { gl } = this;
     this.pHoles ??= new Program(gl, S.LEVEL_VS, S.LEVEL_HOLES_FS);
     this.pFar ??= new Program(gl, S.FULLSCREEN_VS, S.LEVEL_DEPTH_FS);
@@ -1538,6 +1547,7 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
       gl.uniform1i(p.u('uTiles'), 0);
       gl.uniform2f(p.u('uGloss'), mir.y, mir.k);
+      this.pfuetzen(p, nass);
       gl.uniform2f(p.u('uFlip'), flip ? mir.y : 0, flip);
     };
     bind(this.pHoles.use(), 0);
@@ -1821,7 +1831,7 @@ export class Renderer {
       if (pre) {
         // ... a) nur Tiefe (gleicher Vertex-Shader, darum dieselben Tiefen)
         gl.colorMask(false, false, false, false);
-        if (mir && holes) this.punch(cam, mir);
+        if (mir && holes) this.punch(cam, mir, post.nass);
         else if (mir) {
           // spiegelt der Boden, ist er durchbrochen; in den Löchern liegt die Tiefe des Spiegelbilds
           const lz = this.pLevelZG.use();
@@ -1834,6 +1844,7 @@ export class Renderer {
           gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tilesTex);
           gl.uniform1i(lz.u('uTiles'), 0);
           gl.uniform2f(lz.u('uGloss'), mir.y, mir.k);
+          this.pfuetzen(lz, post.nass);
           gl.uniform2f(lz.u('uFlip'), 0, 0);
           gl.drawArrays(gl.TRIANGLES, 0, this.levelVerts);
           gl.uniform2f(lz.u('uFlip'), mir.y, 1);
@@ -1892,6 +1903,7 @@ export class Renderer {
       gl.uniform2f(lv.u('uFlip'), 0, 0);
       // (die Löcher im spiegelnden Boden stehen nach dem Vordurchgang schon in der Tiefe)
       gl.uniform2f(lv.u('uGloss'), mir ? mir.y : 0, mir && !pre ? mir.k : 0);
+      this.pfuetzen(lv, post.nass);
       this.mistUniforms(lv, theme, time);
       this.stains.bind(lv);
       this.glut.bind(lv);

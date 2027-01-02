@@ -106,6 +106,9 @@ export function kapelle(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'halten', [44.4, 24.2]);
   geisel(b, z[7], 'segen', 'a', 'grunt', 4);
+  // ---- Hinterhalte
+  b.hinterhalt('decke', 27, 44, [['rattler', 3], ['skull', 2]]);
+  b.hinterhalt('decke', 31, 13, [['brute', 1], ['leaper', 3]], 2);
   return b.def({
     id: 'turm-kapelle',
     name: 'THE CHAPEL',

@@ -6,6 +6,8 @@
 //   Funde     Waffen und Munition liegen herum (statt über dem Altar zu schweben)
 //   Licht     flackernde Leuchtfelder: Bild und Licht gehen zusammen an und aus (das Licht selbst: draw/lamps.ts)
 //   Türen     Aufzug und Glastüren fahren zur Seite, Rolltore nach oben
+//   Hinterhalt  sie fallen aus der Decke, brechen durch Glas, stürmen aus einem Aufzug (hinterhalt.ts)
+//   Wasser    Sprinkler machen den Boden nass, und Strom läuft darin (sprinkler.ts)
 //   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -30,12 +32,14 @@ import { Geiseln } from './geisel';
 import { Geschuetze } from './geschuetz';
 import { Gewichte } from './gewicht';
 import { Glas } from './glas';
+import { Hinterhalte } from './hinterhalt';
 import { Kameras } from './kamera';
 import { Lagerraeume } from './lager';
 import { Pulte } from './pult';
 import { zeichneSchaechte } from './schacht';
 import { Anzeigen } from './schirm';
 import { Sprengt } from './sprengt';
+import { Sprinkler } from './sprinkler';
 import { Strahlen } from './strahlen';
 import { helligkeit, type TurmDef } from './plan';
 
@@ -103,6 +107,8 @@ export class Turm {
   readonly geiseln: Geiseln;
   readonly kameras: Kameras;
   readonly pulte: Pulte;
+  readonly hinterhalte: Hinterhalte;
+  readonly sprinkler: Sprinkler;
   private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
@@ -133,6 +139,8 @@ export class Turm {
       this.strahlen.schaltetAus();
       this.alarm.schaltetAus();
     });
+    this.hinterhalte = new Hinterhalte(g, def.hinterhalte);
+    this.sprinkler = new Sprinkler(g, def.sprinkler);
     this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
@@ -144,6 +152,7 @@ export class Turm {
     const { g, def } = this;
     g.wave = g.cleared = def.vor;
     this.lager.init();
+    this.hinterhalte.init();
     for (const f of def.funde) g.pickups.push({ ...f, y: g.arena.groundAt(f.x, f.z) + 0.3, t: Math.random() * 3, ttl: 1e9, orbit: false, homing: false });
   }
 
@@ -272,6 +281,7 @@ export class Turm {
     this.geiseln.update(dt);
     this.kameras.update(dt);
     this.pulte.update(dt);
+    this.sprinkler.update(dt);
     this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
@@ -304,6 +314,7 @@ export class Turm {
       if (this.fahrt >= FAHRT && !g.choice && g.choiceT <= 0) this.oben = true;
       return;
     }
+    this.hinterhalte.update(dt);
     if (g.dead) return;
     for (let i = 0; i < def.lauer.length; i++) {
       if (!this.wartet[i]) continue;
@@ -337,6 +348,7 @@ export class Turm {
     this.geschuetze.schuss(ax, az, bx, bz);
     this.auftraege.schuss(ax, az, bx, bz);
     this.kameras.schuss(ax, az, bx, bz);
+    this.sprinkler.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
@@ -349,6 +361,7 @@ export class Turm {
     this.geschuetze.druckwelle(x, z, R);
     this.auftraege.druckwelle(x, z, R);
     this.kameras.druckwelle(x, z, R);
+    this.sprinkler.druckwelle(x, z);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -410,6 +423,8 @@ export class Turm {
     this.geiseln.draw(r, cam, time);
     this.kameras.draw(r, cam, time);
     this.pulte.draw(r, cam, time);
+    this.hinterhalte.draw(r, cam, time);
+    this.sprinkler.draw(r, cam, time);
     this.anzeigen.draw(r, cam, time);
     zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);
@@ -455,7 +470,7 @@ export class Turm {
         if (quer) r.world.wallQuad(rect, gt.x + off, gt.z + von, gt.x + off, gt.z + bis, y0, y1, u0 * fx, v0 * fx, u1 * fx, v1 * fx, tmpL);
         else r.world.wallQuad(rect, gt.x + von, gt.z + off, gt.x + bis, gt.z + off, y0, y1, u0 * fx, v0 * fx, u1 * fx, v1 * fx, tmpL);
       };
-      if (this.istAufzug(gt)) {
+      if (this.istAufzug(gt) || this.hinterhalte.tuer(gt)) {
         const weg = gt.pos * gt.half * 0.95;
         wand('tu_aufzugtuer', -gt.half - weg, -weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
         wand('tu_aufzugtuer', gt.half + weg, weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);

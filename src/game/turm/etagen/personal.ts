@@ -103,6 +103,9 @@ export function personal(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.auftrag(0, 'halten', [10, 27.5]);
   b.lagerraum(2, LAGERRAUM, [42, 4, 45, 6], [41, 5, 41, 6], { kern: true }, 3.5);
+  // ---- Hinterhalte
+  b.falscherAufzug(KABINE, 'S', 13, 46, [['grunt', 2], ['spitter', 1]]);
+  b.hinterhalt('decke', 15, 13, [['leaper', 3]], 1);
   return b.def({
     id: 'turm-personal',
     name: 'HUMAN RESOURCES',

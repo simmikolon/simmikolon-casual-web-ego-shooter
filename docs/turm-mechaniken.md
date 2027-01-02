@@ -69,6 +69,28 @@ Ein Kampfplatz hat statt der gewöhnlichen Welle eine Aufgabe. Ist sie erfüllt,
 - **Wachräume** liegen in den Fluren mancher Etagen. Zwei Sekunden am Pult: Kameras und Lichtschranken gehen aus, der Alarm ist vorbei, die Geschütze wechseln die Seite.
 - Wer durchrennt, kämpft gegen mehr. Wer abbiegt, hat es danach leichter.
 
+### Hinterhalte
+
+Die Brut kommt auch von dort, wo man nicht hinsieht. Jeder Hinterhalt kündigt sich an, mit einem Geräusch, einem Zeichen im Raum und einer kurzen Zeile, und jeder kommt nur einmal.
+
+| Woher | Warnung | Was man tun kann |
+| --- | --- | --- |
+| **Decke** | Staub rieselt, am Boden wächst ein Schatten mit bernsteinfarbenem Rand (1,3 s) | Abstand nehmen und hinzielen. Steht man darunter, hält die Decke noch bis zu anderthalb Sekunden, danach landen sie auf der anderen Seite |
+| **Glas** | hinter einer Scheibe stehen welche, und sie bekommt Risse (gut 1 s) | sie vorher zerschießen: Ist die Scheibe schon hin, ehe sie kommen, fällt der Hinterhalt aus |
+| **Aufzug** | der Gong, das Licht über einer Aufzugtür blinkt (1,1 s), dann fährt sie auf | auf die Tür halten. In der Kabine liegt danach Munition |
+
+- Ein bis zwei je Etage, kleine Trupps, im Aufzug am Ende höchstens fünf oder sechs.
+- Im **Flur** löst man ihn aus, wenn man nahe genug ist und hinsieht. Am **Kampfplatz** kommt er mitten in der Welle, frühestens nach sieben Sekunden und nie näher als gut drei Schritte.
+- In der Lobby und auf dem Dach gibt es keine, auch nicht dort, wo schon genug los ist (`FLOOR 09`, `11`, `15`, `19`, `20`, `23`, `27`).
+
+### Sprinkleranlage
+
+- An den Wänden sitzen Köpfe mit einem leuchtenden, cyanfarbenen Fässchen. Auslöser: ein **Schuss** darauf, eine **Explosion** im Raum, **Feuer** (wer brennt, und jeder Feuerball) oder der **Lockdown**.
+- Es regnet neun Sekunden. Wer brennt, geht aus, und Feuerbälle verzischen. Der Boden wird nass und **spiegelt**, erst in Pfützen, dann ganz. Rund zehn Sekunden nach dem Regen ist er trocken; bis zum nächsten Mal füllt sich der Tank.
+- Solange er nass ist, leuchten die **Schaltkästen** im Raum. Zerstört man einen, kriecht der Strom knisternd durchs Wasser, knapp eine Sekunde lang. Dann trifft der Schlag **alle im Nassen**, auch den Spieler. Wer fliegt oder gerade im Schub ist, bleibt verschont, und wer aus dem Raum ist, auch.
+- Jeder Kasten schlägt nur einmal. Auf trockenem Boden entlädt er sich wie bisher in das, was in der Nähe steht.
+- Niemand muss das benutzen: Es ist eine Falle, die man selbst stellt.
+
 ### Was ineinandergreift
 
 Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
@@ -83,6 +105,10 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 | **Durchhalten + Lager** | der Aufzug kommt gleich, die Karte läuft herum: holen oder überleben? | 17, 25 |
 | **Gefecht + Geisel** | sie kniet auf dem Kampfplatz selbst; im Treibhaus lässt man sie allein, solange man den Kreis hält | Lobby, 34 |
 | **Lockdown + Auftrag** | die Welle geht weiter, und der Lockdown kommt obendrauf: am besten hebt man ihn sich für einen Flur auf | alle mit Kameras |
+| **Sprinkler + Schaltkasten** | der Strom trifft den ganzen nassen Raum statt nur die Nächsten | 04, 09, 15, 17, 20, 21, 32, 36 |
+| **Gasflasche oder Feuerteufel + Sprinkler** | die Explosion und jeder Feuerball lösen den Regen aus, und der löscht sie | wie oben |
+| **Lockdown + Sprinkler** | der Alarm stellt die Falle selbst: nasser Boden, und zwanzig Sekunden lang strömt die Brut hinein | 09, 15, 20, 21, 32, 36 |
+| **Hinterhalt + Glas** | wer Scheiben vorher zerschießt, entschärft ihn | 04, 08, 17, 30 |
 | **Geschütze + alles** | mit dem Pult schießen sie auf die Brut, auch auf den Kurier | 20 |
 
 ### Der Bogen nach oben
@@ -111,34 +137,34 @@ Kameras und Lichtschranken melden, wen sie erwischen, und das Haus merkt es sich
 
 ## Stand
 
-Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
+Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht. Hinterhalte ohne „(Flur)“ kommen mitten in einer Welle.
 
-| Etage | `?turm=` | Auftrag | Optional | Kameras |
-| --- | --- | --- | --- | --- |
-| Lobby | 1 | | Geisel (Leben), im Gefecht | |
-| `FLOOR 02` | 2 | Kurier | | |
-| `FLOOR 04` | 3 | Durchhalten | Geisel (Leben) | |
-| `FLOOR 06` | 4 | Halten | Lager (Kern) | |
-| `FLOOR 08` | 5 | Kurier | Geisel (Segen) | |
-| `FLOOR 09` | 6 | Abschalten | Wachraum | ja |
-| `FLOOR 11` | 7 | Durchhalten | Lager (Segen, Waffe) | ja |
-| `FLOOR 13` | 8 | Halten | Geisel (Leben) | |
-| `FLOOR 15` | 9 | Abschalten | Wachraum | ja |
-| `FLOOR 17` | 10 | Durchhalten | Lager (Kern), zugleich | |
-| `FLOOR 19` | 11 | Halten | Geisel (Kern), bewacht | ja |
-| `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum | ja, und Geschütze |
-| `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), bewacht, Wachraum | ja |
-| `FLOOR 23` | 14 | Kurier | Wachraum | ja |
-| `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe), zugleich | |
-| `FLOOR 27` | 16 | Kurier | Wachraum | ja, und Lichtschranken |
-| `FLOOR 28` | 17 | Halten | Geisel (Segen) | |
-| `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja |
-| `FLOOR 32` | 19 | Abschalten | Geisel (Kern), bewacht | ja |
-| `FLOOR 34` | 20 | Halten | Geisel (Leben), zugleich | |
-| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht | ja |
-| Dach | 22 | Halten | | |
+| Etage | `?turm=` | Auftrag | Optional | Kameras | Hinterhalte | Sprinkler |
+| --- | --- | --- | --- | --- | --- | --- |
+| Lobby | 1 | | Geisel (Leben), im Gefecht | | | |
+| `FLOOR 02` | 2 | Kurier | | | Aufzug (Flur), Decke | |
+| `FLOOR 04` | 3 | Durchhalten | Geisel (Leben) | | Glas (Flur), Glas | Großraum |
+| `FLOOR 06` | 4 | Halten | Lager (Kern) | | Aufzug (Flur), Decke | |
+| `FLOOR 08` | 5 | Kurier | Geisel (Segen) | | Decke (Flur), Glas | |
+| `FLOOR 09` | 6 | Abschalten | Wachraum | ja | | Saal |
+| `FLOOR 11` | 7 | Durchhalten | Lager (Segen, Waffe) | ja | | |
+| `FLOOR 13` | 8 | Halten | Geisel (Leben) | | Decke (Flur), Aufzug (Flur) | |
+| `FLOOR 15` | 9 | Abschalten | Wachraum | ja | | Schaltraum, Pumpenhalle |
+| `FLOOR 17` | 10 | Durchhalten | Lager (Kern), zugleich | | Glas (Flur), Decke | Halle der Tanks |
+| `FLOOR 19` | 11 | Halten | Geisel (Kern), bewacht | ja | | |
+| `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum | ja, und Geschütze | | Leitstand |
+| `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), bewacht, Wachraum | ja | Decke (Flur) | Kaltgang |
+| `FLOOR 23` | 14 | Kurier | Wachraum | ja | | |
+| `FLOOR 25` | 15 | Durchhalten | Lager (Segen, Waffe), zugleich | | Decke (Flur), Decke | |
+| `FLOOR 27` | 16 | Kurier | Wachraum | ja, und Lichtschranken | | |
+| `FLOOR 28` | 17 | Halten | Geisel (Segen) | | Decke (Flur), Decke | |
+| `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja | Glas (Flur) | |
+| `FLOOR 32` | 19 | Abschalten | Geisel (Kern), bewacht | ja | Aufzug (Flur) | Stromversorgung |
+| `FLOOR 34` | 20 | Halten | Geisel (Leben), zugleich | | Aufzug (Flur) | |
+| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht | ja | Decke | Gegengewichte |
+| Dach | 22 | Halten | | | | |
 
-Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera` und `pult` (`src/game/turm/bau.ts`).
+Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug` und `sprinkler` (`src/game/turm/bau.ts`).
 
 Diese Trupps schickt der Alarm, abwechselnd:
 

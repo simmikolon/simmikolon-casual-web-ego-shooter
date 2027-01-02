@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
 import { GIFTGRUEN, innen, KABINE, KALT, KARTON, LABOR, LABOR_DUNKEL, LABORHALLE, LABORWEISS, LABTISCH, LAGERRAUM, QUARANTAENE, RACK, TANK } from '../stile';
-import { koffer, lauert, lehnt, licht, liegt, toter } from '../zimmer';
+import { koffer, lauert, lehnt, licht, liegt, schaltkasten, toter } from '../zimmer';
 
 const TANKLICHT: [number, number, number] = [0.2, 0.86, 0.24];
 
@@ -122,6 +122,12 @@ export function labor(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.lagerraum(2, LAGERRAUM, [46, 10, 48, 14], [45, 12, 45, 13], { kern: true }, 3.5);
   b.auftrag(2, 'durchhalten');
+  // ---- Hinterhalte
+  b.hinterhalt('glas', 16, 41, [['rattler', 3]]);
+  b.hinterhalt('decke', 16, 23, [['imp', 6]], 0);
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[20, 18], [10, 34], [24, 34]]) schaltkasten(b, x, n);
+  b.sprinkler(5, 18, 28, 34);
   return b.def({
     id: 'turm-labor',
     name: 'THE LABS',

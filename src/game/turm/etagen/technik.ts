@@ -94,6 +94,10 @@ export function technik(): ArenaDef {
   b.kamera(28, 21.4, Math.PI / 2, 5), b.kamera(20, 18.5, -Math.PI / 2, 5);
   for (const i of [6, 4]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[18, 28], [37.5, 34], [28.5, 7.5]]) b.alarm.push({ x, z: n });
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[28, 21], [31, 35], [17, 28]]) schaltkasten(b, x, n);
+  b.sprinkler(4, 20, 15, 35);
+  b.sprinkler(17, 21, 38, 35);
   return b.def({
     id: 'turm-technik',
     name: 'THE BOILER HOUSE',

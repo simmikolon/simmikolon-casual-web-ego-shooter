@@ -188,7 +188,8 @@ export function drawBrood(g: Game, r: Renderer, cam: Camera, time: number, rx: n
       flip = e.vx * rx + e.vz * rz > 0.3;
       if (e.act === 0 && e.state !== S_DYING) name = d.frames[Math.floor(time * 2.5 + e.seed) & 1];
     }
-    if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
+    if (e.state === S_SPAWN && e.sturz) alpha = 1;
+    else if (e.state === S_SPAWN && e.type === 'revenant' && e.lives === 0) {
       // das Gebein fügt sich zusammen (die Bilder: bande.ts)
       const k = Math.min(1, e.t / e.spawnT);
       glow = 0.25 * (1 - k);

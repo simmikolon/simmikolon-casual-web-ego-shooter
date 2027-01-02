@@ -89,6 +89,7 @@ export class Picture {
     const rage = inTitle ? 0 : clamp((app.game.heat - 0.4) / 0.6, 0, 1);
     this.rageSmooth += (rage - this.rageSmooth) * Math.min(1, dt * 4);
     this.perf.gpuBegin();
+    const nass = app.game.turm?.sprinkler.nass(cam.x, cam.z) ?? null;
     r.render(cam, theme, app.clock, {
       hurt: inTitle ? 0 : feel.hurt,
       hurtSide: feel.side,
@@ -101,7 +102,8 @@ export class Picture {
       ...settings.fx,
       // ohne Helm verwischt ein eigener Durchgang die Welt (mit Helm tut es der Visier-Shader)
       blur: !helmOn && live && settings.sliders.blur > 0 ? helm.blur(r.H) : null,
-      mirror: app.game.arena.mirrorAt(cam.x, cam.z),
+      mirror: app.game.arena.mirrorAt(cam.x, cam.z) ?? (nass ? { y: 0, k: 0.02, sky: false } : null),
+      nass,
       bake: 1 - 0.85 * app.game.dark,
       visor: helmOn ? helm.params(app.mode !== 'playing', this.helmTint(cam), clamp(app.game.gun.muzzle * 0.5 + app.game.screenFlash, 0, 1)) : null,
     });

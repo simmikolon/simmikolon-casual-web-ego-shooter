@@ -128,6 +128,8 @@ export function garten(): ArenaDef {
   b.auftrag(1, 'halten', [39.5, 24.8]);
   // (wer den Kreis hält, lässt sie allein)
   b.geisel(44, 21.5, 'leben', 'a', 'grunt', 2);
+  // ---- Hinterhalte
+  b.falscherAufzug(KABINE, 'S', 12, 52, [['duelist', 1], ['imp', 5]]);
   return b.def({
     id: 'turm-garten',
     name: 'SKY GARDEN',

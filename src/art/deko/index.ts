@@ -11,6 +11,7 @@ import { turmNeuDeko } from './turm-neu';
 import { turmDreiDeko } from './turm-drei';
 import { turmFuenfDeko } from './turm-fuenf';
 import { turmSechsDeko } from './turm-sechs';
+import { turmSiebenDeko } from './turm-sieben';
 import { turmVierDeko } from './turm-vier';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
@@ -39,7 +40,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...turmFuenfDeko, ...turmSechsDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...turmFuenfDeko, ...turmSechsDeko, ...turmSiebenDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -78,6 +79,10 @@ function sonderbar(t: TurmDef | undefined): string[] {
   if (t.geiseln.some((h) => h.lohn === 'kern')) for (const n of Object.keys(ALL)) if (n.startsWith('b_kern_')) out.push(n);
   for (const w of new Set(t.geiseln.map((h) => h.wer))) out.push(...['geisel_', 'rennt_'].flatMap((n) => [`tu_${n}${w}0`, `tu_${n}${w}1`]), 'tu_rest_' + w);
   if (t.kameras.length) out.push('tu_kamera', 'tu_kamera_aus');
+  const falle = new Set(t.hinterhalte.map((h) => h.art));
+  if (falle.has('decke')) out.push('tu_loch', 'tu_schutt');
+  if (falle.has('glas')) out.push('tu_riss');
+  if (t.sprinkler.length) out.push('tu_sprinkler', 'tu_sprinkler_an');
   return out;
 }
 

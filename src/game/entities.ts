@@ -16,6 +16,8 @@ export interface Enemy {
   bote?: boolean;
   /** Er kam mit dem Wachdienst (turm/alarm.ts) */
   wach?: boolean;
+  /** Er kommt leibhaftig, statt zu erscheinen: fällt aus der Decke, steht im Aufzug (turm/hinterhalt.ts) */
+  sturz?: boolean;
   x: number;
   /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
   y: number;

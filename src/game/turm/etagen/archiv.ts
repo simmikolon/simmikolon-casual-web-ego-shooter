@@ -100,6 +100,9 @@ export function archiv(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.auftrag(0, 'halten', [9.5, 28.5]);
   geisel(b, z[10], 'leben', 'a', 'grunt', 3);
+  // ---- Hinterhalte
+  b.hinterhalt('decke', 18, 40, [['leaper', 4]]);
+  b.falscherAufzug(KABINE, 'N', 33, 10, [['grunt', 3], ['spitter', 1]]);
   return b.def({
     id: 'turm-archiv',
     name: 'THE ARCHIVE',

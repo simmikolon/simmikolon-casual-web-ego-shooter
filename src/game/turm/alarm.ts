@@ -90,6 +90,7 @@ export class Alarm {
     this.t = this.takt = 0;
     this.sirene = SIRENE;
     g.turm!.dampf.platzt();
+    g.turm!.sprinkler.platzt();
     g.notes.stage('LOCKDOWN', 3, { look: 'glow', col: BERNSTEIN, over: 'THEY ARE ALL COMING', sub: 'SURVIVE IT AND A BOON IS YOURS', subCol: BERNSTEIN, instead: true });
   }
 

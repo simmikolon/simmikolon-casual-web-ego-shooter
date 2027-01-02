@@ -11,9 +11,9 @@ Ist etwas gebaut, wandert es hier in die Tabelle „Umgesetzt“, und die Einzel
 
 | Nr. | Idee | Stand | Aufwand |
 | --- | --- | --- | --- |
-| 1 | [Hinterhalte](#1-hinterhalte) | offen, als Nächstes vorgeschlagen | mittel |
-| 2 | [Sprinkleranlage](#2-sprinkleranlage) | offen, zusammen mit 1 | mittel |
-| 3 | [Der Jäger](#3-der-jäger) | offen | mittel |
+| 1 | [Hinterhalte](turm-mechaniken.md#hinterhalte) | **fertig** | |
+| 2 | [Sprinkleranlage](turm-mechaniken.md#sprinkleranlage) | **fertig** | |
+| 3 | [Der Jäger](#3-der-jäger) | offen, als Nächstes vorgeschlagen | mittel |
 | 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, ein Stück für sich | groß |
 | 5 | [Ein Fürst in der Mitte](#5-ein-fürst-in-der-mitte) | offen | klein bis mittel |
 | 6 | [Geld und ein Laden im Aufzug](#6-geld-und-ein-laden-im-aufzug) | **für später**, erst nach Absprache | groß |
@@ -40,27 +40,6 @@ Der Turm wird gerade spielerisch aufgebaut. Solange das so ist, gilt:
 ## Offene Ideen
 
 Die Hinweise unter „Andocken“ sind Vorschläge, wo der vorhandene Code passt, keine Vorgaben.
-
-### 1. Hinterhalte
-
-Gegner kommen nicht nur aus der Pforte. Sie brechen durch eine Glaswand, fallen aus der Decke oder stürmen aus einem Aufzug, der plötzlich aufgeht.
-
-- **Warum:** Flure sind berechenbar, und auf den Etagen ohne Kameras fehlt ein Gegenstück zum Alarm.
-- **Fair bleiben:** Ein kurzes Zeichen warnt vorher: ein Gong am Aufzug, Risse im Glas, Staub, der von der Decke rieselt. Niemand erscheint direkt am Spieler.
-- **Maß halten:** ein bis zwei je Etage, kleine Trupps, jeder nur einmal.
-- **Wo:** zuerst Etagen ohne Kameras, etwa `FLOOR 02`, `04`, `06`, `08`, `13`, `17`, `25`, `28` und `34`; oben auch zusammen mit Kameras.
-- **Andocken:** was in Fluren wartet (`lauer` in `turm.ts`), `Director.spawnPack`, `glas.ts`, `faellt.ts` (der wachsende Schatten als Vorbild für die Warnung).
-
-### 2. Sprinkleranlage
-
-Feuer oder ein Schuss auf einen Sprinklerkopf löst sie aus. Es regnet im Raum, der Boden wird nass, und Feuer geht aus. Trifft man dann einen Schaltkasten, steht die ganze nasse Fläche kurz unter Strom – für die Brut und für den Spieler.
-
-- **Warum:** Sie verbindet, was schon da ist: Feuer, Gasflaschen, Schaltkästen. Und sie gibt dem Spieler eine Falle, die er selbst stellt.
-- **Fair bleiben:** Nasser Boden glänzt deutlich, und vor dem Schlag knistert und blitzt er einen Augenblick lang in Cyan.
-- **Maß halten:** nach einiger Zeit ist der Boden wieder trocken, und der Strom trifft nur einmal je Kasten.
-- **Wo:** Büros und Technik, also Räume mit Schaltkästen. Nicht im Freien und nicht im Rohbau.
-- **Verbinden:** Im Lockdown gehen die Sprinkler mit an.
-- **Andocken:** `sprengt.ts` (Schaltkasten und seine Reichweite), `dampf.ts` (auslösen, laufen, laden), `alarm.ts`.
 
 ### 3. Der Jäger
 
@@ -101,6 +80,9 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 
 ### Kleinere Punkte
 
+- **Hinterhalte und Sprinkler beim Spielen beurteilen:** Reicht die Warnzeit, und ist der Stromschlag zu stark? Er nimmt jedem im Nassen gleich viel, und kleine Gegner sterben daran. Stellschrauben: `WARNT` in `hinterhalt.ts`, `BRUT` und `SELBST` in `sprinkler.ts`.
+- **Letzte Kampfplätze auf `FLOOR 11`, `25`, `32` und `34`:** `mechanics/stationen.ts` zählt sie fast ganz zum Ort davor, weil die Zuordnung durch das Panzerglas hindurchläuft. An Glastüren endet sie dagegen. Aufgefallen beim Bau der Hinterhalte, noch nicht behoben: Es ändert, wo dort die Brut antritt.
+- **Autopilot:** Er bleibt gelegentlich an einem geschafften Kampfplatz stehen, obwohl das Tor offen ist (`FLOOR 13`), oder beendet das Gefecht an den offenen Schächten nicht (`FLOOR 36`). Dann den Lauf wiederholen.
 - **Alarm beim Spielen beurteilen:** Löst man den dritten Alarm irgendwann absichtlich aus? Wenn nicht: mehr Lohn oder ein kürzerer Lockdown. Gemessen ist er bisher nur grob, mit ein bis zwei Läufen des Autopiloten je Stelle.
 - **Ein Gegner, der selbst Alarm gibt:** zurückgestellt. Kameras und Lichtschranken sind vorerst genug Auslöser.
 
@@ -116,6 +98,8 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 | Kameras, Wachräume mit Pult | `turm-mechaniken.md` |
 | Mechaniken über alle Etagen verteilt und verbunden | `turm-mechaniken.md`, „Was ineinandergreift“ und „Stand“ |
 | Alarm in drei Stufen mit Lockdown, eigener Trupp je Etage | `turm-mechaniken.md`, „Der Alarm“ |
+| Hinterhalte aus Decke, Glas und Aufzug auf 13 Etagen | `turm-mechaniken.md`, „Hinterhalte“ |
+| Sprinkleranlage, nasser Boden und Strom aus dem Schaltkasten auf 8 Etagen | `turm-mechaniken.md`, „Sprinkleranlage“ |
 
 ## Verworfen
 

@@ -119,6 +119,9 @@ export function bad(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.auftrag(2, 'kurier');
   geisel(b, z[2], 'segen', 'b', 'leaper', 2);
+  // ---- Hinterhalte
+  b.hinterhalt('decke', 15, 40, [['grunt', 3]]);
+  b.hinterhalt('glas', 33, 22, [['leaper', 3]], 1);
   return b.def({
     id: 'turm-bad',
     name: 'THE SPA',

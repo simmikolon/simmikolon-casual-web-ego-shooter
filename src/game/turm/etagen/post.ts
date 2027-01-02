@@ -77,6 +77,9 @@ export function post(): ArenaDef {
   b.spiegel(4, 4, 30, 15, 0.34);
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'kurier');
+  // ---- Hinterhalte
+  b.falscherAufzug(KABINE, 'S', 14, 41, [['grunt', 2]]);
+  b.hinterhalt('decke', 30, 24, [['imp', 4]], 0);
   return b.def({
     id: 'turm-post',
     name: 'THE MAIL ROOM',

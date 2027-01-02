@@ -3,7 +3,7 @@
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, CALL, CALL_DUNKEL, CALLKOJE, CALLSAAL, innen, KABINE, KALT, KUEBEL, PULT, SOFA, TISCH, VIOLETT, WEISS } from '../stile';
-import { callkojen, callzimmer, koffer, kopierraum, lauert, lehnt, licht, liegt, mitte, monitor, pause, telefonplatz, wachraum } from '../zimmer';
+import { callkojen, callzimmer, koffer, kopierraum, lauert, lehnt, licht, liegt, mitte, monitor, pause, schaltkasten, telefonplatz, wachraum } from '../zimmer';
 
 export function callcenter(): ArenaDef {
   const b = new Bau(50, 54);
@@ -79,6 +79,9 @@ export function callcenter(): ArenaDef {
   b.kamera(25, 19.4, Math.PI / 2, 5), b.kamera(18.5, 4.4, Math.PI / 2, 4);
   for (const i of [7, 2]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[7.5, 31], [43, 26.5], [7.5, 15.5]]) b.alarm.push({ x, z: n });
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[12, 19], [31, 19], [12, 37], [36, 37]]) schaltkasten(b, x, n);
+  b.sprinkler(6, 19, 43, 37);
   return b.def({
     id: 'turm-callcenter',
     name: 'THE CALL CENTRE',

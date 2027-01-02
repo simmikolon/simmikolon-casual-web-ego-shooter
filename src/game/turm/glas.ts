@@ -17,7 +17,7 @@ const RAHMEN: RGB = [0.34, 0.38, 0.43],
   MOND: RGB = [0.62, 0.72, 0.9];
 const tmpL: [number, number, number] = [1, 1, 1];
 
-interface Scheibe {
+export interface Scheibe {
   i: number;
   x: number;
   z: number;
@@ -52,7 +52,8 @@ export class Glas {
     }
   }
 
-  private zelle(x: number, z: number): Scheibe | undefined {
+  /** Die heile Scheibe in dieser Zelle */
+  zelle(x: number, z: number): Scheibe | undefined {
     const s = this.an.get(Math.floor(z) * this.g.arena.w + Math.floor(x));
     return s?.heil ? s : undefined;
   }

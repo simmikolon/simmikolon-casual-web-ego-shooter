@@ -176,6 +176,10 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   Herz (`src/game/turm/sprengt.ts`).
 - **Was herunterkommt:** Kronleuchter und Glocken halten ein paar Schüsse aus, die an ihnen enden oder unter ihnen hindurchgehen; dann reißt die Kette. Ein Schatten mit
   glühendem Rand zeigt, wo es einschlägt: Was darunter steht, trifft es schwer, auch den Spieler, und ihr Licht geht mit ihnen aus (`src/game/turm/faellt.ts`).
+- **Hinterhalte:** Sie fallen aus der Decke, brechen durch eine Glaswand oder stürmen aus einem Aufzug, den niemand gerufen hat. Vorher warnt etwas: rieselnder Staub und ein wachsender
+  Schatten, Risse im Glas, ein Gong. Jeder kommt nur einmal (`src/game/turm/hinterhalt.ts`).
+- **Sprinkler:** Ein Schuss auf einen der Köpfe an der Wand, eine Explosion, Feuer oder der Lockdown, und es regnet im ganzen Raum. Feuer geht aus, der Boden wird nass und spiegelt. Wer dann einen
+  Schaltkasten zerstört, setzt ihn unter Strom: Es knistert knapp eine Sekunde, dann trifft der Schlag alle, die im Nassen stehen, auch den Spieler – außer im Schub (`src/game/turm/sprinkler.ts`).
 - **Spielautomaten:** Im Casino ist ein Schuss der Einsatz. Die Walzen laufen, dann kommt Munition, ein Herz oder ein Siegel heraus – oder drei Totenköpfe (die Brut klettert aus der
   Schale) oder drei Bomben. Jeder Automat zahlt einmal, was, ist jedes Mal neu gemischt (`src/game/turm/automaten.ts`).
 - **Schaubecken:** Im Aquarium platzen die Becken wie die Tanks im Labor, nur kommt das Wasser mit und wirft um, was davorsteht.

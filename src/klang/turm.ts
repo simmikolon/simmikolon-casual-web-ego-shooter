@@ -170,3 +170,39 @@ export function zuendet({ t, out, tone, burst }: Kit, vol: number): void {
   burst('highpass', 2600, 0.8, t, 0.1, 0.5 * vol, out);
   tone('sawtooth', 1300, 180, t, 0.16, 0.12 * vol, out);
 }
+
+/** Über der Decke bewegt sich etwas: Es rieselt und knackt, `dauer` Sekunden lang, immer schneller */
+export function broeckelt({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  burst('highpass', 2800, 0.5, t, dauer, 0.12 * vol, out, 4200);
+  for (let i = 0; i < 12; i++) burst('lowpass', 500 + Math.random() * 900, 1.5, t + dauer * (i / 12) ** 0.6, 0.06, 0.55 * vol, out);
+  tone('sawtooth', 52, 78, t, dauer, 0.07 * vol, out, 0.2);
+}
+/** Glas unter Druck: Risse laufen, `dauer` Sekunden lang, immer dichter */
+export function knackt({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  for (let i = 0; i < 16; i++) {
+    const s = t + dauer * (i / 16) ** 0.65,
+      f = 2600 + Math.random() * 3000;
+    burst('highpass', f, 1.2, s, 0.03, 0.42 * vol, out);
+    tone('triangle', f, f * 0.8, s, 0.05, 0.08 * vol, out);
+  }
+  tone('sine', 190, 320, t, dauer, 0.06 * vol, out, 0.1);
+}
+
+/** Die Sprinkler laufen, `dauer` Sekunden lang: ein Rauschen, darin einzelne Tropfen */
+export function regnet({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  // (ein einzelnes Rauschen fiele zu schnell ab: Es löst sich selbst ab)
+  for (let s = 0; s < dauer; s += 1.2) {
+    burst('bandpass', 2300, 0.4, t + s, 1.9, 0.13 * vol, out, 2000);
+    burst('highpass', 5200, 0.5, t + s + 0.3, 1.7, 0.06 * vol, out);
+  }
+  for (let i = 0; i < dauer * 7; i++) {
+    const f = 900 + Math.random() * 1700;
+    tone('sine', f, f * 1.5, t + Math.random() * dauer, 0.03, 0.035 * vol, out);
+  }
+}
+/** Strom im Wasser: ein Brummen, das sich auflädt, `dauer` Sekunden lang, und es knistert immer dichter */
+export function spannt({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  tone('sawtooth', 70, 210, t, dauer, 0.12 * vol, out, 0.05);
+  tone('square', 140, 840, t, dauer, 0.035 * vol, out, 0.1);
+  for (let i = 0; i < 22; i++) burst('highpass', 3000 + Math.random() * 3000, 1, t + dauer * (i / 22) ** 0.6, 0.025, 0.3 * vol, out);
+}

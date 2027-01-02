@@ -146,6 +146,39 @@ export interface Ueberwacht {
   weit: number;
 }
 
+/**
+ * Ein Hinterhalt (hinterhalt.ts): Sie fallen bei (x,z) aus der Decke `y`, brechen dort durch eine Scheibe oder stürmen aus einer Kabine, deren Mitte das
+ * ist (`tor`: die erste Zelle ihrer Tür, `raum`: ihre Ecken, eingeschlossen). Ohne `welle` wartet er im Flur, bis man nahe genug ist, sonst kommt er
+ * mitten in der `welle`-ten Welle der Etage (ab 0)
+ */
+export interface Hinterhalt {
+  art: 'decke' | 'glas' | 'aufzug';
+  x: number;
+  y: number;
+  z: number;
+  wer: Trupp;
+  welle?: number;
+  tor?: [number, number];
+  raum?: [number, number, number, number];
+}
+
+/** Ein Kopf der Sprinkleranlage: Er sitzt bei (x,z) an der Wand und zeigt nach (a,b) */
+export interface Sprinklerkopf {
+  x: number;
+  z: number;
+  a: number;
+  b: number;
+}
+/** Eine Sprinkleranlage (sprinkler.ts): Sie beregnet diese Zellen (beide Ecken eingeschlossen) unter der Decke `y` */
+export interface Sprinkleranlage {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  y: number;
+  koepfe: Sprinklerkopf[];
+}
+
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
 export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk' | 'post' | 'telefone' | 'wache' | 'winden';
 
@@ -180,6 +213,8 @@ export interface TurmDef {
   lager: Lager[];
   geiseln: Geisel[];
   kameras: Ueberwacht[];
+  hinterhalte: Hinterhalt[];
+  sprinkler: Sprinkleranlage[];
   gewichte: Gewicht[];
   anzeigen: Anzeige[];
   /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */

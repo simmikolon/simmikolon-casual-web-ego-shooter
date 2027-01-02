@@ -3,7 +3,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, innen, KABINE, KALT, KLIMA, KONTROLLE, PINK, RACK, SERVER, SERVER_DUNST, TECHNIK, TECHNIK_DUNKEL, TECHNIK_DUNST, TISCH, TRESEN } from '../stile';
-import { bewacht, geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, monitor, serverkammer, toter, wachraum } from '../zimmer';
+import { bewacht, geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, monitor, schaltkasten, serverkammer, toter, wachraum } from '../zimmer';
 
 export function rechner(): ArenaDef {
   const b = new Bau(52, 60);
@@ -107,6 +107,11 @@ export function rechner(): ArenaDef {
   b.kamera(4.4, 25.8, 0, 5.5), b.kamera(29.6, 34.9, Math.PI, 5.5);
   for (const i of [3, 12]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[5, 31], [28.5, 23], [28.5, 17.5], [47, 30]]) b.alarm.push({ x, z: n });
+  // ---- Hinterhalte
+  b.hinterhalt('decke', 17, 41, [['marauder', 1], ['imp', 4]]);
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[8, 22], [20, 22], [8, 38], [22, 38]]) schaltkasten(b, x, n);
+  b.sprinkler(4, 22, 29, 38);
   return b.def({
     id: 'turm-rechner',
     name: 'DATA CENTRE',

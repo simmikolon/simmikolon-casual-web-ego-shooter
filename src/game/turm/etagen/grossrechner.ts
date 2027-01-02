@@ -87,6 +87,10 @@ export function grossrechner(): ArenaDef {
   b.kamera(30, 7.4, Math.PI / 2, 4), b.kamera(20, 23.6, -Math.PI / 2, 4.5);
   for (const i of [1, 8]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[16.5, 19.5], [38.5, 13.5]]) b.alarm.push({ x, z: n });
+  // ---- Hinterhalte
+  b.falscherAufzug(KABINE, 'W', 3, 44, [['rattler', 4], ['brute', 1]]);
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  b.sprinkler(26, 26, 39, 40);
   return b.def({
     id: 'turm-grossrechner',
     name: 'THE MAINFRAME',

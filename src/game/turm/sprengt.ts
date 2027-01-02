@@ -2,7 +2,8 @@
 // erwischt, und reißen mit, was danebensteht: die Brut, den Spieler, das nächste Fass. Zwischen Treffer und Knall bleibt ein Augenblick, in dem
 // es zischt. Ein Fass hinterlässt eine Lache, die beide Seiten verätzt. Die Tanks im Labor bekommen erst Sprünge, dann platzen sie, und was
 // darin schwamm, steht auf eigenen Füßen: in manchen lebt es noch, in wenigen liegt etwas Brauchbares. Aus den Schaubecken des Aquariums kommt
-// dazu das Wasser, und das reißt alles mit, was davorsteht. Ein Schaltkasten, der drei Treffer abbekommt, entlädt sich in alles, was in der Nähe ist.
+// dazu das Wasser, und das reißt alles mit, was davorsteht. Ein Schaltkasten, der drei Treffer abbekommt, entlädt sich in alles, was in der Nähe ist –
+// oder, steht er im Nassen, in den ganzen Boden (sprinkler.ts).
 //
 // Wo sie stehen, sagt die Etage (TurmDef.sprengt); Turm meldet Schüsse und Explosionen (schuss, druckwelle).
 import { rand } from '../../core/util';
@@ -137,6 +138,11 @@ export class Sprengt {
   private entlaedt(s: Ding): void {
     const { g } = this;
     this.entladen++;
+    if (g.turm!.sprinkler.nimmt(s.x, s.z)) {
+      g.parts.burst(s.x, 1.2, s.z, 40, FUNKE, 5, 0.8, 0.03, 5, 1, true);
+      g.flashes.push({ x: s.x, y: 1.3, z: s.z, radius: 6, col: FUNKE, t: 0, life: 0.35, ball: 0 });
+      return;
+    }
     const sicht = (x: number, z: number): boolean => {
       const d = Math.hypot(x - s.x, z - s.z) || 1;
       return g.arena.los(s.x + ((x - s.x) / d) * 0.95, s.z + ((z - s.z) / d) * 0.95, x, z, g.arena.shot);

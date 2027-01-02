@@ -421,13 +421,28 @@ bool sunken(vec3 n){
   if (uFlip.y > 1.5 && h < 0.02) return false;
   return h < uFlip.x - 0.1;
 }
+uniform vec4 uNass; // ... und nass: das Rechteck (x0, z0, x1, z1)
+uniform float uNassK; // ... und wie nass (0 = trocken)
+float tropf(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// Pfützen: ein weiches Muster auf dem Boden (0..1), im Raster der Kacheln
+float pfuetze(vec2 w){
+  vec2 p = floor(w * 32.0) / 32.0 * 0.85;
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tropf(i), tropf(i + vec2(1.0, 0.0)), f.x), mix(tropf(i + vec2(0.0, 1.0)), tropf(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 // der Boden selbst lässt es durch ein Raster hindurch, je flacher der Blick, desto mehr
 bool pierced(vec3 n, float a){
-  if (uGloss.y <= 0.0 || n.y < 0.5 || a < 0.76 || a > 0.95 || abs(vWorld.y - uGloss.x) > 0.01) return false;
+  if (uGloss.y <= 0.0 || n.y < 0.5 || abs(vWorld.y - uGloss.x) > 0.01) return false;
   float f = 1.0 - normalize(uCamPos - vWorld).y;
   // Wasser (WET in art/tiles/ids.ts) spiegelt besser als jeder Stein, auch von oben gesehen
   float k = a > 0.9 ? 0.32 + 0.6 * f * f : 0.12 + 0.6 * f * f * f;
-  return bayer(ivec2(gl_FragCoord.xy)) < uGloss.y * k;
+  k *= a < 0.76 || a > 0.95 ? 0.0 : uGloss.y;
+  // (erst stehen Pfützen, dann ist alles nass)
+  vec2 drin = step(uNass.xy, vWorld.xz) * step(vWorld.xz, uNass.zw);
+  float nass = uNassK <= 0.0 ? 0.0 : drin.x * drin.y * smoothstep(0.0, 0.16, pfuetze(vWorld.xz) - 1.0 + 1.1 * uNassK);
+  k = max(k, nass * (0.3 + 0.55 * f * f));
+  return bayer(ivec2(gl_FragCoord.xy)) < k;
 }`;
 
 // Derselbe Vordurchgang für Arenen mit Spiegel: erst die Welt mit durchbrochenem Boden, dann ihr Spiegelbild.

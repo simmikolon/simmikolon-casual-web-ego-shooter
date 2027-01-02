@@ -11,6 +11,7 @@
 //   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
 //   band, schacht, geschuetz, gewicht, anzeige   was sich auf der Etage bewegt (band.ts, schacht.ts, geschuetz.ts, gewicht.ts, schirm.ts)
 //   auftrag, lagerraum, geisel, kamera, pult   Aufgaben und Abzweige (auftrag.ts, lager.ts, geisel.ts, kamera.ts, pult.ts)
+//   hinterhalt, falscherAufzug, sprinkler   was plötzlich kommt, und was alles nass macht (hinterhalt.ts, sprinkler.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
 // Gewürfelt wird nur mit eigener Saat: eine Etage sieht immer gleich aus.
@@ -19,7 +20,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Tafel, TurmDef, Ueberwacht, Ventil } from './plan';
+import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -136,6 +137,8 @@ export class Bau {
   readonly lager: Lager[] = [];
   readonly geiseln: Geisel[] = [];
   readonly kameras: Ueberwacht[] = [];
+  readonly hinterhalte: Hinterhalt[] = [];
+  readonly sprinkleranlagen: Sprinkleranlage[] = [];
   private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
@@ -393,6 +396,69 @@ export class Bau {
     this.pulte.push({ x, z });
   }
 
+  /** Hier fallen sie aus der Decke oder brechen durch die Scheibe bei (x,z) (hinterhalt.ts) – im Flur, oder mitten in der `welle`-ten Welle */
+  hinterhalt(art: 'decke' | 'glas', x: number, z: number, wer: Trupp, welle?: number): void {
+    const i = this.i(x, z),
+      s = this.stilAn(Math.floor(x), Math.floor(z));
+    if (art === 'decke' ? !this.frei(x, z) || s?.offen : this.art[i] !== SCHEIBE) throw new Error(`Etage: Hinterhalt ${art} bei ${x},${z} passt dort nicht`);
+    if (art === 'glas') {
+      // (sie müssen von beiden Seiten kommen können)
+      const [a, b] = this.laengs.has(i) ? [1, 0] : [0, 1];
+      if (![1, -1].every((s) => [1, 2].every((n) => this.frei(x + a * s * n, z + b * s * n)))) throw new Error(`Etage: hinter der Scheibe ${x},${z} ist kein Platz`);
+    }
+    this.hinterhalte.push({ art, x: Math.floor(x) + 0.5, z: Math.floor(z) + 0.5, y: s!.h, wer, welle });
+  }
+  /**
+   * Ein Aufzug, mit dem niemand rechnet (hinterhalt.ts), aus dem vollen Block geschnitten: (x,z) ist die erste der beiden Zellen seiner Tür in der Wand
+   * `seite` des Raums, dahinter liegt die Kabine, 2 × 2.
+   */
+  falscherAufzug(s: Stil, seite: Seite, x: number, z: number, wer: Trupp, welle?: number): void {
+    const [dx, dz] = { N: [0, -1], S: [0, 1], W: [-1, 0], O: [1, 0] }[seite],
+      a1 = x + (dz ? 1 : 0),
+      b1 = z + (dx ? 1 : 0);
+    const x0 = dx < 0 ? x - 2 : x + Math.max(0, dx),
+      z0 = dz < 0 ? z - 2 : z + Math.max(0, dz),
+      raum: [number, number, number, number] = [x0, z0, x0 + 1, z0 + 1];
+    this.je(x0 - 1, z0 - 1, x0 + 2, z0 + 2, (u, v, i) => {
+      if (this.art[i] !== MAUER) throw new Error(`Etage: der falsche Aufzug ${x},${z} trifft bei ${u},${v} auf etwas`);
+    });
+    this.je(x, z, a1, b1, (u, v) => {
+      if (!this.frei(u - dx, v - dz) || !this.frei(u - 2 * dx, v - 2 * dz)) throw new Error(`Etage: vor dem falschen Aufzug ${x},${z} ist kein Platz`);
+    });
+    this.raum(s, ...raum);
+    this.tor(x, z, a1, b1);
+    this.schein(x0 + 1, 2, z0 + 1, 3.6, [0.5, 0.42, 0.28]);
+    this.hinterhalte.push({ art: 'aufzug', x: x0 + 1, z: z0 + 1, y: s.h, wer, welle, tor: [x, z], raum });
+  }
+  /**
+   * Sprinkler über diesen Zellen (sprinkler.ts). Ihre Köpfe sitzen an den Wänden ringsum, wo nichts hängt und nichts davorsteht: also erst aufrufen,
+   * wenn der Raum eingerichtet ist.
+   */
+  sprinkler(x0: number, z0: number, x1: number, z1: number): void {
+    const y = this.stilAn((x0 + x1) >> 1, (z0 + z1) >> 1)?.h ?? 2.75;
+    const koepfe: Sprinklerkopf[] = [];
+    for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+      const lang = b ? x1 - x0 + 1 : z1 - z0 + 1,
+        zahl = Math.max(1, Math.round(lang / 11));
+      for (let k = 0; k < zahl; k++) {
+        const soll = ((k + 0.5) / zahl) * lang - 0.5;
+        const wo = Array.from({ length: lang }, (_, u) => u)
+          .sort((p, q) => Math.abs(p - soll) - Math.abs(q - soll))
+          .map((u) => ({ x: b ? x0 + u : a > 0 ? x0 : x1, z: a ? z0 + u : b > 0 ? z0 : z1 }))
+          .find(({ x, z }) => {
+            const X = x + 0.5 - a * 0.5,
+              Z = z + 0.5 - b * 0.5;
+            const frei = (l: readonly { x: number; z: number; w?: number }[]): boolean => l.every((p) => Math.hypot(p.x - X, p.z - Z) > 0.7 + (p.w ?? 1) / 2);
+            return this.frei(x, z) && this.art[this.i(x - a, z - b)] === MAUER && frei(this.props.filter((p) => p.face)) && frei(this.ventile) && frei(this.anzeigen) && koepfe.every((p) => Math.hypot(p.x - X, p.z - Z) > 4);
+          });
+        if (wo) koepfe.push({ x: wo.x + 0.5 - a * 0.5, z: wo.z + 0.5 - b * 0.5, a, b });
+      }
+    }
+    if (koepfe.length < 2) throw new Error(`Etage: für die Sprinkler ${x0},${z0} ist an den Wänden kein Platz`);
+    if (!this.sprengt.some((s) => s.art === 'kasten' && s.x > x0 && s.x < x1 + 1 && s.z > z0 && s.z < z1 + 1)) throw new Error(`Etage: unter den Sprinklern ${x0},${z0} steht kein Schaltkasten`);
+    this.sprinkleranlagen.push({ x0, z0, x1, z1, y, koepfe });
+  }
+
   // ---------------------------------------------------------------- Oberflächen
 
   /** Andere Kacheln an diesen Mauerzellen (k: Schritt über dem Boden) */
@@ -580,7 +646,7 @@ export class Bau {
 
   def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Angaben } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
-    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm]);
+    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.hinterhalte.filter((h) => h.art !== 'glas'), ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
     this.gasflaschen(o.turm.gas ?? 0, stations);
     if (this.ausblick) this.aushoehlen();
@@ -625,7 +691,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen },
     };
   }
 
@@ -641,7 +707,7 @@ export class Bau {
       const an = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([a, b]) => [MAUER, BLOCK].includes(this.art[this.i(x + a, z + b)]));
       if (!an.length || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => [TUER, TOR].includes(this.art[this.i(x + a, z + b)]))) return;
       const p = { x: x + 0.5 + an[0][0] * 0.2, z: z + 0.5 + an[0][1] * 0.2, wurf };
-      if (!weit(p.x, p.z, stations.map((s) => s.start), 3.4) || !weit(p.x, p.z, this.funde, 1.6) || !weit(p.x, p.z, this.auftraege.flatMap((a) => a.orte), 2.2) || !weit(p.x, p.z, this.props.filter((q) => !q.hang && !q.flat && !q.face), 0.9)) return;
+      if (!weit(p.x, p.z, stations.map((s) => s.start), 3.4) || !weit(p.x, p.z, this.funde, 1.6) || !weit(p.x, p.z, this.auftraege.flatMap((a) => a.orte), 2.2) || !weit(p.x, p.z, this.hinterhalte, 2.2) || !weit(p.x, p.z, this.props.filter((q) => !q.hang && !q.flat && !q.face), 0.9)) return;
       const nah = kampf.map((s) => Math.hypot(s.altar.x - p.x, s.altar.z - p.z));
       const n = nah.indexOf(Math.min(...nah));
       if (nah[n] > 3.4 && nah[n] < 13) orte[n].push(p);

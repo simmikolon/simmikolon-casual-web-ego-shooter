@@ -60,7 +60,7 @@ const KABINE: readonly string[] = [
   'LAST STOP. I HAVE PUT ON MY GOOD FACE.',
 ];
 
-type Anlass = 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht' | 'augen' | 'kamera' | 'lager' | 'frei' | 'zuspaet' | 'auftrag' | 'lockdown' | 'leer';
+type Anlass = 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht' | 'augen' | 'kamera' | 'lager' | 'frei' | 'zuspaet' | 'auftrag' | 'lockdown' | 'leer' | 'falle' | 'regen' | 'strom';
 const EINMAL: Record<Anlass, string> = {
   knall: 'THAT WAS COMPANY PROPERTY. SO WAS WHOEVER STOOD NEXT TO IT.',
   tank: "YOU BROKE HIS TANK. HE WAS ASLEEP. NOW HE ISN'T.",
@@ -81,6 +81,9 @@ const EINMAL: Record<Anlass, string> = {
   auftrag: 'YOU FOLLOW INSTRUCTIONS. THAT IS HOW IT STARTED WITH ALL OF THEM.',
   lockdown: 'LOCK THE FLOOR. ALL OF IT. AND LEAVE THEM IN THERE WITH YOU.',
   leer: 'THAT WAS THE WHOLE SHIFT. I HAVE NOBODY LEFT TO SEND. NOT UNTIL MORNING.',
+  falle: 'I TOLD THEM TO KNOCK. THEY HAVE NEVER LEARNED WHERE THE DOORS ARE.',
+  regen: 'RAIN. INDOORS. I PAID EXTRA FOR THAT. MIND THE WIRES.',
+  strom: 'SOMETHING SMELLS OF HAIR DOWN THERE. IT WAS IN THE SAFETY LEAFLET.',
   schacht: 'ONE OF MINE JUST TOOK THE QUICK WAY DOWN. I WILL SEND HIM UP AGAIN.',
   gewicht: 'SIX HUNDRED AND SIXTY-SIX KILOS. HE WAS STANDING IN THE WRONG PLACE FOR YEARS.',
   glas: 'DO YOU KNOW WHAT A PANE COSTS? I WILL TAKE IT OUT OF YOU.',
@@ -137,10 +140,10 @@ export class Funk {
       return;
     }
     if (this.fahrt || this.ruhe > 0) return;
-    const { sprengt, glas, faellt, automaten, dampf, geschuetze, gewichte, auftraege, lager, geiseln, kameras, pulte, alarm } = g.turm!;
+    const { sprengt, glas, faellt, automaten, dampf, geschuetze, gewichte, auftraege, lager, geiseln, kameras, pulte, alarm, hinterhalte, sprinkler } = g.turm!;
     const liegt = (art: string): boolean => faellt.list.some((h) => h.unten && h.art === art);
     const geplatzt = (art: string): boolean => sprengt.list.some((s) => s.weg && s.art === art);
-    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: alarm.alarme > 0, lockdown: alarm.lockdown, leer: alarm.ueberstanden > 0, kasten: sprengt.entladen > 0, pult: geschuetze.unser && geschuetze.list.length > 0, augen: pulte.unser && !geschuetze.list.length, kamera: kameras.tote > 0, lager: lager.offen > 0, frei: geiseln.frei > 0, zuspaet: geiseln.tot > 0, auftrag: auftraege.erledigt > 0, schacht: g.leere.lost > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
+    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: alarm.alarme > 0, lockdown: alarm.lockdown, leer: alarm.ueberstanden > 0, falle: hinterhalte.gekommen > 0, regen: sprinkler.geregnet > 0, strom: sprinkler.getroffen > 2, kasten: sprengt.entladen > 0, pult: geschuetze.unser && geschuetze.list.length > 0, augen: pulte.unser && !geschuetze.list.length, kamera: kameras.tote > 0, lager: lager.offen > 0, frei: geiseln.frei > 0, zuspaet: geiseln.tot > 0, auftrag: auftraege.erledigt > 0, schacht: g.leere.lost > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
     for (const a of Object.keys(jetzt) as Anlass[]) {
       if (!jetzt[a] || gesagt.has(a)) continue;
       gesagt.add(a);

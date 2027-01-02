@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, GOLDLICHT, innen, KABINE, KALT, LAGERRAUM, LEITPULT, LEITSTAND, TUERKIS, WACHE, WACHE_DUNKEL, WAFFENKAMMER, WAFFENSCHRANK, WEISS, ZELLE, ZELLENTRAKT } from '../stile';
-import { koffer, lauert, lehnt, licht, liegt, mitte, verhoer, wachraum, wachstube } from '../zimmer';
+import { koffer, lauert, lehnt, licht, liegt, mitte, schaltkasten, verhoer, wachraum, wachstube } from '../zimmer';
 
 export function wache(): ArenaDef {
   const b = new Bau(50, 54);
@@ -93,6 +93,9 @@ export function wache(): ArenaDef {
   b.kamera(17.5, 21.3, Math.PI / 2, 5), b.kamera(25, 16.7, -Math.PI / 2, 4);
   for (const i of [6, 11]) b.alarm.push(mitte(b, z[i]));
   for (const [x, n] of [[5.5, 34], [29.5, 22], [11.5, 5.5], [41.5, 14]]) b.alarm.push({ x, z: n });
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[43, 18], [46, 22], [46, 31], [38, 35]]) schaltkasten(b, x, n);
+  b.sprinkler(32, 18, 46, 35);
   return b.def({
     id: 'turm-wache',
     name: 'SECURITY',

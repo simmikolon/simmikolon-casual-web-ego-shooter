@@ -3,7 +3,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { am, BUERO, BUERO_DUNKEL, BUERO_GLAS, BUERO_TEAL, GOLDLICHT, GROSSRAUM, innen, KABINE, KALT, KARTON, KARTON2, KONFERENZ, KUEBEL, KUECHE, SOFA, TISCH, TRESEN, WEISS } from '../stile';
-import { arbeitsplatz, buero as einrichten, geisel, koffer, kojen, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, pause } from '../zimmer';
+import { arbeitsplatz, buero as einrichten, geisel, koffer, kojen, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, pause, schaltkasten } from '../zimmer';
 
 export function buero(): ArenaDef {
   const b = new Bau(44, 49);
@@ -100,6 +100,12 @@ export function buero(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.auftrag(1, 'durchhalten');
   geisel(b, z[13], 'leben', 'a', 'grunt', 2);
+  // ---- Hinterhalte
+  b.hinterhalt('glas', 14, 35, [['grunt', 3]]);
+  b.hinterhalt('glas', 29, 22, [['leaper', 2]], 0);
+  // ---- Sprinkler (erst jetzt: Ihre Köpfe suchen sich freie Wand)
+  for (const [x, n] of [[15, 30], [4, 30], [27, 30]]) schaltkasten(b, x, n);
+  b.sprinkler(4, 17, 28, 30);
   return b.def({
     id: 'turm-buero',
     name: 'OPEN PLAN',

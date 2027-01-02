@@ -126,6 +126,9 @@ export function rohbau(): ArenaDef {
   // ---- Aufgaben und Abzweige
   b.lagerraum(2, LAGERRAUM, [8, 3, 12, 6], [13, 5, 13, 6], { segen: true, waffe: 'gravitation' }, 3.5);
   b.auftrag(2, 'durchhalten');
+  // ---- Hinterhalte
+  b.hinterhalt('decke', 20, 40, [['rattler', 3], ['imp', 3]]);
+  b.hinterhalt('decke', 36, 16, [['leaper', 5]], 2);
   return b.def({
     id: 'turm-rohbau',
     name: 'UNFINISHED',
