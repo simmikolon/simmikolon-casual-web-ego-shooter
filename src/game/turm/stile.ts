@@ -114,6 +114,8 @@ const nass = (x: number, z: number): number => (am(x, z) < 0.3 ? T.TU_AQ_NASS : 
 export const TIEFE: Stil = { h: 2.75, boden: nass, decke: T.TU_AQ_DECKE, wand: wand(T.TU_AQ_WAND0, T.TU_AQ_WAND1, [[T.TU_AQ_BLUT, 0.06]], [1, T.TU_AQ_WELLE]) };
 export const TIEFE_DUNKEL: Stil = { ...TIEFE, dark: true };
 export const TIEFE_HALLE: Stil = { ...TIEFE, h: 5, wand: wand(T.TU_AQ_WAND0, T.TU_AQ_WAND1, [[T.TU_AQ_BLUT, 0.04]], [2, T.TU_AQ_WELLE]) };
+/** ... und um das große Becken steht der kalte Dunst */
+export const TIEFE_DUNST: Stil = { ...TIEFE_HALLE, mist: 0.3 };
 export const TIEFE_BECKEN: Stil = { ...TIEFE_HALLE, boden: T.WATER, wasser: true };
 
 // ---------------------------------------------------------------- Casino
@@ -273,6 +275,8 @@ export const KOPFKISSEN: Moebel = { h: 0.56, seite: T.TU_HT_BETT, oben: T.TU_HT_
 export const TAFEL: Moebel = { h: 0.56, seite: T.TU_HT_TUCH, oben: T.TU_HT_TUCHP };
 export const SAALSAEULE: Moebel = { h: 8, seite: T.TU_HT_WAND1, hoch: (k) => (k === 0 ? T.TU_HT_WAND0 : k === 2 ? T.TU_HT_FRIES : T.TU_HT_WAND1) };
 export const SCHAUBECKEN: Moebel = { h: 3, seite: T.TU_AQ_BECKEN0, oben: T.BU_METALL1, hoch: (k) => T.TU_AQ_BECKEN0 + Math.min(2, k) };
+/** Die Pfosten des großen Beckens: dieselben Platten wie die Wand */
+export const TIEFE_PFOSTEN: Moebel = { h: 8, seite: T.TU_AQ_WAND1, hoch: (k) => (k === 0 ? T.TU_AQ_WAND0 : k === 2 ? T.TU_AQ_WELLE : T.TU_AQ_WAND1) };
 export const RIFF: Moebel = { h: 0.9, seite: T.TU_AQ_RIFF, oben: T.TU_AQ_RIFFP };
 export const RIFF_HOCH: Moebel = { h: 2, seite: T.TU_AQ_RIFF, oben: T.TU_AQ_RIFFP, hoch: () => T.TU_AQ_RIFF };
 export const AUTOMAT: Moebel = { h: 2, seite: T.TU_CA_AUTOMAT0, oben: T.BU_KOJEO, hoch: (k) => T.TU_CA_AUTOMAT0 + k };

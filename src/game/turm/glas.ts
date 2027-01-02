@@ -8,6 +8,7 @@ import type { Camera, Renderer, RGB } from '../../gfx/renderer';
 import { klirr } from '../../klang/turm';
 import { S_DYING, S_SPAWN } from '../common';
 import type { Game } from '../game';
+import { Auftritt } from './auftritt';
 
 /** So lange (s) muss sich einer dagegen werfen */
 const HAELT = 0.45;
@@ -42,7 +43,8 @@ export class Glas {
     const A = g.arena;
     for (let z = 0; z < A.h; z++) for (let x = 0; x < A.w; x++) {
       const c = A.cell(x, z);
-      if (!c.glas || c.glas === 'leer') continue;
+      // (das große Becken des Fürsten hat sein eigenes Glas)
+      if (!c.glas || c.glas === 'leer' || Auftritt.in(A.def.turm?.auftritt, x, z)) continue;
       const innen = c.glas !== 'aussen';
       const s: Scheibe = { i: z * A.w + x, x: x + 0.5, z: z + 0.5, laengs: c.laengs === true, h: c.glasH ?? (typeof c.roofY === 'number' ? c.roofY : c.ceil), heil: true, innen, druck: 0 };
       this.alle.push(s);

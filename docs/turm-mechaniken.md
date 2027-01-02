@@ -104,6 +104,17 @@ Auf `FLOOR 20` und `FLOOR 36` ist von der ersten Minute an einer hinter dem Spie
 - **Keine Welle wartet auf ihn.** Ist er nah, schickt die Regie dafür weniger nach.
 - **Lohn:** ein Segen (`FLOOR 20`) oder ein seltener Kern (`FLOOR 36`), dazu zwei Herzen und Munition. Wer ihn nicht erlegt, lässt ihn beim Aufzug einfach stehen.
 
+### Der Fürst im Becken
+
+Fünf Fürsten warten im Turm: auf `FLOOR 13`, `19`, `23`, `30` und auf dem Dach. Der auf `FLOOR 19` ist der einzige, den man schon sieht, bevor er kommt.
+
+- **Warum dort:** Das Aquarium liegt genau zwischen `FLOOR 13` und `FLOOR 23`, seine letzte Welle hatte keinen Auftrag, und die Etage kündigt von Anfang an etwas an, das im Wasser lebt.
+- **Das Becken:** Am Ende des Saals steht ein großes Becken zwischen vier Pfosten. Darin treibt `THE KEEPER`, der Wärter, und sieht einem nach. Das Glas hält jeden Schuss aus.
+- **Er klopft:** dreimal im Lauf der Welle, und jedes Mal werden die Risse größer. Ist die Welle fast geschafft, spritzt Wasser heraus, dann platzt das Becken. Der Schwall wirft die Brut um und spült den Spieler ein Stück weg, ohne ihn zu verletzen. Danach ist der Boden zwischen den Pfosten frei, und die Pfosten sind Deckung.
+- **Die Flut:** Er ist der Nebelfürst aus den Arenen. Statt des Fluchrings ruft er hin und wieder die Flut: Türkisfarbener Nebel füllt den Saal, und man sieht nur noch ein paar Schritte weit. Auf dem Radar steht er weiter.
+- **Seine Stärke** liegt zwischen der des Archivars und der des Croupiers. Die Fürsten und die Brut darüber sind dadurch nicht stärker geworden: Wie viel ein Fürst zählt, steht je Etage in `etagen/index.ts` (`fuerst`).
+- **Lohn** wie bei jedem Fürsten: ein Segen, Herzen, Munition.
+
 ### Was ineinandergreift
 
 Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
@@ -167,7 +178,7 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 13` | 8 | Halten | Geisel (Leben) | | Decke (Flur), Aufzug (Flur) | |
 | `FLOOR 15` | 9 | Abschalten | Wachraum | ja | | Schaltraum, Pumpenhalle |
 | `FLOOR 17` | 10 | Durchhalten | Lager (Kern), zugleich | | Glas (Flur), Decke | Halle der Tanks |
-| `FLOOR 19` | 11 | Halten | Geisel (Kern), bewacht | ja | | |
+| `FLOOR 19` | 11 | Halten, am Ende ein Fürst | Geisel (Kern), bewacht | ja | | |
 | `FLOOR 20` | 12 | Kurier | Lager (Kern), Wachraum, Jäger (Segen) | ja, und Geschütze | | Leitstand |
 | `FLOOR 21` | 13 | Abschalten, Halten | Geisel (Leben), bewacht, Wachraum | ja | Decke (Flur) | Kaltgang |
 | `FLOOR 23` | 14 | Kurier | Wachraum | ja | | |
@@ -180,7 +191,7 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
 | Dach | 22 | Halten | | | | |
 
-Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler` und `jaeger` (`src/game/turm/bau.ts`).
+Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler`, `jaeger` und `grossbecken` (`src/game/turm/bau.ts`).
 
 Diese Trupps schickt der Alarm, abwechselnd:
 

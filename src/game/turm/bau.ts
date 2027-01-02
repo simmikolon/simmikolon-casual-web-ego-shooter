@@ -12,6 +12,7 @@
 //   band, schacht, geschuetz, gewicht, anzeige   was sich auf der Etage bewegt (band.ts, schacht.ts, geschuetz.ts, gewicht.ts, schirm.ts)
 //   auftrag, lagerraum, geisel, kamera, pult   Aufgaben und Abzweige (auftrag.ts, lager.ts, geisel.ts, kamera.ts, pult.ts)
 //   jaeger           einer, der den Spieler durch die ganze Etage verfolgt (jaeger.ts)
+//   grossbecken      darin wartet der Fürst der Etage (auftritt.ts)
 //   hinterhalt, falscherAufzug, sprinkler   was plötzlich kommt, und was alles nass macht (hinterhalt.ts, sprinkler.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
@@ -21,7 +22,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Jagd, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
+import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Grossbecken, Jagd, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -141,6 +142,7 @@ export class Bau {
   readonly hinterhalte: Hinterhalt[] = [];
   readonly sprinkleranlagen: Sprinkleranlage[] = [];
   private jagd?: Jagd;
+  private becken?: Grossbecken;
   private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
@@ -401,6 +403,16 @@ export class Bau {
   /** Hier wartet einer, der den Spieler durch die ganze Etage jagt (jaeger.ts) – abseits des Wegs, damit er von hinten kommt */
   jaeger(j: Jagd): void {
     this.jagd = j;
+  }
+
+  /** Ein großes Becken zwischen vier Säulen, in dem der Fürst der Etage wartet (auftritt.ts) */
+  grossbecken(s: Stil, pfosten: Moebel, x0: number, z0: number, x1: number, z1: number, titel: string): void {
+    this.je(x0, z0, x1, z1, (x, z, i) => {
+      if (this.art[i] !== FREI) throw new Error(`Etage: Das große Becken passt nicht, bei ${x},${z} ist kein Platz`);
+      this.art[i] = SCHEIBE;
+    });
+    for (const x of [x0, x1]) for (const z of [z0, z1]) (this.art[this.i(x, z)] = FREI), this.block(pfosten, x, z);
+    this.becken = { x0, z0, x1, z1, h: s.h, titel };
   }
 
   /** Hier fallen sie aus der Decke oder brechen durch die Scheibe bei (x,z) (hinterhalt.ts) – im Flur, oder mitten in der `welle`-ten Welle */
@@ -721,7 +733,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen, jaeger: this.jagd },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen, jaeger: this.jagd, auftritt: this.becken },
     };
   }
 

@@ -837,10 +837,12 @@ export class Arena {
       }
     }
     // die Flut kriecht von jeder Nebelzelle aus durch alles, was offen ist – auch durch Türen und Gitter
+    const weit = this.def.flut?.weit ?? Infinity;
     while (head < tail) {
       const i = queue[head++];
       const x = i % w,
         z = (i / w) | 0;
+      if (mistDist[i] >= weit) continue;
       for (const [dx, dz] of DIRS) {
         const nx = x + dx,
           nz = z + dz;

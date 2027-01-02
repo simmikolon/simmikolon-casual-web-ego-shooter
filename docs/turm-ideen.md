@@ -14,8 +14,8 @@ Ist etwas gebaut, wandert es hier in die Tabelle „Umgesetzt“, und die Einzel
 | 1 | [Hinterhalte](turm-mechaniken.md#hinterhalte) | **fertig** | |
 | 2 | [Sprinkleranlage](turm-mechaniken.md#sprinkleranlage) | **fertig** | |
 | 3 | [Der Jäger](turm-mechaniken.md#der-jäger) | **fertig**, auf zwei Etagen | |
-| 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, ein Stück für sich | groß |
-| 5 | [Ein Fürst in der Mitte](#5-ein-fürst-in-der-mitte) | offen, als Nächstes vorgeschlagen | klein bis mittel |
+| 4 | [Kampf auf dem Lastenaufzug](#4-kampf-auf-dem-lastenaufzug) | offen, als Nächstes vorgeschlagen, ein Stück für sich | groß |
+| 5 | [Ein Fürst in der Mitte](turm-mechaniken.md#der-fürst-im-becken) | **fertig**, auf `FLOOR 19` | |
 | 6 | [Geld und ein Laden im Aufzug](#6-geld-und-ein-laden-im-aufzug) | **für später**, erst nach Absprache | groß |
 
 ## Phase: Entwicklung
@@ -51,14 +51,6 @@ Ein Kampfplatz innerhalb einer Etage: eine offene Plattform, die langsam durch d
 - **Zu klären:** Fährt die Plattform wirklich, oder ziehen nur die Wände vorbei? Das zweite ist viel einfacher, und die Fahrt zwischen den Etagen macht es schon so (`fahrt.ts`).
 - **Passt zu:** dem Auftrag „Durchhalten“, denn die Fahrt hat ein Ende.
 
-### 5. Ein Fürst in der Mitte
-
-Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etagen zwischen `FLOOR 13` und `FLOOR 23` fehlt ein großer Kampf.
-
-- **Was:** einer der vorhandenen Fürsten auf einer Etage dazwischen, mit einem Auftritt, der zu ihr passt. Zum Beispiel in den Laboren (`FLOOR 17`), wo ein großer Tank platzt.
-- **Zu prüfen:** Abstand zum Fürsten auf `FLOOR 13`, und ob die Etage nicht zu lang wird. Nie zusammen mit einem Auftrag.
-- **Andocken:** `fuersten` in der Etage und `fuerst: true` in `etagen/index.ts`.
-
 ### 6. Geld und ein Laden im Aufzug
 
 **Für später, erst nach Absprache.** In den Etagen findet man Geld; im Aufzug zwischen den Etagen steht ein kleiner Laden, in dem man damit Munition oder Waffen kauft.
@@ -71,6 +63,7 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 
 - **Hinterhalte und Sprinkler beim Spielen beurteilen:** Reicht die Warnzeit, und ist der Stromschlag zu stark? Er nimmt jedem im Nassen gleich viel, und kleine Gegner sterben daran. Stellschrauben: `WARNT` in `hinterhalt.ts`, `BRUT` und `SELBST` in `sprinkler.ts`.
 - **Den Jäger beim Spielen beurteilen:** Macht er Druck, ohne zu nerven? Wenn ja, passt er auf ein bis zwei weitere Etagen, nie dorthin, wo ein Fürst wartet. Stellschrauben: `hp` in der Etage, `NAH`, `FERN`, `TRIFFT` und `SANFT` in `jaeger.ts`. Auf der mittleren Schwierigkeit kam der Autopilot auf `FLOOR 36` mit ihm ungefähr so oft durch wie ohne ihn (8 von 12 gegen 6 von 8 Läufen).
+- **Den Wärter beim Spielen beurteilen:** Ist die Flut zu dicht, kommt sie zu oft, und merkt man, dass das große Becken bis zuletzt hält? Stellschrauben: `flut` und `mist` in `aquarium.ts`, `fuerst` (seine Stärke) in `etagen/index.ts`. Der Autopilot brauchte auf der mittleren Schwierigkeit 70 bis 110 Sekunden für ihn; beim Archivar sind es gut 20, beim Croupier rund 120.
 - **Autopilot:** Er bleibt gelegentlich an einem geschafften Kampfplatz stehen, obwohl das Tor offen ist (`FLOOR 13`; auf `FLOOR 09` stand er in einem von 29 Läufen ohne lebende Gegner still), oder beendet das Gefecht an den offenen Schächten nicht (`FLOOR 36`). Dann den Lauf wiederholen.
 - **Alarm beim Spielen beurteilen:** Löst man den dritten Alarm irgendwann absichtlich aus? Wenn nicht: mehr Lohn oder ein kürzerer Lockdown. Gemessen ist er bisher nur grob, mit ein bis zwei Läufen des Autopiloten je Stelle.
 - **Ein Gegner, der selbst Alarm gibt:** zurückgestellt. Kameras und Lichtschranken sind vorerst genug Auslöser.
@@ -90,6 +83,7 @@ Fürsten warten auf `FLOOR 13`, `23`, `30` und auf dem Dach. Auf den fünf Etage
 | Hinterhalte aus Decke, Glas und Aufzug auf 13 Etagen | `turm-mechaniken.md`, „Hinterhalte“ |
 | Sprinkleranlage, nasser Boden und Strom aus dem Schaltkasten auf 8 Etagen | `turm-mechaniken.md`, „Sprinkleranlage“ |
 | Der Jäger auf `FLOOR 20` und `FLOOR 36` | `turm-mechaniken.md`, „Der Jäger“ |
+| `THE KEEPER`, der Fürst im Becken auf `FLOOR 19` | `turm-mechaniken.md`, „Der Fürst im Becken“ |
 
 ## Verworfen
 

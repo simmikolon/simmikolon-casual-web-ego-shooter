@@ -173,6 +173,19 @@ export interface Jagd {
   lohn: 'segen' | 'kern';
 }
 
+/**
+ * Hier wartet der Fürst der Etage hinter Glas (auftritt.ts): ein Becken über diesen Zellen (beide Ecken eingeschlossen) bis unter die Decke `h`; `titel`
+ * steht im Bild, wenn es nachgibt
+ */
+export interface Grossbecken {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  h: number;
+  titel: string;
+}
+
 /** Ein Kopf der Sprinkleranlage: Er sitzt bei (x,z) an der Wand und zeigt nach (a,b) */
 export interface Sprinklerkopf {
   x: number;
@@ -227,6 +240,7 @@ export interface TurmDef {
   hinterhalte: Hinterhalt[];
   sprinkler: Sprinkleranlage[];
   jaeger?: Jagd;
+  auftritt?: Grossbecken;
   gewichte: Gewicht[];
   anzeigen: Anzeige[];
   /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */
@@ -244,6 +258,8 @@ export interface TurmDef {
   glasdach?: { x0: number; z0: number; x1: number; z1: number; y: number }[];
   /** So viele Fürsten warten auf den Etagen darunter (rechnet etagen/index.ts aus) */
   gefallen?: number;
+  /** So stark ist der erste, zweite, ... Fürst des Turms: 2 heißt, wie anderswo der zweite (setzt etagen/index.ts) */
+  raenge?: readonly number[];
   /** Die letzte: kein Aufzug mehr, am Ende öffnet sich das Tor */
   dach?: boolean;
 }

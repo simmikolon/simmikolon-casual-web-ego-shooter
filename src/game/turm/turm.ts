@@ -7,6 +7,7 @@
 //   Licht     flackernde Leuchtfelder: Bild und Licht gehen zusammen an und aus (das Licht selbst: draw/lamps.ts)
 //   Türen     Aufzug und Glastüren fahren zur Seite, Rolltore nach oben
 //   Hinterhalt  sie fallen aus der Decke, brechen durch Glas, stürmen aus einem Aufzug (hinterhalt.ts)
+//   Auftritt  ein Fürst wartet sichtbar hinter Glas, bis er herausbricht (auftritt.ts)
 //   Jäger     einer ist von Anfang an hinter dem Spieler her (jaeger.ts)
 //   Wasser    Sprinkler machen den Boden nass, und Strom läuft darin (sprinkler.ts)
 //   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
@@ -23,6 +24,7 @@ import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
 import { Alarm } from './alarm';
 import { Auftraege } from './auftrag';
+import { Auftritt } from './auftritt';
 import { Automaten } from './automaten';
 import { Baender } from './band';
 import { Dampf } from './dampf';
@@ -112,6 +114,7 @@ export class Turm {
   readonly hinterhalte: Hinterhalte;
   readonly sprinkler: Sprinkler;
   readonly jaeger: Jaeger;
+  readonly auftritt: Auftritt;
   private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
@@ -145,6 +148,7 @@ export class Turm {
     this.hinterhalte = new Hinterhalte(g, def.hinterhalte);
     this.sprinkler = new Sprinkler(g, def.sprinkler);
     this.jaeger = new Jaeger(g, def.jaeger);
+    this.auftritt = new Auftritt(g, def.auftritt);
     this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
@@ -322,6 +326,7 @@ export class Turm {
     }
     this.hinterhalte.update(dt);
     this.jaeger.update(dt);
+    this.auftritt.update(dt);
     if (g.dead) return;
     for (let i = 0; i < def.lauer.length; i++) {
       if (!this.wartet[i]) continue;
@@ -399,7 +404,8 @@ export class Turm {
     const { g } = this;
     const { tasche, fuersten, perks, perkList, ...rest } = p;
     Object.assign(g, rest, { perks: { ...perks }, perkList: [...perkList] });
-    g.lord.kills = g.lord.count = fuersten;
+    // (ein alter Spielstand kennt den Fürsten noch nicht, der seither auf einer Etage darunter eingezogen ist)
+    g.lord.kills = g.lord.count = Math.max(fuersten, this.def.gefallen ?? 0);
     if (tasche) g.rules.arsenal?.pack(tasche);
   }
   /** Man steigt hier erst ein (Testen): mit dem, was man bis hierher gefunden hätte */
@@ -433,6 +439,7 @@ export class Turm {
     this.hinterhalte.draw(r, cam, time);
     this.sprinkler.draw(r, cam, time);
     this.jaeger.draw(r, cam, time);
+    this.auftritt.draw(r, cam, time);
     this.anzeigen.draw(r, cam, time);
     zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);

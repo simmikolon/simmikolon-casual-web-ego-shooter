@@ -339,7 +339,7 @@ export class Director {
       this.hold = 8;
       return;
     }
-    const escort = Math.min(W.ESCORT.max, W.ESCORT.share + W.ESCORT.step * Math.max(0, g.lord.count - 1));
+    const escort = Math.min(W.ESCORT.max, W.ESCORT.share + W.ESCORT.step * Math.max(0, g.lord.stufe - 1));
     const room = this.crowd * (g.boss ? escort : this.plan.room);
     const mutK = (g.mutator && W.MUT_FLOW[g.mutator]) || 1;
     const flow =
@@ -500,7 +500,9 @@ export class Director {
     const g = this.g;
     this.lordDone = true;
     this.bossIn = W.LORD_DELAY;
-    g.notes.stage('BLOOD MOON', 3.6, { look: 'blood', col: BLOOD, sub: g.lord.name + ' AWAKENS', subCol: BLOOD });
+    const t = g.turm?.auftritt.titel;
+    if (t) g.notes.stage(t.text, 3.6, { look: 'glow', col: t.col, sub: g.lord.name + ' COMES OUT', subCol: t.col });
+    else g.notes.stage('BLOOD MOON', 3.6, { look: 'blood', col: BLOOD, sub: g.lord.name + ' AWAKENS', subCol: BLOOD });
     g.sfx.bossWarn();
   }
 }

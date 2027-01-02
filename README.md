@@ -153,7 +153,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | `FLOOR 13` | gelbe Halle, Archiv, Lesesaal | 3 | flackerndes und gar kein Licht, keine Fenster; am Ende `THE ARCHIVIST` |
 | `FLOOR 15` | Pumpenhalle, Schaltraum, Kesselhaus | 3 | die Haustechnik: Rohre, Gitterroste, drei glühende Kessel; aus den Ventilen schießt Dampf |
 | `FLOOR 17` | Halle der Tanks, Operationssaal, Quarantäne | 3 | die Labore: weiß und giftgrün, die Flure fast nur aus Glas |
-| `FLOOR 19` | Walhalle, Quallen, Fütterung | 3 | das Aquarium: Hinter den Fenstern liegt die Tiefsee, und etwas schwimmt um den Turm |
+| `FLOOR 19` | Walhalle, Quallen, Fütterung | 3 | das Aquarium: Hinter den Fenstern liegt die Tiefsee, und etwas schwimmt um den Turm; am Ende `THE KEEPER` |
 | `FLOOR 20` | Zellentrakt, Leitstand, Waffenkammer | 3 | die Sicherheitszentrale: Gitter, Wände aus Schirmen, Geschütze unter der Decke |
 | `FLOOR 21` | Kaltgang, Kühlung, Leitstand | 4 | Dunst; in der zweiten Welle fällt der Strom aus |
 | `FLOOR 23` | Spielsaal, Tresor, das große Rad | 3 | das Casino: Violett und Gold, dreißig Automaten, keine Fenster; am Ende `THE CROUPIER` |
@@ -182,6 +182,8 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   Schaltkasten zerstört, setzt ihn unter Strom: Es knistert knapp eine Sekunde, dann trifft der Schlag alle, die im Nassen stehen, auch den Spieler – außer im Schub (`src/game/turm/sprinkler.ts`).
 - **Der Jäger:** Auf `FLOOR 20` und `FLOOR 36` ist von Anfang an einer hinter dem Spieler her, langsamer als er, aber auch ein Rolltor hält ihn nicht lange auf. Man schießt ihn nieder oder
   lässt Geschütze, Gewichte und offene Schächte die Arbeit tun (`src/game/turm/jaeger.ts`).
+- **Das große Becken:** Auf `FLOOR 19` schwimmt der Fürst von Anfang an sichtbar hinter Glas und klopft. Hält es nicht mehr, kommt er mit dem Wasser heraus
+  (`src/game/turm/auftritt.ts`).
 - **Spielautomaten:** Im Casino ist ein Schuss der Einsatz. Die Walzen laufen, dann kommt Munition, ein Herz oder ein Siegel heraus – oder drei Totenköpfe (die Brut klettert aus der
   Schale) oder drei Bomben. Jeder Automat zahlt einmal, was, ist jedes Mal neu gemischt (`src/game/turm/automaten.ts`).
 - **Schaubecken:** Im Aquarium platzen die Becken wie die Tanks im Labor, nur kommt das Wasser mit und wirft um, was davorsteht.

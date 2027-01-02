@@ -77,6 +77,15 @@ export class Lord {
 
   constructor(private readonly g: Game) {}
 
+  /** So viel zählt der n-te: In den Arenen ist das seine Nummer, im Turm steht es je Etage fest (TurmDef.raenge) */
+  rang(n: number): number {
+    return n <= 0 ? 0 : (this.g.turm?.def.raenge?.[n - 1] ?? n);
+  }
+  /** So stark ist der, der zuletzt erschienen ist */
+  get stufe(): number {
+    return this.rang(this.count);
+  }
+
   /** Farbe der Zauber des Fürsten dieser Arena */
   get col(): RGB {
     return SHINE[this.kind];
@@ -95,13 +104,17 @@ export class Lord {
   /** Der Fürst erscheint – möglichst mit freier Sicht auf den Spieler, damit man ihn kommen sieht. */
   appear(): void {
     const g = this.g;
-    const n = ++this.count;
-    const p = g.arena.randomTall(g.x, g.z, 5.5, 9);
+    this.count++;
+    const n = this.rang(this.count);
+    // (im Turm bricht einer aus seinem Becken: turm/auftritt.ts)
+    const becken = g.turm?.auftritt.platzt();
+    const p = becken ?? g.arena.randomTall(g.x, g.z, 5.5, 9);
     const e = g.brood.spawn('lord', p.x, p.z);
     if (this.ash) e.def = ASH_LORD;
     if (this.hell) e.def = HELL_LORD;
     e.hp = e.maxHp = Math.round((LORD.hp + LORD.step * (n - 1)) * g.diff.bossHp);
     e.spawnT = BOSS_SPAWN;
+    if (becken) g.turm!.auftritt.steht(e);
     e.dieT = BOSS_DIE;
     e.cool = 0.7;
     g.boss = e;
@@ -148,7 +161,7 @@ export class Lord {
    * (und je nach Schwierigkeitsgrad gemächlicher oder hastiger).
    */
   private tempo(e: Enemy): number {
-    return ((this.rages(e) ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.count - 1) * 0.07)) / this.g.diff.speed;
+    return ((this.rages(e) ? 0.62 : 1) * Math.max(0.7, 1.14 - (this.stufe - 1) * 0.07)) / this.g.diff.speed;
   }
 
   /** So lange holt er zu dem Zauber aus, den er gerade vorhat (Sekunden). */
@@ -244,10 +257,10 @@ export class Lord {
       }
       if (e.t < this.windup(e)) return;
       if (e.act === ACT_CINDER) {
-        g.hell.lordCall(6 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.hell.lordCall(6 + Math.min(3, this.stufe) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: INFERNO, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_MIST) {
-        g.mist.lordCall(9 + Math.min(3, this.count) + (rage ? 1.5 : 0));
+        g.mist.lordCall(9 + Math.min(3, this.stufe) + (rage ? 1.5 : 0));
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: MIST_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_STORM) {
         g.gewitter.lordCall();
@@ -256,7 +269,7 @@ export class Lord {
         g.sog.lordCall();
         g.flashes.push({ x: e.x, y: cy, z: e.z, radius: 9, col: SOG_COL, t: 0, life: 0.4, ball: 0 });
       } else if (e.act === ACT_SUMMON) {
-        const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.count - 1));
+        const n = g.director.fit('skull', (rage ? 5 : 3) + Math.min(2, this.stufe - 1));
         for (let i = 0; i < n; i++) {
           const a = e.seed + (i / n) * 6.283;
           const x = e.x + Math.cos(a) * 1.3,
@@ -268,7 +281,7 @@ export class Lord {
         if (this.bone && g.gates.shiftIn <= 0) g.gates.lordShift();
       } else {
         // in Raserei (und ab dem dritten Fürsten) folgt jeder Salve eine zweite
-        e.volley = rage || this.count >= 3 ? 1 : 0;
+        e.volley = rage || this.stufe >= 3 ? 1 : 0;
         e.aim = Math.random() * 6.283;
         this.volley(e, rage, dist, false);
       }
@@ -294,7 +307,7 @@ export class Lord {
     const g = this.g;
     const dmg = e.def.damage;
     // wer beim ersten Zauber des ersten Fürsten noch nie gesprungen ist, bekommt einen Wink
-    if (this.count === 1 && g.dash.count === 0 && !second) g.dash.tipT = 3.5;
+    if (this.stufe === 1 && g.dash.count === 0 && !second) g.dash.tipT = 3.5;
     if (e.act !== ACT_FAN && this.ash) {
       this.erupt(e, second);
       return;
@@ -318,7 +331,7 @@ export class Lord {
       for (let i = 0; i < n; i++) this.curse(e, base + (i / (n - 1) - 0.5) * fan, sp, dmg, kind, rise);
     } else {
       // Ring: langsam, mit Lücken zum Durchschlüpfen; die Nachsalve steht auf Lücke
-      const n = Math.min(20, 12 + 2 * this.count);
+      const n = Math.min(20, 12 + 2 * this.stufe);
       const off = e.aim + (second ? Math.PI / n : 0);
       for (let i = 0; i < n; i++) this.curse(e, off + (i / n) * 6.283, 4.4, dmg - 2);
     }
@@ -355,7 +368,7 @@ export class Lord {
         if (!A.isSolid(x, z)) this.omens.push({ x, z, r: 1, t: 0, at: 0.55 + i * 0.11, dmg });
       }
     } else {
-      const n = Math.min(8, 4 + this.count);
+      const n = Math.min(8, 4 + this.stufe);
       for (let i = 0; i < n; i++) {
         // die erste dorthin, wo der Spieler gleich steht
         let x = g.x + g.pvx * 0.45,

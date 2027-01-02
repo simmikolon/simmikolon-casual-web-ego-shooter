@@ -536,7 +536,8 @@ export class Game {
 
   /** Zorn der Gruft: gefallene Fürsten – jeder wiegt schwerer als der davor –, gewichtet mit dem Schwierigkeitsgrad */
   get wrath(): number {
-    const n = this.lord.kills * WRATH_PER_LORD;
+    // (ein Fürst auf halber Stufe, wie es ihn im Turm gibt, macht niemanden zorniger)
+    const n = Math.floor(this.lord.rang(this.lord.kills)) * WRATH_PER_LORD;
     return (n + (WRATH_GROW * n * (n - 1)) / 2) * this.diff.wrath;
   }
 
@@ -690,7 +691,8 @@ export class Game {
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
     this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : (this.turm?.alarm.dunkel ?? 0), 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall (im Raum der Brut bleibt der Himmel schwarz)
-    const bloody = !this.staged && (this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING));
+    // (und unter Wasser scheint keiner: turm/auftritt.ts)
+    const bloody = !this.staged && !this.turm?.auftritt.an && (this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING));
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);
   }
 

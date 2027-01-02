@@ -81,7 +81,7 @@ function sonderbar(t: TurmDef | undefined): string[] {
   if (t.kameras.length) out.push('tu_kamera', 'tu_kamera_aus');
   const falle = new Set(t.hinterhalte.map((h) => h.art));
   if (falle.has('decke')) out.push('tu_loch', 'tu_schutt');
-  if (falle.has('glas')) out.push('tu_riss');
+  if (falle.has('glas') || t.auftritt) out.push('tu_riss');
   if (t.sprinkler.length) out.push('tu_sprinkler', 'tu_sprinkler_an');
   return out;
 }

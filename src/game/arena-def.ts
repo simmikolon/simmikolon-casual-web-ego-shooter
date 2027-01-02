@@ -326,6 +326,8 @@ export interface ArenaDef {
    * kriecht durch die ganze Arena – nur wo Glut den Boden heizt, hält er sich nicht.
    */
   mistTide?: boolean;
+  /** Hier heißt die Flut anders, sie kriecht höchstens so viele Schritte weit (sonst überallhin), und der Nebelfürst ruft sie erst nach so vielen Sekunden wieder */
+  flut?: { name: string; weit: number; pause: number };
   /**
    * So viele Fallgitter sind in den Wellen 1, 2–3 und danach höchstens unten (Standard: 2, 3, 4) –
    * weitläufige Arenen mit vielen Gittern brauchen mehr, damit der Wechsel auffällt.

@@ -108,13 +108,13 @@ export class Mist {
     this.holdSecs = secs;
     this.tides++;
     g.sfx.mistHorn();
-    g.learn('nebel');
+    if (!g.arena.def.flut) g.learn('nebel');
   }
 
   /** Der Nebelfürst ruft die Flut: weniger Vorwarnung, danach eine Pause. */
   lordCall(secs: number): void {
     this.start(MIST_WARN_LORD, secs);
-    this.cool = MIST_COOL;
+    this.cool = this.g.arena.def.flut?.pause ?? MIST_COOL;
   }
 
   /** Die Flut zieht sich zurück (die Welle ist geschafft); hat sie sich erst angekündigt, bleibt sie aus. */
@@ -140,7 +140,7 @@ export class Mist {
       if (this.t >= this.warnSecs) {
         this.phase = 2;
         this.t = 0;
-        g.notes.stage('MIST TIDE!', 2, { look: 'glow', col: MIST_COL, slight: true });
+        g.notes.stage(A.def.flut?.name ?? 'MIST TIDE!', 2, { look: 'glow', col: MIST_COL, slight: true });
         g.sfx.mistRise();
       }
     } else if (this.phase === 2) {
