@@ -2543,6 +2543,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
+- `?andrang=0.3` – so voll ist der Turm (1 = wie ursprünglich gedacht; sonst gilt je Stufe, was in `src/game/turm/probe.ts` steht)
 - `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 23) mit passender Bewaffnung; `&station=4` an deren vierter Station,
   mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf

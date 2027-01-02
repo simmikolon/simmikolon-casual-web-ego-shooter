@@ -49,6 +49,7 @@ import { Sprengt } from './sprengt';
 import { Sprinkler } from './sprinkler';
 import { Strahlen } from './strahlen';
 import { helligkeit, type TurmDef } from './plan';
+import { trupp } from './probe';
 
 /** So nah (Schritte) muss man kommen, damit sich regt, was in den Fluren wartet – und so nah, wenn man es schon sehen kann */
 const WACH = 6,
@@ -349,7 +350,7 @@ export class Turm {
       if (d > WACH_SICHT || (d > WACH && !g.arena.los(g.x, g.z, l.x, l.z, g.arena.shot))) continue;
       this.wartet[i] = false;
       this.geweckt += l.n;
-      g.director.spawnPack(l.type, l.n, { x: l.x, z: l.z });
+      g.director.spawnPack(l.type, trupp(g.diff, l.n), { x: l.x, z: l.z });
     }
     // aus kaputten Leuchten in der Nähe sprühen hin und wieder Funken
     this.funkT -= dt;

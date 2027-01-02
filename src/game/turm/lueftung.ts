@@ -14,6 +14,7 @@ import { S_DYING, WHITE } from '../common';
 import type { Game } from '../game';
 import type { Klappe, Luftweg } from './plan';
 import type { Propeller } from './propeller';
+import { trupp } from './probe';
 
 /** In diesem Takt (s) kommt ein Trupp – und so oft, wenn man nicht vom Fleck kommt (so lange (s) nicht) */
 const TAKT = [3.8, 5.6] as const,
@@ -274,7 +275,7 @@ export class Lueftung {
     l.t = -1;
     const vorher = g.enemies.length,
       p = { x: l.x + l.a * 0.6, z: l.z + l.b * 0.6 };
-    for (const [type, n] of l.wer) g.director.spawnPack(type, n, p);
+    for (const [type, n] of l.wer) g.director.spawnPack(type, trupp(g.diff, n), p);
     for (const [i, e] of g.enemies.slice(vorher).entries()) {
       e.sturz = true;
       e.spawnT = 0.15 + i * 0.12;

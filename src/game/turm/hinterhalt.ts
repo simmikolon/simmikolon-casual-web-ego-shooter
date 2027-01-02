@@ -17,6 +17,7 @@ import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import { Lueftung } from './lueftung';
 import type { Hinterhalt } from './plan';
+import { trupp } from './probe';
 
 /** So nah (Schritte) muss man im Flur kommen, damit es losgeht – und so weit weg darf man in der Welle sein */
 const NAH = { decke: 6.5, glas: 7.5, aufzug: 10 },
@@ -158,7 +159,7 @@ export class Hinterhalte {
   private ruft(h: Ding, p: { x: number; z: number }): Enemy[] {
     const { g } = this;
     const vorher = g.enemies.length;
-    for (const [type, n] of h.wer) g.director.spawnPack(type, n, p);
+    for (const [type, n] of h.wer) g.director.spawnPack(type, trupp(g.diff, n), p);
     this.gekommen++;
     return g.enemies.slice(vorher);
   }

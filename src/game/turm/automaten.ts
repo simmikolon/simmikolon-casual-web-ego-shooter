@@ -7,6 +7,7 @@ import { klirr, muenzen, walzen } from '../../klang/turm';
 import { PLAYER_R } from '../common';
 import type { Kaliber } from '../data/arsenal';
 import type { Game } from '../game';
+import { trupp } from './probe';
 
 type Gewinn = 'schachtel' | 'herz' | 'gold' | 'tod' | 'bombe';
 /** Was ein Dutzend Automaten ausspuckt: Das Haus gewinnt, aber knapp */
@@ -87,7 +88,7 @@ export class Automaten {
     g.flashes.push({ x: p.x, y: 1, z: p.z, radius: 5, col: c, t: 0, life: 0.4, ball: 0 });
     if (a.was === 'tod') {
       g.parts.burst(p.x, 0.6, p.z, 30, c, 3, 0.8, 0.05, 2);
-      g.director.spawnPack('imp', 3, { x: p.x, z: p.z });
+      g.director.spawnPack('imp', trupp(g.diff, 3), { x: p.x, z: p.z });
       return;
     }
     // Münzen sprudeln, und dazwischen liegt, was man brauchen kann

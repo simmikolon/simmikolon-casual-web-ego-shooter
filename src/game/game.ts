@@ -27,6 +27,7 @@ import { SPRAY, spray, WATER_SLOW } from './mechanics/water';
 import { Gates } from './mechanics/gates';
 import { Stations } from './mechanics/stationen';
 import { Doors } from './mechanics/doors';
+import { imTurm } from './turm/probe';
 import { Turm } from './turm/turm';
 import { Gewitter } from './mechanics/gewitter';
 import { Leere } from './mechanics/leere';
@@ -463,7 +464,7 @@ export class Game {
     /** mit den klassischen Waffen statt des Relikts (weapons/arsenal.ts) */
     klassisch = false,
   ) {
-    this.diff = inArena(diff, ARENA_GRADE[def.id] ?? 0);
+    this.diff = inArena(def.turm ? imTurm(diff) : diff, ARENA_GRADE[def.id] ?? 0);
     this.arena = new Arena(def);
     this.hp = this.maxHp = diff.hp;
     this.lives = diff.lives;

@@ -29,6 +29,7 @@ import { gateFor } from './pforte';
 import { Progress } from './progress';
 import { LegalLinks } from './recht';
 import { Settings } from './settings';
+import { probe } from '../game/turm/probe';
 import { store } from './store';
 import { Bag } from './strecke';
 import { scenery } from '../art/deko';
@@ -144,6 +145,10 @@ export class App {
       const d = DIFFICULTIES.findIndex((x, k) => x.id === wantDiff || String(k + 1) === wantDiff);
       if (d >= 0) this.dsel = d;
     }
+
+    // (zum Testen: wie voll der Turm ist, ?andrang=1 = wie ursprünglich gedacht)
+    const andrang = Number(params.get('andrang'));
+    if (andrang > 0) probe.menge = andrang;
 
     // (fresh baut sie gleich noch einmal; aber schon die erste zieht Zufallszahlen, und an deren Folge hängt der Rauchtest)
     this.game = new Game(this.def, audio, DIFFICULTIES[this.dsel]);

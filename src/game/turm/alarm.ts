@@ -14,6 +14,7 @@ import { S_DYING } from '../common';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
 import type { Trupp } from './plan';
+import { trupp } from './probe';
 
 /** So lange (s) nach einem Alarm merkt das Haus nichts Neues */
 const RUHE = 8;
@@ -116,7 +117,7 @@ export class Alarm {
     // (gibt es nur einen Posten, kommt jeder zweite von irgendwo)
     const p = hier.length > 1 || (hier.length && !(n & 1)) ? hier[n % Math.min(hier.length, 3)] : g.arena.randomOpen(g.x, g.z, 7, 15);
     const vorher = g.enemies.length;
-    for (const [type, zahl] of this.trupps[n % this.trupps.length]) g.director.spawnPack(type, zahl, { x: p.x, z: p.z });
+    for (const [type, zahl] of this.trupps[n % this.trupps.length]) g.director.spawnPack(type, trupp(g.diff, zahl), { x: p.x, z: p.z });
     for (let i = vorher; i < g.enemies.length; i++) g.enemies[i].wach = true;
   }
 
