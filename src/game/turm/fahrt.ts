@@ -1,6 +1,7 @@
 // Die Fahrt im gläsernen Aufzug (etagen/kabine.ts): wie hoch man ist, und was draußen nach unten vorbeizieht – die Ringe des Schachts mit ihren
 // Lampen, dahinter die Stadt, die unter einem wegsinkt (Renderer.sinkt, gfx/himmel/stadt.ts).
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
+import { rasselt, wummert } from '../../klang/turm';
 import type { Game } from '../game';
 
 /** So lange (s) fährt er; am Anfang und am Ende sanft */
@@ -8,6 +9,9 @@ export const DAUER = 9;
 /** Abstand der Ringe (Schritt), und so viele davon kommen vorbei */
 const RING = 3.4,
   RINGE = 17;
+/** Bleibt er stecken, dann nach so langer Zeit (s) */
+const STECKT = 6.1;
+const BERNSTEIN: RGB = [1, 0.72, 0.26];
 /** Der Schacht, außen um die Kabine */
 const X0 = 4.1,
   X1 = 12.9,
@@ -25,11 +29,15 @@ export class Fahrt {
     private readonly von: number,
     private readonly nach: number,
     private readonly bild: number,
+    private readonly steckt = false,
   ) {}
 
   /** 0 = unten, 1 = oben */
   get weg(): number {
-    const u = Math.max(0, Math.min(1, (this.t - 0.4) / (DAUER - 1)));
+    return this.steckt ? this.bahn(Math.min(this.t, STECKT)) / this.bahn(STECKT) : this.bahn(this.t);
+  }
+  private bahn(t: number): number {
+    const u = Math.max(0, Math.min(1, (t - 0.4) / (DAUER - 1)));
     return u * u * u * (u * (6 * u - 15) + 10);
   }
   /** Meter über der Straße */
@@ -41,10 +49,20 @@ export class Fahrt {
   }
 
   update(dt: number): void {
+    const { g } = this;
+    const vorher = this.t;
     this.t += dt;
+    if (this.steckt && this.t >= STECKT) {
+      if (vorher >= STECKT) return;
+      g.shake = 1.6;
+      g.sfx.play(wummert, 1);
+      g.sfx.play(rasselt, 0.8);
+      g.notes.stage('STUCK', 2.6, { look: 'glow', col: BERNSTEIN, sub: 'THE ONLY WAY ON IS THE AIR DUCT', subCol: BERNSTEIN, instead: true });
+      return;
+    }
     // (er rüttelt, solange er schnell ist)
     const u = (this.t - 0.4) / (DAUER - 1);
-    if (u > 0 && u < 1) this.g.shake = Math.max(this.g.shake, 0.05 + 0.07 * Math.sin(u * Math.PI));
+    if (u > 0 && u < 1) g.shake = Math.max(g.shake, 0.05 + 0.07 * Math.sin(u * Math.PI));
   }
 
   draw(r: Renderer, cam: Camera): void {

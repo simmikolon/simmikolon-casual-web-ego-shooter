@@ -62,7 +62,7 @@ export function play(app: App, dt: number, want: Intent): void {
     return;
   }
   // in der Pause zwischen zwei Wellen kommt auch die Musik zur Ruhe
-  audio.intensity = app.game.director.resting ? 0 : app.game.rules.drive;
+  audio.intensity = app.game.director.resting && !app.game.turm?.lueftung.treibt ? 0 : app.game.rules.drive;
   const { turm } = app.game;
   if (!turm) progress.checkUnlock(app.game, app.shown);
   if (app.game.rules.won && !turm) progress.record(app.game, app.shown, app.played);

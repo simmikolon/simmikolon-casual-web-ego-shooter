@@ -8,6 +8,7 @@
 //   Türen     Aufzug und Glastüren fahren zur Seite, Rolltore nach oben
 //   Hinterhalt  sie fallen aus der Decke, brechen durch Glas, stürmen aus einem Aufzug (hinterhalt.ts)
 //   Auftritt  ein Fürst wartet sichtbar hinter Glas, bis er herausbricht (auftritt.ts)
+//   Lüftung   ein Labyrinth ohne Welle: Der Luftzug zeigt den Weg, und es kommen immer neue nach (lueftung.ts, propeller.ts)
 //   Jäger     einer ist von Anfang an hinter dem Spieler her (jaeger.ts)
 //   Wasser    Sprinkler machen den Boden nass, und Strom läuft darin (sprinkler.ts)
 //   Gepäck    was man in die nächste Etage mitnimmt (app/turm.ts baut sie)
@@ -39,6 +40,8 @@ import { Hinterhalte } from './hinterhalt';
 import { Jaeger } from './jaeger';
 import { Kameras } from './kamera';
 import { Lagerraeume } from './lager';
+import { Lueftung } from './lueftung';
+import { Propeller } from './propeller';
 import { Pulte } from './pult';
 import { zeichneSchaechte } from './schacht';
 import { Anzeigen } from './schirm';
@@ -115,6 +118,8 @@ export class Turm {
   readonly sprinkler: Sprinkler;
   readonly jaeger: Jaeger;
   readonly auftritt: Auftritt;
+  readonly propeller: Propeller;
+  readonly lueftung: Lueftung;
   private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
@@ -149,8 +154,10 @@ export class Turm {
     this.sprinkler = new Sprinkler(g, def.sprinkler);
     this.jaeger = new Jaeger(g, def.jaeger);
     this.auftritt = new Auftritt(g, def.auftritt);
+    this.propeller = new Propeller(g, def.lueftung?.propeller ?? [], def.lueftung?.ausgang);
+    this.lueftung = new Lueftung(g, def.lueftung, this.propeller);
     this.anzeigen = new Anzeigen(g, def.anzeigen);
-    this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
+    this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt, def.steckt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
     this.wartet = def.lauer.map(() => true);
   }
@@ -161,6 +168,7 @@ export class Turm {
     g.wave = g.cleared = def.vor;
     this.lager.init();
     this.hinterhalte.init();
+    this.lueftung.init();
     for (const f of def.funde) g.pickups.push({ ...f, y: g.arena.groundAt(f.x, f.z) + 0.3, t: Math.random() * 3, ttl: 1e9, orbit: false, homing: false });
   }
 
@@ -205,7 +213,7 @@ export class Turm {
   }
   /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; ein Lockdown; eine Geisel; ein Pult; die Karte in der Hand; der Jäger */
   get zeile(): { text: string; col: RGB; k?: number } | null {
-    return this.pulte.zeile ?? this.auftraege.zeile ?? this.alarm.zeile ?? this.geiseln.zeile ?? this.lager.zeile ?? this.jaeger.zeile;
+    return this.pulte.zeile ?? this.auftraege.zeile ?? this.alarm.zeile ?? this.geiseln.zeile ?? this.lager.zeile ?? this.jaeger.zeile ?? this.lueftung.zeile;
   }
   /** ... und wo: Das Radar zeigt alles davon */
   ziele(): { x: number; z: number; col: RGB }[] {
@@ -216,6 +224,8 @@ export class Turm {
     if (a) out.push({ x: a.x, z: a.z, col: [0.4, 0.95, 1] });
     if (l) out.push({ x: l.x, z: l.z, col: ZU });
     if (h) out.push({ x: h.x, z: h.z, col: AUF });
+    const v = this.lueftung.ziel;
+    if (v) out.push(v);
     const j = this.jaeger.ort;
     if (j) out.push(j);
     if (!this.pulte.unser) for (const p of this.pulte.list) if (this.g.stations!.hier(p.x, p.z) && Math.hypot(p.x - this.g.x, p.z - this.g.z) < 16) out.push({ x: p.x, z: p.z, col: [0.24, 0.9, 1] });
@@ -231,7 +241,9 @@ export class Turm {
     const o = a.ort;
     if (o) return weit(o) > a.nah || !g.arena.los(g.x, g.z, o.x, o.z, g.arena.shot) ? o : null;
     const k = l.ziel;
-    return k?.nah ? k : null;
+    if (k?.nah) return k;
+    // (eine Geisel am Weg geht vor)
+    return this.geduld.t < 25 && this.geiseln.list.some((h) => h.zustand === 'kniet') ? null : this.lueftung.drang;
   }
   /** ... und dorthin, wenn gerade niemand da ist: zu einer Geisel, an ein Pult (kommt er nicht hin, gibt er es irgendwann auf) */
   umweg(dt: number): { x: number; z: number } | null {
@@ -247,7 +259,7 @@ export class Turm {
   /** ... und was sich eben geöffnet hat */
   get auf(): string {
     const S = this.g.stations!;
-    return this.kabine ? 'CATCH YOUR BREATH' : S.at === S.list.length - 2 ? 'THE ELEVATOR IS HERE' : S.now.waves ? 'THE SHUTTER IS OPEN' : S.at ? 'FIND THE OPEN SHUTTER' : 'FIGHT YOUR WAY UP';
+    return this.kabine ? 'CATCH YOUR BREATH' : S.at === S.list.length - 2 ? 'THE ELEVATOR IS HERE' : S.now.waves ? 'THE SHUTTER IS OPEN' : S.at ? 'FIND THE OPEN SHUTTER' : this.lueftung.an ? 'THE CAR IS STUCK - TAKE THE DUCT' : 'FIGHT YOUR WAY UP';
   }
 
   /** Der Spieler betritt die n-te Station. Ist es die Kabine nach oben, geht es los; sonst steht da, wo er ist */
@@ -327,6 +339,8 @@ export class Turm {
     this.hinterhalte.update(dt);
     this.jaeger.update(dt);
     this.auftritt.update(dt);
+    this.propeller.update(dt);
+    this.lueftung.update(dt);
     if (g.dead) return;
     for (let i = 0; i < def.lauer.length; i++) {
       if (!this.wartet[i]) continue;
@@ -361,6 +375,7 @@ export class Turm {
     this.auftraege.schuss(ax, az, bx, bz);
     this.kameras.schuss(ax, az, bx, bz);
     this.sprinkler.schuss(ax, az, bx, bz);
+    this.propeller.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
@@ -374,6 +389,7 @@ export class Turm {
     this.auftraege.druckwelle(x, z, R);
     this.kameras.druckwelle(x, z, R);
     this.sprinkler.druckwelle(x, z);
+    this.propeller.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -440,6 +456,8 @@ export class Turm {
     this.sprinkler.draw(r, cam, time);
     this.jaeger.draw(r, cam, time);
     this.auftritt.draw(r, cam, time);
+    this.propeller.draw(r, cam);
+    this.lueftung.draw(r, cam, time);
     this.anzeigen.draw(r, cam, time);
     zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);

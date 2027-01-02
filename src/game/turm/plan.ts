@@ -160,6 +160,30 @@ export interface Hinterhalt {
   welle?: number;
   tor?: [number, number];
   raum?: [number, number, number, number];
+  /** Ein Gitter in einem Lüftungsschacht: Wer hier kommt und wann, sagt lueftung.ts, und das mehr als einmal */
+  blech?: boolean;
+}
+
+/** Ein Ventilator quer im Schacht (propeller.ts), Mitte bei (x,z), `w0` breit, so hoch wie der Schacht; `laengs`: Er steht von Norden nach Süden */
+export interface Propellerort {
+  x: number;
+  z: number;
+  w0: number;
+  h: number;
+  laengs: boolean;
+}
+/** Eine Klappe in der Wand: Sie sitzt bei (x,z) und öffnet sich nach (a,b) */
+export type Klappe = Ventil;
+/** Eine Etage, durch die man nur hindurch muss (lueftung.ts) */
+export interface Luftweg {
+  /** der große Ventilator, hinter dem der Aufzug wartet, und die Stelle davor: Dorthin zieht die Luft */
+  ausgang: Propellerort;
+  vorn: { x: number; z: number };
+  propeller: Propellerort[];
+  klappen: Klappe[];
+  /** Wer kommt: vorn die leichten, hinten die schweren. So viele Trupps sind es höchstens */
+  trupps: readonly Trupp[];
+  vorrat: number;
 }
 
 /** Wer den Spieler auf dieser Etage jagt (jaeger.ts), womit er beginnt, und was es dafür gibt, ihn zu erlegen */
@@ -204,7 +228,7 @@ export interface Sprinkleranlage {
 }
 
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
-export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk' | 'post' | 'telefone' | 'wache' | 'winden';
+export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk' | 'post' | 'telefone' | 'wache' | 'winden' | 'luft';
 
 export interface TurmDef {
   /** die wievielte Etage (ab 0; setzt etagen/index.ts), und wie sie heißt: 'LOBBY', 'FLOOR 04' */
@@ -241,6 +265,7 @@ export interface TurmDef {
   sprinkler: Sprinkleranlage[];
   jaeger?: Jagd;
   auftritt?: Grossbecken;
+  lueftung?: Luftweg;
   gewichte: Gewicht[];
   anzeigen: Anzeige[];
   /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */
@@ -252,6 +277,8 @@ export interface TurmDef {
   raum: Raumart;
   /** Keine Etage, sondern die Fahrt dorthin: von dieser Höhe (Meter) auf diese; draußen hängt das Bild der Stadt aus der dritten */
   fahrt?: [number, number, number];
+  /** ... und kurz vor dem Ziel bleibt er stecken */
+  steckt?: boolean;
   /** Womit man sie betritt, wenn man nicht von unten kommt (Waffen: zweimal genannt = ein Paar) */
   gepaeck: WaffenId[];
   /** Glasdächer (im Freien): hier liegen Sparren in der Höhe y */

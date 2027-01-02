@@ -30,6 +30,7 @@ const TON: Record<Raumart, Ton> = {
   post: { rauscht: [['bandpass', 240, 1.6, 0.14, 1.7, 40], ['bandpass', 1500, 0.8, 0.016, 3.1, 300]], summt: [['sawtooth', 58, 0.01], ['sine', 116.5, 0.02]] },
   telefone: { rauscht: [['bandpass', 520, 0.7, 0.05], ['bandpass', 1150, 3.2, 0.02, 0.7, 320]], summt: [['sine', 100, 0.012], ['square', 2400, 0.0008]] },
   wache: { rauscht: [['lowpass', 170, 0.7, 0.2, 0.05, 30], ['highpass', 2900, 0.5, 0.008]], summt: [['sine', 60, 0.022], ['sine', 90.4, 0.01]] },
+  luft: { rauscht: [['bandpass', 290, 1.3, 0.26, 0.21, 90], ['bandpass', 940, 3.2, 0.05, 0.13, 260], ['lowpass', 120, 1, 0.26]], summt: [['sawtooth', 43, 0.012], ['sine', 86.4, 0.024], ['sine', 129.3, 0.008]] },
   winden: { rauscht: [['lowpass', 130, 1.1, 0.3, 0.9, 30], ['bandpass', 680, 2.4, 0.05, 0.14, 200]], summt: [['sawtooth', 47, 0.014], ['sine', 94.6, 0.022]] },
 };
 
@@ -163,6 +164,10 @@ const rohrschlag = ({ t, out, tone, burst }: Kit): void => {
   for (let i = 0, s = 0; i < 4; i++, s += w(0.12, 0.3)) tone('triangle', w(190, 260), 150, t + s, 0.16, 0.04, out), burst('bandpass', 1400, 8, t + s, 0.05, 0.05, out);
   burst('highpass', 2600, 0.6, t + 1.2, 1.1, 0.03, out, 1800);
 };
+/** Etwas läuft durch einen Schacht, zwei Ecken weiter */
+const blechern = ({ t, out, tone, burst }: Kit): void => {
+  for (let i = 0, s = 0; i < 7; i++, s += w(0.09, 0.2)) tone('triangle', w(90, 130), 74, t + s, 0.14, 0.05, out), burst('bandpass', w(380, 700), 4, t + s, 0.06, 0.06, out);
+};
 /** Münzen laufen durch ein Zählwerk, allein */
 const zaehlt = ({ t, out, tone }: Kit): void => {
   for (let i = 0; i < 18; i++) tone('triangle', w(2600, 3600), 2600, t + i * 0.07, 0.04, 0.022, out);
@@ -216,6 +221,7 @@ const EREIGNIS: Record<Raumart, readonly ((k: Kit) => void)[]> = {
   post: [stempelt, stempelt, schrei, aechzt],
   telefone: [telefon, telefon, schleife, schrei],
   wache: [gitter, gitter, piept, schrei],
+  luft: [blechern, blechern, boe, schrei, aechzt],
   winden: [winde, winde, aechzt, boe],
 };
 export const ereignis = (k: Kit, art: Raumart): void => EREIGNIS[art][Math.floor(Math.random() * EREIGNIS[art].length)](k);

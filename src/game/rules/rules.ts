@@ -468,7 +468,10 @@ export class Rules {
     for (const p of g.pickups) {
       // (im Turm liegt auch hinter Toren, die zu sind, noch etwas)
       if (g.turm && !g.stations!.hier(p.x, p.z)) continue;
-      const d = p.kind === 'vial' || p.kind === 'mun' || p.kind === 'waffe' ? Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
+      // (dort sind die Gänge eng: Es zählt der Fußweg, nicht die Luftlinie durch die Wand)
+      const weg = g.turm ? g.arena.flowWalk[Math.floor(p.z) * g.arena.w + Math.floor(p.x)] : 0;
+      if (weg < 0) continue;
+      const d = p.kind === 'vial' || p.kind === 'mun' || p.kind === 'waffe' ? weg || Math.hypot(p.x - g.x, p.z - g.z) : 1e9;
       if (d >= far) continue;
       far = d;
       best = p;

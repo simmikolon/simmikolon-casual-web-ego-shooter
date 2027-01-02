@@ -116,7 +116,8 @@ export class Director {
    * abläuft – Rausch, Kern, Kraftgaben.
    */
   get idle(): boolean {
-    return !this.off && (this.phase !== 'fight' || this.alive === 0);
+    // (in der Lüftung des Turms wird gekämpft, ohne dass eine Welle läuft)
+    return !this.off && ((this.phase !== 'fight' && !this.g.turm?.lueftung.treibt) || this.alive === 0);
   }
 
   /** Die Ereignisse der Arena (Funkensturm, Nebelflut …) ruhen: Pause, oder ein Fürst kommt bzw. wütet */

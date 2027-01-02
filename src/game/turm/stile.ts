@@ -146,6 +146,21 @@ export const PERSONAL_SAAL: Stil = { ...PERSONAL, h: 3.5 };
 /** Die Wände sind Schubladen, bis unter die Decke */
 export const AKTENSAAL: Stil = { ...PERSONAL_SAAL, wand: (k, x, z) => (am(x, z, k) < 0.08 ? T.TU_HR_AKTE_AUF : T.TU_HR_AKTE) };
 
+// ---------------------------------------------------------------- Lüftung
+const blechboden = (x: number, z: number): number => (am(x, z) < 0.05 ? T.TU_LU_BLUT : (x + z) % 5 === 0 ? T.TU_LU_RIPPE : T.TU_LU_BODEN);
+const blechwand = (k: number, x: number, z: number, dx: number, dz: number): number => {
+  const r = am(x + dx * 0.3, z + dz * 0.3);
+  return k === 0 && r < 0.09 ? T.TU_LU_WAND_BLUT : k < 2 && r > 0.86 ? T.TU_LU_BEULE : T.TU_LU_WAND;
+};
+export const LUFTSCHACHT: Stil = { h: 2.5, boden: blechboden, decke: T.TU_LU_DECKE, wand: blechwand };
+export const LUFTSCHACHT_DUNKEL: Stil = { ...LUFTSCHACHT, dark: true };
+export const LUFTKAMMER: Stil = { ...LUFTSCHACHT, h: 3.5 };
+export const FILTERKAMMER: Stil = { ...LUFTKAMMER, mist: 0.3 };
+export const WAESCHER: Stil = { ...LUFTKAMMER, boden: (x, z) => (am(x, z) < 0.45 ? T.TU_LU_NASS : T.TU_LU_BODEN), mist: 0.2, mistTint: 1 };
+export const SAMMLER: Stil = { ...LUFTSCHACHT, h: 4.5 };
+/** Filtermatten in ihrem Rahmen; was darin hängen blieb, war einmal Haar */
+export const FILTERWAND: Moebel = { h: 3, seite: T.TU_LU_FILTER, oben: T.TU_LU_DECKE, hoch: () => T.TU_LU_FILTER };
+
 // ---------------------------------------------------------------- Heizung und Technik
 const kellerboden = (x: number, z: number): number => (am(x, z) < 0.24 ? T.TU_TE_NASS : T.TU_TE_BODEN);
 /** Sockel, darüber laufen Rohre; hier und da sitzt ein Handrad */

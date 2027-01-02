@@ -323,7 +323,7 @@ export class Bot {
       }
     }
     // der Turm: die Anlage, die gerade offen steht
-    const scheibe = bd > 2.5 && aim === target ? g.turm?.auftraege.scheibe : null;
+    const scheibe = bd > 2.5 && aim === target ? (g.turm?.auftraege.scheibe ?? g.turm?.lueftung.scheibe) : null;
     if (scheibe && g.arena.los(g.x, g.z, scheibe.x, scheibe.z, g.arena.shot) && Math.hypot(scheibe.x - g.x, scheibe.z - g.z) < 9) aim = scheibe;
     // eine Blutschwinge, die schreit oder schon herabstößt, geht ebenfalls vor: wer sie abfängt, den beißt sie nicht
     if (bd > 2.5 && aim === target) {
@@ -368,6 +368,8 @@ export class Bot {
     };
     for (const p of g.toad.puddles) away(p.x, p.z, p.r + 0.35);
     // Glutbrocken: runter vom Mal, bevor er einschlägt – und heraus aus den Brandherden, die er hinterlässt
+    // (in einen laufenden Ventilator geht er nicht: Er bleibt davor und schießt)
+    for (const p of g.turm?.propeller.list ?? []) if (!p.gross && p.steht < 1 && away(p.x, p.z, 1.5)) break;
     for (const b of g.hell.blazes) if (b.t < b.life - 0.6 && Math.abs(g.y - b.y) < 1) away(b.x, b.z, b.r + 0.4);
     for (const m of g.hell.meteors) if (m.t < m.at && Math.abs(g.y - m.y) < 1.3 && away(m.x, m.z, METEOR_R + 0.6) && this.skill.dash && g.dash.charges > 0 && m.at - m.t < 0.3) dash = true;
     // Räder: heraus aus der Lache, ehe der Blitz einschlägt

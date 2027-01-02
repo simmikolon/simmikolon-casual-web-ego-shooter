@@ -219,3 +219,34 @@ export function bruellt({ t, out, tone, burst }: Kit, vol: number): void {
   burst('bandpass', 420, 1.4, t, 0.9, 0.55 * vol, out, 210);
   burst('bandpass', 1250, 2.2, t + 0.05, 0.6, 0.2 * vol, out, 700);
 }
+
+/** Jemand kriecht durch Blech: Es dröhnt und beult sich, immer näher, bis es nach `dauer` Sekunden nachgibt */
+export function droehnt({ t, out, tone, burst }: Kit, vol: number, dauer: number): void {
+  for (let i = 0; i < 6; i++) {
+    const s = t + dauer * (1 - (1 - i / 6) ** 1.3) * 0.95,
+      k = 0.45 + 0.55 * (i / 5),
+      f = 96 + (i % 3) * 27;
+    tone('triangle', f, f * 0.72, s, 0.24, 0.3 * k * vol, out);
+    burst('bandpass', 420 + (i % 2) * 240, 3, s, 0.1, 0.6 * k * vol, out);
+  }
+  burst('bandpass', 1900, 7, t + dauer * 0.55, dauer * 0.4, 0.12 * vol, out, 3100);
+}
+/** Ein Gitter oder eine Klappe schlägt auf Blech */
+export function scheppert({ t, out, tone, burst }: Kit, vol: number): void {
+  for (const [d, k] of [[0, 1], [0.13, 0.55], [0.22, 0.35], [0.29, 0.2]]) {
+    burst('bandpass', 2300, 1.6, t + d, 0.07, 0.6 * k * vol, out);
+    for (const f of [417, 689, 1130]) tone('triangle', f, f * 0.98, t + d, 0.2, 0.05 * k * vol, out);
+  }
+}
+/** Ein Ventilator läuft an: erst das Relais, dann zieht der Motor hoch */
+export function laeuftAn({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('bandpass', 1800, 5, t, 0.03, 0.5 * vol, out);
+  tone('sawtooth', 34, 128, t + 0.05, 1.5, 0.14 * vol, out, 0.2);
+  burst('bandpass', 260, 1.1, t + 0.1, 1.5, 0.3 * vol, out, 760);
+}
+/** Seine Flügel treffen etwas Weiches */
+export function hackt({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('lowpass', 620, 0.9, t, 0.1, 0.8 * vol, out, 160);
+  burst('bandpass', 2700, 2, t, 0.035, 0.3 * vol, out);
+  tone('square', 150, 62, t, 0.08, 0.1 * vol, out);
+}

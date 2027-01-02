@@ -13,6 +13,7 @@
 //   auftrag, lagerraum, geisel, kamera, pult   Aufgaben und Abzweige (auftrag.ts, lager.ts, geisel.ts, kamera.ts, pult.ts)
 //   jaeger           einer, der den Spieler durch die ganze Etage verfolgt (jaeger.ts)
 //   grossbecken      darin wartet der Fürst der Etage (auftritt.ts)
+//   gitter, klappe, propeller, lueftung   der Weg durch die Lüftung (lueftung.ts, propeller.ts)
 //   hinterhalt, falscherAufzug, sprinkler   was plötzlich kommt, und was alles nass macht (hinterhalt.ts, sprinkler.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
@@ -22,7 +23,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Grossbecken, Jagd, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
+import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Hinterhalt, Grossbecken, Jagd, Klappe, Luftweg, Propellerort, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Sprinkleranlage, Sprinklerkopf, Tafel, Trupp, TurmDef, Ueberwacht, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -87,7 +88,7 @@ export interface Kabine {
 }
 
 /** Was eine Etage selbst angibt; alles übrige sammelt sich, während sie gebaut wird */
-type Angaben = Pick<TurmDef, 'label' | 'vor' | 'plaene' | 'fuersten' | 'vorzeichen' | 'rundtuer' | 'wachdienst' | 'gas' | 'raum' | 'fahrt' | 'gepaeck' | 'dach'>;
+type Angaben = Pick<TurmDef, 'label' | 'vor' | 'plaene' | 'fuersten' | 'vorzeichen' | 'rundtuer' | 'wachdienst' | 'gas' | 'raum' | 'fahrt' | 'steckt' | 'gepaeck' | 'dach'>;
 
 /** Ein Zimmer des Irrgartens, samt Würfel für seine Einrichtung */
 export interface Zimmer {
@@ -143,6 +144,8 @@ export class Bau {
   readonly sprinkleranlagen: Sprinkleranlage[] = [];
   private jagd?: Jagd;
   private becken?: Grossbecken;
+  private luftweg?: Luftweg;
+  private readonly ventilator = new Set<number>();
   private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
@@ -415,6 +418,39 @@ export class Bau {
     this.becken = { x0, z0, x1, z1, h: s.h, titel };
   }
 
+  private readonly klappen: Klappe[] = [];
+  private readonly propellerorte: Propellerort[] = [];
+  /** Ein Gitter in der Decke der Lüftung: Dort brechen sie durch (lueftung.ts) */
+  gitter(x: number, z: number): void {
+    const s = this.stilAn(x, z);
+    if (!this.frei(x, z) || !s) throw new Error(`Etage: Unter dem Gitter ${x},${z} ist kein Platz`);
+    this.decke(T.TU_LU_GITTER, x, z);
+    this.hinterhalte.push({ art: 'decke', x: x + 0.5, z: z + 0.5, y: s.h, wer: [], blech: true });
+  }
+  /** Eine Klappe in der Wand `seite`, in der offenen Zelle (x,z) davor */
+  klappe(seite: Seite, x: number, z: number): void {
+    const [a, b] = { N: [0, 1], S: [0, -1], W: [1, 0], O: [-1, 0] }[seite];
+    if (!this.frei(x, z) || this.art[this.i(x - a, z - b)] !== MAUER) throw new Error(`Etage: Die Klappe ${seite} bei ${x},${z} hat keine Wand`);
+    this.klappen.push({ x: x + 0.5 - a * 0.5, z: z + 0.5 - b * 0.5, a, b });
+  }
+  /** Ein Ventilator quer im Schacht, über diesen Zellen (beide Ecken eingeschlossen, eine Reihe) */
+  propeller(x0: number, z0: number, x1: number, z1: number): void {
+    this.je(x0, z0, x1, z1, (x, z) => {
+      if (!this.frei(x, z)) throw new Error(`Etage: Der Ventilator bei ${x},${z} steht in der Wand`);
+    });
+    this.propellerorte.push(this.quer(x0, z0, x1, z1));
+  }
+  private quer(x0: number, z0: number, x1: number, z1: number): Propellerort {
+    return { x: (x0 + x1 + 1) / 2, z: (z0 + z1 + 1) / 2, w0: Math.max(x1 - x0, z1 - z0) + 1, h: this.stilAn(x0, z0)!.h, laengs: x0 === x1 };
+  }
+  /** Durch diese Etage muss man nur hindurch (lueftung.ts): hier der große Ventilator, davor die Stelle `vorn`, und wer kommt */
+  lueftung(s: Stil, ausgang: [number, number, number, number], vorn: [number, number], trupps: readonly Trupp[], vorrat: number): void {
+    const [x0, z0, x1, z1] = ausgang;
+    this.glaswand(s, x0, z0, x1, z1);
+    this.je(x0, z0, x1, z1, (_, __, i) => this.ventilator.add(i));
+    this.luftweg = { ausgang: this.quer(x0, z0, x1, z1), vorn: { x: vorn[0], z: vorn[1] }, propeller: this.propellerorte, klappen: this.klappen, trupps, vorrat };
+  }
+
   /** Hier fallen sie aus der Decke oder brechen durch die Scheibe bei (x,z) (hinterhalt.ts) – im Flur, oder mitten in der `welle`-ten Welle */
   hinterhalt(art: 'decke' | 'glas', x: number, z: number, wer: Trupp, welle?: number): void {
     const i = this.i(x, z),
@@ -655,7 +691,8 @@ export class Bau {
       const i = todo.pop()!;
       for (const d of [1, -1, this.w, -this.w]) {
         const k = this.art[i + d];
-        if (seen[i + d] || k === MAUER || k === BLOCK || k === SCHEIBE || k === FENSTER || k === PANZER || k === KANTE || k === SCHACHT) continue;
+        // (der große Ventilator der Lüftung gibt den Weg irgendwann frei)
+        if (seen[i + d] || k === MAUER || k === BLOCK || (k === SCHEIBE && !this.ventilator.has(i + d)) || k === FENSTER || k === PANZER || k === KANTE || k === SCHACHT) continue;
         seen[i + d] = 1;
         todo.push(i + d);
       }
@@ -733,7 +770,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen, jaeger: this.jagd, auftritt: this.becken },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras, hinterhalte: this.hinterhalte, sprinkler: this.sprinkleranlagen, jaeger: this.jagd, auftritt: this.becken, lueftung: this.luftweg },
     };
   }
 

@@ -6,8 +6,8 @@ import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { innen, KABINE } from '../stile';
 
-/** Die Kabine hinauf zu dieser Etage: `von` und `nach` in Metern, `himmel` die Stadt, gesehen aus der Höhe `bild`, `wohin` ihr Name */
-export function kabine(nr: number, von: number, nach: number, bild: number, himmel: Himmelsname, wohin: string): ArenaDef {
+/** Die Kabine hinauf zu dieser Etage: `von` und `nach` in Metern, `himmel` die Stadt, gesehen aus der Höhe `bild`, `wohin` ihr Name; `steckt`: kurz davor bleibt sie hängen */
+export function kabine(nr: number, von: number, nach: number, bild: number, himmel: Himmelsname, wohin: string, steckt = false): ArenaDef {
   const b = new Bau(17, 16, 4);
   b.raum({ ...KABINE, h: 2.75 }, 6, 6, 10, 9);
   b.fenster(6, 5, 10, 5);
@@ -27,6 +27,6 @@ export function kabine(nr: number, von: number, nach: number, bild: number, himm
     himmel,
     musicKey: 0,
     stations: [{ name: 'GOING UP', waves: 0, start, altar: { x: 8.5, z: 8 } }],
-    turm: { label: wohin, raum: 'kabine', vor: 0, plaene: [{ cost: 1, rate: 1, room: 1, shape: 'steady' }], fuersten: [], gepaeck: [], fahrt: [von, nach, bild] },
+    turm: { label: wohin, raum: 'kabine', vor: 0, plaene: [{ cost: 1, rate: 1, room: 1, shape: 'steady' }], fuersten: [], gepaeck: [], fahrt: [von, nach, bild], steckt },
   });
 }

@@ -5,7 +5,7 @@ Was im Corvin Tower spielerisch dazugekommen ist und nach welchen Regeln. Wie de
 
 ## Warum
 
-22 Etagen, rund 60 Kampfplätze, und anfangs auf jedem dasselbe: Rolltor zu, alles töten, Rolltor auf. Die Etagen sehen verschieden aus und haben ihre eigenen
+23 Etagen, rund 60 Kampfplätze, und anfangs auf jedem dasselbe: Rolltor zu, alles töten, Rolltor auf. Die Etagen sehen verschieden aus und haben ihre eigenen
 Gefahren, aber das **Ziel** wechselte nie. Mehr Etagen machen das nicht besser. Es brauchte wechselnde Aufgaben und Abzweige, die sich lohnen.
 
 ## Regeln für den Spielfluss
@@ -17,7 +17,7 @@ Der Turm ist ein schneller Shooter. Jede neue Mechanik muss sich daran messen la
 3. **Keine Extrataste.** Man geht hin, bleibt kurz stehen oder schießt darauf.
 4. **Nie warten.** Kein Auftrag hat Leerlauf: Solange er läuft, kommt Brut. Nach höchstens einer Minute ist er vorbei.
 5. **Optional heißt optional.** Wer Lager, Geiseln und Wachräume auslässt, kommt trotzdem nach oben, nur schwächer.
-6. **Nicht überall.** Etwa jeder dritte Kampfplatz hat einen Auftrag, jede Etage ab der zweiten genau einen (`FLOOR 21` zwei). Das reine Gefecht bleibt der Normalfall.
+6. **Nicht überall.** Etwa jeder dritte Kampfplatz hat einen Auftrag, jede Etage ab der zweiten genau einen (`FLOOR 21` zwei, `FLOOR 31` keinen). Das reine Gefecht bleibt der Normalfall.
 7. **Stärker wird man durch Auswahl, nicht durch Masse.** Keine stärkeren Waffen, keine größeren Wellen zum Ausgleich.
 8. **Eine Kombination gibt Druck oder eine Gelegenheit, nie einen weiteren Pflichtschritt.** An einem Ort treffen sich höchstens drei Dinge.
 9. **Zeichen sind bernstein, cyan, grün oder violett**, nicht rot. Rot ist schon das Blut.
@@ -81,7 +81,7 @@ Die Brut kommt auch von dort, wo man nicht hinsieht. Jeder Hinterhalt kündigt s
 
 - Ein bis zwei je Etage, kleine Trupps, im Aufzug am Ende höchstens fünf oder sechs.
 - Im **Flur** löst man ihn aus, wenn man nahe genug ist und hinsieht. Am **Kampfplatz** kommt er mitten in der Welle, frühestens nach sieben Sekunden und nie näher als gut drei Schritte.
-- In der Lobby und auf dem Dach gibt es keine, auch nicht dort, wo schon genug los ist (`FLOOR 09`, `11`, `15`, `19`, `20`, `23`, `27`).
+- In der Lobby und auf dem Dach gibt es keine, auch nicht dort, wo schon genug los ist (`FLOOR 09`, `11`, `15`, `19`, `20`, `23`, `27`). In der Lüftung auf `FLOOR 31` sind Gitter und Klappen der gewöhnliche Weg der Brut; dort dürfen sie mehrmals kommen.
 
 ### Sprinkleranlage
 
@@ -115,6 +115,18 @@ Fünf Fürsten warten im Turm: auf `FLOOR 13`, `19`, `23`, `30` und auf dem Dach
 - **Seine Stärke** liegt zwischen der des Archivars und der des Croupiers. Die Fürsten und die Brut darüber sind dadurch nicht stärker geworden: Wie viel ein Fürst zählt, steht je Etage in `etagen/index.ts` (`fuerst`).
 - **Lohn** wie bei jedem Fürsten: ein Segen, Herzen, Munition.
 
+### Durch die Lüftung
+
+`FLOOR 31` ist die einzige Etage ohne Kampfplatz und ohne Welle. Nach `THE CHAIRMAN` ruckt der Aufzug und bleibt stecken, und weiter geht es nur durch die Schächte. Sie sind so groß, dass man aufrecht hindurchläuft.
+
+- **Immer weiter:** Überall sonst heißt es Flur, Tor zu, Welle, Tor auf. Hier gibt es kein Tor, das auf Tote wartet. Man ist durch, wenn man durch ist, gedacht sind zwei bis drei Minuten.
+- **Der Luftzug zeigt den Weg:** Staub und Papier fliegen immer zum großen Ventilator am Ausgang. Der Balken oben zeigt, wie weit es noch ist. Die Schächte bilden Schleifen; die wenigen Sackgassen sind kurz, und an ihrem Ende liegt etwas.
+- **Nachschub:** Alle paar Sekunden kommt ein Trupp durch ein Gitter in der Decke oder eine Klappe in der Wand, zwei von dreien von hinten. Vorher dröhnt und scheppert das Blech. Je weiter man ist, desto härter werden die Trupps; wer stehen bleibt, bekommt sie schneller.
+- **Er geht aus:** 36 Trupps stecken in den Schächten, mehr nicht. Sind sechzehn aus der Brut auf einmal da, wartet der nächste Trupp. Endlos Punkte sammeln kann man nicht.
+- **Kleine Ventilatoren** laufen quer im Schacht. Ein Schuss, egal aus welcher Waffe, hält einen für neun Sekunden an. Wer in einen laufenden gerät, wird verletzt und zurückgeworfen, die Brut wird zerhackt. Im Schub kommt man hindurch.
+- **Der große Ventilator** am Ausgang saugt. Er braucht gut zwanzig Treffer oder ein paar Sprengungen, dann steht er für immer, und man geht zwischen den Flügeln hindurch zum Aufzug. Ein letztes Gefecht gibt es nicht.
+- **Unterwegs:** Dampfventile, Bodengitter mit Blick in die Büros darunter, eine Filterkammer, der Luftwäscher mit Sprinklern und Schaltkästen, ein offener Schacht und eine Geisel (Leben).
+
 ### Was ineinandergreift
 
 Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines das andere verändert:
@@ -129,13 +141,14 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 | **Durchhalten + Lager** | der Aufzug kommt gleich, die Karte läuft herum: holen oder überleben? | 17, 25 |
 | **Gefecht + Geisel** | sie kniet auf dem Kampfplatz selbst; im Treibhaus lässt man sie allein, solange man den Kreis hält | Lobby, 34 |
 | **Lockdown + Auftrag** | die Welle geht weiter, und der Lockdown kommt obendrauf: am besten hebt man ihn sich für einen Flur auf | alle mit Kameras |
-| **Sprinkler + Schaltkasten** | der Strom trifft den ganzen nassen Raum statt nur die Nächsten | 04, 09, 15, 17, 20, 21, 32, 36 |
+| **Sprinkler + Schaltkasten** | der Strom trifft den ganzen nassen Raum statt nur die Nächsten | 04, 09, 15, 17, 20, 21, 31, 32, 36 |
 | **Gasflasche oder Feuerteufel + Sprinkler** | die Explosion und jeder Feuerball lösen den Regen aus, und der löscht sie | wie oben |
 | **Lockdown + Sprinkler** | der Alarm stellt die Falle selbst: nasser Boden, und zwanzig Sekunden lang strömt die Brut hinein | 09, 15, 20, 21, 32, 36 |
 | **Hinterhalt + Glas** | wer Scheiben vorher zerschießt, entschärft ihn | 04, 08, 17, 30 |
 | **Jäger + Geschütze** | wer das Pult übernimmt, hetzt ihm die Geschütze auf den Hals | 20 |
 | **Jäger + Schacht, Gegengewichte** | er rennt blind geradeaus: Man stellt sich so hin, dass der Schacht dazwischenliegt, oder lockt ihn unter das Eisen | 36 |
 | **Jäger + Sprinkler** | der Strom im nassen Boden trifft ihn besonders hart | 20, 36 |
+| **Ventilator + Brut** | läuft einer zwischen dem Spieler und der Brut, rennt sie hinein und wird zerhackt | 31 |
 | **Geschütze + alles** | mit dem Pult schießen sie auf die Brut, auch auf den Kurier | 20 |
 
 ### Der Bogen nach oben
@@ -145,7 +158,7 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 3. **`FLOOR 20` bis `FLOOR 36`: alles greift ineinander.** Mehreres auf einer Etage, und eines hilft gegen das andere.
 4. **Dach:** ein letztes Mal halten, damit jemand das Signal hört. Dann kommt der Hausherr.
 
-Wo niemand eine Kamera hinhängen würde, hängt keine: im vergessenen Archiv, im Rohbau, in der Kapelle und im Garten. Das sind die Atempausen. Nachbarn haben nie denselben Auftrag.
+Wo niemand eine Kamera hinhängen würde, hängt keine: im vergessenen Archiv, im Rohbau, in der Kapelle und im Garten. Das sind die Atempausen. Die Lüftung auf `FLOOR 31` ist das Gegenteil: kein Auftrag, kein Gefecht, aber auch keine Ruhe. Nachbarn haben nie denselben Auftrag.
 
 ### Der Alarm
 
@@ -186,12 +199,13 @@ Alles oben ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort,
 | `FLOOR 27` | 16 | Kurier | Wachraum | ja, und Lichtschranken | | |
 | `FLOOR 28` | 17 | Halten | Geisel (Segen) | | Decke (Flur), Decke | |
 | `FLOOR 30` | 18 | Kurier | Lager (Kern), zugleich, Wachraum | ja | Glas (Flur) | |
-| `FLOOR 32` | 19 | Abschalten | Geisel (Kern), bewacht | ja | Aufzug (Flur) | Stromversorgung |
-| `FLOOR 34` | 20 | Halten | Geisel (Leben), zugleich | | Aufzug (Flur) | |
-| `FLOOR 36` | 21 | Durchhalten | Geisel (Segen), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
-| Dach | 22 | Halten | | | | |
+| `FLOOR 31` | 19 | keiner, hindurchkommen | Geisel (Leben) | | überall, als Nachschub | Luftwäscher |
+| `FLOOR 32` | 20 | Abschalten | Geisel (Kern), bewacht | ja | Aufzug (Flur) | Stromversorgung |
+| `FLOOR 34` | 21 | Halten | Geisel (Leben), zugleich | | Aufzug (Flur) | |
+| `FLOOR 36` | 22 | Durchhalten | Geisel (Segen), bewacht, Jäger (Kern) | ja | Decke | Gegengewichte |
+| Dach | 23 | Halten | | | | |
 
-Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler`, `jaeger` und `grossbecken` (`src/game/turm/bau.ts`).
+Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera`, `pult`, `hinterhalt`, `falscherAufzug`, `sprinkler`, `jaeger`, `grossbecken`, `lueftung`, `propeller`, `gitter` und `klappe` (`src/game/turm/bau.ts`).
 
 Diese Trupps schickt der Alarm, abwechselnd:
 

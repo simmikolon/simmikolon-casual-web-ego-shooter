@@ -161,6 +161,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 | `FLOOR 27` | Schalterhalle, Schleuse, Haupttresor | 4 | das Schatzamt: grüner Marmor, Lichtschranken, und hinter der runden Tür Gold bis unter die Decke |
 | `FLOOR 28` | Kirchenschiff, Beichte, Orgelempore | 3 | die Kapelle: schwarzer Marmor, Kerzen, farbiges Glas, Glocken an dünnen Ketten |
 | `FLOOR 30` | Atrium, Bar, Sammlung, Sitzungssaal | 5 | am Ende `THE CHAIRMAN` |
+| `FLOOR 31` | keine | keine | die Lüftung: Nach `THE CHAIRMAN` bleibt der Aufzug stecken, und weiter geht es nur durch die Schächte |
 | `FLOOR 32` | Bändersaal, Stromversorgung, `CORVAC` | 3 | der Großrechner: Schwarz und Phosphorgrün, laufende Bänder, und in der Mitte das, was hier denkt |
 | `FLOOR 34` | alter Baum, Treibhaus, Hof des Gründers | 3 | der verwilderte Dachgarten unter Glas, davor ein Irrgarten aus Hecken |
 | `FLOOR 36` | offene Schächte, Gegengewichte, die großen Räder | 3 | der Maschinenraum der Aufzüge: Ziegel, Fett und Messing, Löcher im Boden und Eisen über dem Kopf |
@@ -182,6 +183,8 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   Schaltkasten zerstört, setzt ihn unter Strom: Es knistert knapp eine Sekunde, dann trifft der Schlag alle, die im Nassen stehen, auch den Spieler – außer im Schub (`src/game/turm/sprinkler.ts`).
 - **Der Jäger:** Auf `FLOOR 20` und `FLOOR 36` ist von Anfang an einer hinter dem Spieler her, langsamer als er, aber auch ein Rolltor hält ihn nicht lange auf. Man schießt ihn nieder oder
   lässt Geschütze, Gewichte und offene Schächte die Arbeit tun (`src/game/turm/jaeger.ts`).
+- **Durch die Lüftung:** `FLOOR 31` hat weder Kampfplätze noch Wellen. Staub und Papier fliegen zum Ausgang, und solange man unterwegs ist, kommt Brut durch Gitter und Klappen nach, meist von
+  hinten (`src/game/turm/lueftung.ts`). Quer im Schacht laufen Ventilatoren: Ein Schuss hält einen kleinen neun Sekunden lang an, den großen am Ausgang muss man kaputtschießen (`propeller.ts`).
 - **Das große Becken:** Auf `FLOOR 19` schwimmt der Fürst von Anfang an sichtbar hinter Glas und klopft. Hält es nicht mehr, kommt er mit dem Wasser heraus
   (`src/game/turm/auftritt.ts`).
 - **Spielautomaten:** Im Casino ist ein Schuss der Einsatz. Die Walzen laufen, dann kommt Munition, ein Herz oder ein Siegel heraus – oder drei Totenköpfe (die Brut klettert aus der
@@ -2540,7 +2543,7 @@ Finsternis bleibt nur ein Rest. Wie stark beides ist, steht je Stufe der Einstel
   alles an den Gürtel, und nichts geht aus, `?arsenal=flinte` (`pistole2`, `uzi`, `uzi2`, `plasma`, `chaingun`, `doppelflinte`, `raketenwerfer`, `plasmagewehr`, `laser`, `machete`, `granatwerfer`, `gravitation`, `dumdum`, `spreng`, `superschrot`) legt nur diese in die Hand, mit der `2` als Paar
 - `?deathmatch` – beginnt gleich ein [Deathmatch](#deathmatch): `&arena=krypta`, `&gegner=5`, `&koennen=veteran` (`futter`, `soeldner`, `veteran`, `henker` oder 1 bis 4), `&kills=20`
   oder `&minuten=10` (nur Werte, die es auch im Menü gibt); mit `&bot` spielt der Autopilot, `&t=40` spult vor
-- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 22) mit passender Bewaffnung; `&station=4` an deren vierter Station,
+- `?turm` – beginnt gleich im [Turm](#der-turm), `?turm=3` auf der dritten Etage (1 bis 23) mit passender Bewaffnung; `&station=4` an deren vierter Station,
   mit `&bot` spielt der Autopilot, `&t=40` spult vor
 - `?brut` – führt gleich in den Raum der Brut; `?brut=colossus`, `?brut=lord.ash` oder `?brut=7` schlägt diesen Gegner auf
 - `?zoo` – stellt alle Monster und jede Beute nebeneinander auf (`?zoo=neu`: Häscher, Schemen,

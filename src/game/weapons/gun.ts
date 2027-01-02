@@ -242,6 +242,8 @@ export class Gun {
       }
       const hx = g.x + dx * endT,
         hz = g.z + dz * endT;
+      // (jedes Korn zählt für sich, wie beim Gegner)
+      g.turm?.schuss(g.x, g.z, hx, hz);
       const k = Math.min(1, (endT * 0.8) / muzzle[2]);
       g.tracers.push({ ax: g.x + (fx * muzzle[2] - fz * muzzle[0]) * k, ay: g.eyeY + EYE + muzzle[1] * k, az: g.z + (fz * muzzle[2] + fx * muzzle[0]) * k, bx: hx, by: hy, bz: hz, t: 0, life: clamp(endT / 80, 0.045, 0.1), col, w: 0.012 });
       if (first || wail || endT < wallT - 0.001) continue;

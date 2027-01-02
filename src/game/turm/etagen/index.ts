@@ -13,6 +13,7 @@ import { garten } from './garten';
 import { grossrechner } from './grossrechner';
 import { hotel } from './hotel';
 import { kabine } from './kabine';
+import { kanal } from './kanal';
 import { kapelle } from './kapelle';
 import { labor } from './labor';
 import { lobby } from './lobby';
@@ -28,9 +29,10 @@ import { winden } from './winden';
 /**
  * `nr`: das Stockwerk – daran erkennt der Spielstand die Etage, auch wenn neue dazwischenkommen; `fuerst`: am Ende wartet
  * einer, und zwar so stark wie anderswo der so vielte (einer dazwischen macht die danach also nicht stärker); `hoch`: so viele
- * Meter liegt sie über der Straße; `blick`: die Stadt auf der Fahrt dorthin, und aus welcher Höhe sie gemalt ist (art/himmel/index.ts)
+ * Meter liegt sie über der Straße; `blick`: die Stadt auf der Fahrt dorthin, und aus welcher Höhe sie gemalt ist (art/himmel/index.ts);
+ * `steckt`: auf dieser Fahrt bleibt der Aufzug hängen
  */
-const BAUEN: { nr: number; name: string; bau: () => ArenaDef; fuerst?: number; hoch: number; blick: [Himmelsname, number] }[] = [
+const BAUEN: { nr: number; name: string; bau: () => ArenaDef; fuerst?: number; hoch: number; blick: [Himmelsname, number]; steckt?: boolean }[] = [
   { nr: 0, name: 'THE LOBBY', bau: lobby, hoch: 2.1, blick: ['stadt_lobby', 2.1] },
   { nr: 2, name: '02 - THE MAIL ROOM', bau: post, hoch: 8.5, blick: ['stadt_04', 15] },
   { nr: 4, name: '04 - OPEN PLAN', bau: buero, hoch: 15, blick: ['stadt_04', 15] },
@@ -49,6 +51,7 @@ const BAUEN: { nr: number; name: string; bau: () => ArenaDef; fuerst?: number; h
   { nr: 27, name: '27 - THE TREASURY', bau: tresor, hoch: 91, blick: ['stadt_30', 102] },
   { nr: 28, name: '28 - THE CHAPEL', bau: kapelle, hoch: 95, blick: ['stadt_30', 102] },
   { nr: 30, name: '30 - EXECUTIVES', bau: chefetage, hoch: 102, blick: ['stadt_30', 102], fuerst: 3 },
+  { nr: 31, name: '31 - THE AIR DUCTS', bau: kanal, hoch: 106, blick: ['stadt_30', 102], steckt: true },
   { nr: 32, name: '32 - THE MAINFRAME', bau: grossrechner, hoch: 110, blick: ['stadt_34', 118] },
   { nr: 34, name: '34 - SKY GARDEN', bau: garten, hoch: 118, blick: ['stadt_34', 118] },
   { nr: 36, name: '36 - MACHINE ROOM', bau: winden, hoch: 127, blick: ['stadt_dach', 136] },
@@ -73,7 +76,7 @@ const fahrten: ArenaDef[] = [];
 export function fahrt(i: number): ArenaDef {
   if (fahrten[i]) return fahrten[i];
   const { turm } = etage(i);
-  const { hoch, blick } = BAUEN[i];
-  const def = kabine(i, BAUEN[i - 1].hoch, hoch, blick[1], blick[0], turm!.label);
+  const { hoch, blick, steckt } = BAUEN[i];
+  const def = kabine(i, BAUEN[i - 1].hoch, hoch, blick[1], blick[0], turm!.label, steckt);
   return (fahrten[i] = { ...def, turm: { ...def.turm!, etage: i } });
 }

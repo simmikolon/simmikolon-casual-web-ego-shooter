@@ -227,6 +227,8 @@ export class Stations {
     if (this.k < 1) this.k = Math.min(1, this.k + dt / MOOD_TIME);
     if (!this.done || g.dead || !this.forth[this.at]) return;
     if (!this.open) {
+      // (in der Lüftung steht erst der große Ventilator im Weg)
+      if (g.turm?.lueftung.treibt) return;
       // (wer noch einen Segen wählt, soll sehen, wie es aufgeht)
       if (g.choiceT > 0 || g.choice || (this.openIn -= dt) > 0) return;
       this.open = true;

@@ -29,6 +29,7 @@ const ETAGE: readonly (readonly [string, string, string])[] = [
   ['THE TREASURY. YOU WERE NOT GIVEN AN APPOINTMENT.', 'GO ON. TOUCH IT. EVERY BAR WAS SOMEBODY ONCE.', 'COUNT YOUR FINGERS BEFORE YOU LEAVE. I WILL COUNT THE GOLD.'],
   ['TAKE OFF YOUR HAT. YOU ARE IN MY CHURCH NOW.', 'THEY PRAY TO ME. I HAVE ASKED THEM TO STOP SCREAMING FIRST.', 'NO GOD CAME. NONE EVER DOES. ONLY THE ELEVATOR.'],
   ['THE EXECUTIVES WILL SEE YOU NOW. THEY SEE QUITE WELL IN THE DARK.', 'THE CHAIRMAN SOLD HIS HEART FOR THIS CHAIR. CHECK HIS CHEST.', 'THE BOARD IS DISSOLVED. IN A MANNER OF SPEAKING.'],
+  ['THE CAR IS STUCK. WHAT A PITY. THE DUCTS ARE OPEN. THEY ALWAYS WERE.', 'YOU ARE INSIDE THE LUNGS OF MY HOUSE. I CAN FEEL YOU WHEN I BREATHE IN.', 'YOU STOPPED THE FAN. TEN FLOORS CANNOT BREATHE NOW. THEY HAD NO PLANS TO.'],
   ['THIS IS CORVAC. IT RUNS THE HOUSE. IT USED TO BE MY BROTHER.', 'I ASKED IT HOW THIS ENDS. IT PRINTED YOUR NAME. THEN IT STOPPED.', 'YOU PULLED THE PLUG. NOW I HAVE TO THINK FOR MYSELF. GOOD.'],
   ['MY GARDEN. I FEED IT MYSELF. IT LIKES VISITORS.', 'FATHER LIES UNDER THAT TREE. MOST OF HIM.', 'ONE MORE FLOOR. WEAR SOMETHING NICE.'],
   ['THE MACHINE ROOM. EVERY ELEVATOR HANGS FROM THIS FLOOR. SO DO SOME PEOPLE.', 'FORTY STOREYS OF NOTHING, AND NO RAILING. I SAVED A FORTUNE.', 'THAT WAS THE LAST CABLE. IT WILL HOLD ONE MORE RIDE. PROBABLY.'],
@@ -54,13 +55,14 @@ const KABINE: readonly string[] = [
   'EVERYONE ASKS WHAT I DO WITH THE MONEY. I LOOK AT IT.',
   'MY MOTHER WANTED A PRIEST. I BUILT HER A CHAPEL. SHE IS IN THE WALL.',
   'I COULD CUT THE CABLE. BUT I AM CURIOUS NOW.',
+  'DO YOU SMELL THAT? NO? YOU WILL. HOLD ON TO SOMETHING.',
   'NOBODY HAS COME THIS HIGH SINCE MY BROTHER. YOU WILL MEET HIM. HE HUMS.',
   'THE AIR IS THIN UP HERE. SO IS MY PATIENCE. MIND THE HEDGES.',
   'DO YOU HEAR THE WINCH? IT HAS BEEN SLIPPING SINCE SUMMER.',
   'LAST STOP. I HAVE PUT ON MY GOOD FACE.',
 ];
 
-type Anlass = 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht' | 'augen' | 'kamera' | 'lager' | 'frei' | 'zuspaet' | 'auftrag' | 'lockdown' | 'leer' | 'falle' | 'regen' | 'strom' | 'jagd' | 'erlegt';
+type Anlass = 'propeller' | 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht' | 'augen' | 'kamera' | 'lager' | 'frei' | 'zuspaet' | 'auftrag' | 'lockdown' | 'leer' | 'falle' | 'regen' | 'strom' | 'jagd' | 'erlegt';
 const EINMAL: Record<Anlass, string> = {
   knall: 'THAT WAS COMPANY PROPERTY. SO WAS WHOEVER STOOD NEXT TO IT.',
   tank: "YOU BROKE HIS TANK. HE WAS ASLEEP. NOW HE ISN'T.",
@@ -86,6 +88,7 @@ const EINMAL: Record<Anlass, string> = {
   strom: 'SOMETHING SMELLS OF HAIR DOWN THERE. IT WAS IN THE SAFETY LEAFLET.',
   jagd: 'I HAVE SENT SOMEONE AFTER YOU. HE IS NOT FAST. HE NEVER HAD TO BE.',
   erlegt: 'HE HAD THIRTY YEARS OF SERVICE. I WILL MISS HIS FOOTSTEPS.',
+  propeller: 'THE FAN TOOK ONE. IT WILL SNOW ON THE TWENTY-NINTH. IN PINK.',
   schacht: 'ONE OF MINE JUST TOOK THE QUICK WAY DOWN. I WILL SEND HIM UP AGAIN.',
   gewicht: 'SIX HUNDRED AND SIXTY-SIX KILOS. HE WAS STANDING IN THE WRONG PLACE FOR YEARS.',
   glas: 'DO YOU KNOW WHAT A PANE COSTS? I WILL TAKE IT OUT OF YOU.',
@@ -127,6 +130,10 @@ export class Funk {
     if (neu) this.bald(mitte, 30);
     else if (this.kaempfe === 2) this.bald(mitte, 3.8);
   }
+  /** Auf halbem Weg, wo es keinen zweiten Kampfplatz gibt (lueftung.ts) */
+  halb(): void {
+    this.bald(ETAGE[this.etage]?.[1] ?? '', 0.4);
+  }
   /** Der Aufzug ist da */
   ende(): void {
     this.bald(ETAGE[this.etage]?.[2] ?? '', 1.4);
@@ -142,10 +149,10 @@ export class Funk {
       return;
     }
     if (this.fahrt || this.ruhe > 0) return;
-    const { sprengt, glas, faellt, automaten, dampf, geschuetze, gewichte, auftraege, lager, geiseln, kameras, pulte, alarm, hinterhalte, sprinkler, jaeger } = g.turm!;
+    const { sprengt, glas, faellt, automaten, dampf, geschuetze, gewichte, auftraege, lager, geiseln, kameras, pulte, alarm, hinterhalte, sprinkler, jaeger, propeller } = g.turm!;
     const liegt = (art: string): boolean => faellt.list.some((h) => h.unten && h.art === art);
     const geplatzt = (art: string): boolean => sprengt.list.some((s) => s.weg && s.art === art);
-    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: alarm.alarme > 0, lockdown: alarm.lockdown, leer: alarm.ueberstanden > 0, falle: hinterhalte.gekommen > 0, regen: sprinkler.geregnet > 0, strom: sprinkler.getroffen > 2, jagd: jaeger.lebt, erlegt: jaeger.tot, kasten: sprengt.entladen > 0, pult: geschuetze.unser && geschuetze.list.length > 0, augen: pulte.unser && !geschuetze.list.length, kamera: kameras.tote > 0, lager: lager.offen > 0, frei: geiseln.frei > 0, zuspaet: geiseln.tot > 0, auftrag: auftraege.erledigt > 0, schacht: g.leere.lost > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
+    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: alarm.alarme > 0, lockdown: alarm.lockdown, leer: alarm.ueberstanden > 0, falle: hinterhalte.gekommen > 0, regen: sprinkler.geregnet > 0, strom: sprinkler.getroffen > 2, jagd: jaeger.lebt, erlegt: jaeger.tot, kasten: sprengt.entladen > 0, pult: geschuetze.unser && geschuetze.list.length > 0, augen: pulte.unser && !geschuetze.list.length, kamera: kameras.tote > 0, lager: lager.offen > 0, frei: geiseln.frei > 0, zuspaet: geiseln.tot > 0, auftrag: auftraege.erledigt > 0, schacht: g.leere.lost > 0, propeller: propeller.getroffen > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
     for (const a of Object.keys(jetzt) as Anlass[]) {
       if (!jetzt[a] || gesagt.has(a)) continue;
       gesagt.add(a);

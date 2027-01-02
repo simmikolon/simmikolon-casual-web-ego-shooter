@@ -9,12 +9,13 @@
 // Wo, wer und wann sagt die Etage (TurmDef.hinterhalte).
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
-import { broeckelt, gong, knackt, wummert } from '../../klang/turm';
+import { broeckelt, droehnt, gong, knackt, scheppert, wummert } from '../../klang/turm';
 import { DUST, PLAYER_R, WHITE } from '../common';
 import type { Gate } from '../arena';
 import { KALIBER } from '../data/arsenal';
 import type { Enemy } from '../entities';
 import type { Game } from '../game';
+import { Lueftung } from './lueftung';
 import type { Hinterhalt } from './plan';
 
 /** So nah (Schritte) muss man im Flur kommen, damit es losgeht – und so weit weg darf man in der Welle sein */
@@ -111,7 +112,18 @@ export class Hinterhalte {
     }
   }
 
+  /** In der Lüftung (lueftung.ts): Aus diesem Gitter kommt jetzt dieser Trupp (false: Dort ist schon einer unterwegs) */
+  schickt(h: Ding, wer: Hinterhalt['wer']): boolean {
+    if (h.t >= 0 && !h.weg) return false;
+    h.wer = wer;
+    h.weg = false;
+    h.haelt = 0;
+    this.warnt(h);
+    return true;
+  }
+
   private dran(h: Ding): boolean {
+    if (h.blech) return false;
     const { g } = this;
     const d = Math.hypot(h.vx - g.x, h.vz - g.z);
     if (h.welle === undefined ? d > NAH[h.art] : g.turm!.n !== h.welle || g.director.phase !== 'fight' || g.director.waveT < WELLE_AB || d > WEIT || d < ZU_NAH) return false;
@@ -127,8 +139,9 @@ export class Hinterhalte {
     const { g } = this;
     h.t = 0;
     const laut = Math.max(0.5, g.volAt(h.vx, h.vz));
-    g.notes.tick(SAGT[h.art], BERNSTEIN, 1.8);
-    if (h.art === 'decke') g.sfx.play(broeckelt, laut, WARNT.decke);
+    if (!h.blech) g.notes.tick(SAGT[h.art], BERNSTEIN, 1.8);
+    if (h.blech) g.sfx.play(droehnt, laut, WARNT.decke);
+    else if (h.art === 'decke') g.sfx.play(broeckelt, laut, WARNT.decke);
     else if (h.art === 'aufzug') g.sfx.play(gong);
     else {
       g.sfx.play(knackt, laut, WARNT.glas);
@@ -159,6 +172,7 @@ export class Hinterhalte {
     if (h.t < WARNT.decke) return;
     const darunter = Math.hypot(g.x - h.x, g.z - h.z) < FREI;
     if (darunter && (h.haelt += dt) < HAELT) return;
+    if (h.blech && !h.loch) g.sfx.play(scheppert, g.volAt(h.x, h.z));
     h.weg = h.loch = true;
     const leute = this.ruft(h, this.landet(h, darunter));
     leute.forEach((e, i) => {
@@ -172,7 +186,7 @@ export class Hinterhalte {
     });
     for (let i = 0; i < 60; i++) g.parts.spawn(h.x + rand(-0.8, 0.8), h.y - 0.1, h.z + rand(-0.8, 0.8), rand(-1.6, 1.6), rand(-2, 0.4), rand(-1.6, 1.6), rand(0.7, 1.4), rand(0.03, 0.09), i % 3 ? STAUB : DUST, 9, 0.25);
     g.shake = Math.max(g.shake, 0.55);
-    g.sfx.play(wummert, g.volAt(h.x, h.z) * 0.7);
+    g.sfx.play(wummert, g.volAt(h.x, h.z) * (h.blech ? 0.35 : 0.7));
   }
 
   /** Wohin sie fallen: unter das Loch – oder, steht dort jemand, auf die Seite, die am weitesten von ihm weg ist */
@@ -266,7 +280,7 @@ export class Hinterhalte {
     for (const h of this.list) {
       const d = Math.hypot(h.x - cam.x, h.z - cam.z);
       if (d > 30) continue;
-      if (h.loch) this.loch(r, h);
+      if (h.loch) h.blech ? Lueftung.gitter(r, h.x, h.y - 0.014, h.z, this.g.arena.surfaceAt(h.x, h.z)) : this.loch(r, h);
       if (h.weg || h.t < 0) continue;
       const k = Math.min(1, h.t / WARNT[h.art]),
         puls = 0.65 + 0.35 * Math.sin(time * 20);
