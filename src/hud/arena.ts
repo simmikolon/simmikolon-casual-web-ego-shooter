@@ -96,7 +96,7 @@ export const tips = (ui: Ui): [string, RGB][] => [
 /** Die Wahl eines Segens: Er kommt vom gefallenen Fürsten, aus der vollen Seelenschale oder aus einem Pakt */
 export const boonFrom = (g: Game): [string, RGB][] =>
   g.choiceWhy === 'altar'
-    ? [['THE SOUL CHALICE IS FULL', SOUL]]
+    ? [[g.turm ? 'EARNED THE HARD WAY' : 'THE SOUL CHALICE IS FULL', SOUL]]
     : g.choiceWhy === 'pact'
       ? [g.turm ? ['ON THE WAY UP', [0.5, 0.85, 1]] : ['THE PACT IS FULFILLED', YELLOW]]
       : [
@@ -213,6 +213,14 @@ export function radar(f: Frame, cx: number, cy: number): void {
     const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;
     r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, 0.8);
   }
+  // ... und darunter, wie weit der Alarm im Turm ist: drei Lampen, im Lockdown blinken sie
+  const alarm = g.turm?.alarm;
+  if (alarm && (alarm.stufe || alarm.lockdown))
+    for (let i = 0; i < 3; i++) {
+      const an = alarm.lockdown ? Math.floor(ui.clock * 6 + i) % 3 !== 0 : i < alarm.stufe;
+      r.hud.fill(cx - 16 + i * 11, cy + 25, 10, 4, INK);
+      r.hud.fill(cx - 15 + i * 11, cy + 26, 8, 2, an ? [1, 0.72, 0.26] : [0.2, 0.17, 0.2], an ? 0.9 : 0);
+    }
   // ... und was im Turm zu holen oder zu tun ist: ein Kreuz in seiner Farbe, auch vom Rand her
   for (const z of g.turm?.ziele() ?? []) {
     radarSpot(g, z.x, z.z, at);

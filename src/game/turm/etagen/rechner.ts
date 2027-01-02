@@ -105,8 +105,8 @@ export function rechner(): ArenaDef {
   // (eine sieht der Geisel zu, eine dem Kreis im Leitstand)
   bewacht(b, z[8]), b.kamera(17, 5.3, Math.PI / 2, 4.6), b.kamera(39.5, 21.4, Math.PI / 2, 5);
   b.kamera(4.4, 25.8, 0, 5.5), b.kamera(29.6, 34.9, Math.PI, 5.5);
-  for (const i of [3, 12]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[5, 31], [28.5, 23], [28.5, 17.5], [47, 30]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
+  for (const i of [3, 12]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[5, 31], [28.5, 23], [28.5, 17.5], [47, 30]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-rechner',
     name: 'DATA CENTRE',
@@ -127,6 +127,7 @@ export function rechner(): ArenaDef {
       raum: 'server',
       gas: 6,
       vor: 8,
+      wachdienst: [[['rattler', 1], ['skull', 6]], [['alb', 1], ['grunt', 4]]],
       plaene: [
         { cost: 62, rate: 1, room: 0.7, shape: 'steady' },
         { cost: 62, rate: 1, room: 0.7, shape: 'surges' },

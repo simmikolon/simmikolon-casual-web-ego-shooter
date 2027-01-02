@@ -129,6 +129,9 @@ export interface Laden {
   phase: 'auf' | 'patrone' | 'zu';
 }
 
+/** Der Wachdienst des Turms (turm/alarm.ts) hat so viel mehr Munition dabei */
+const WACHDIENST = 2;
+
 export class Arsenal {
   /** Hülsen in der Luft und am Boden; das Dauerfeuer der Uzi leiht sich seine Leuchtspuren vom Blei */
   readonly lead: Lead;
@@ -888,7 +891,7 @@ export class Arsenal {
     const { kaliber } = this;
     this.kerne.kill(e);
     if (!kaliber.length || e.type === 'lord') return;
-    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1) * (this.kerne.has('lead') ? BEUTE : 1));
+    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1) * (this.kerne.has('lead') ? BEUTE : 1) * (e.wach ? WACHDIENST : 1));
     if (this.purse < BOX_HP) return;
     const voll = (k: Kaliber): number => this.vorrat[k] / KALIBER[k].most;
     const alle = kaliber.filter((k) => voll(k) < 1),

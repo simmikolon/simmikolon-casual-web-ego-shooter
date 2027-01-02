@@ -104,7 +104,7 @@ export function aquarium(): ArenaDef {
   b.auftrag(0, 'halten', [33, 33.5]);
   geisel(b, z[7], 'kern', 'b', 'spitter', 2);
   bewacht(b, z[7]), bewacht(b, z[2]);
-  for (const i of [6, 8]) b.alarm.push({ type: 'grunt', n: 3, ...mitte(b, z[i]) });
+  for (const i of [6, 8]) b.alarm.push(mitte(b, z[i]));
   return b.def({
     id: 'turm-aquarium',
     name: 'THE AQUARIUM',
@@ -126,6 +126,7 @@ export function aquarium(): ArenaDef {
       raum: 'tiefsee',
       gas: 3,
       vor: 8,
+      wachdienst: [[['toad', 1], ['leaper', 1]], [['bloater', 2], ['skull', 3]]],
       plaene: [
         { cost: 62, rate: 1, room: 0.7, shape: 'steady' },
         { cost: 54, rate: 0.95, room: 0.55, shape: 'surges' },

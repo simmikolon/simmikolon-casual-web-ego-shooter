@@ -14,6 +14,8 @@ export interface Enemy {
   def: EnemyDef;
   /** ein Langfinger, der etwas überbringt (turm/auftrag.ts): Er verschwindet nicht von selbst und hat keinen Sack */
   bote?: boolean;
+  /** Er kam mit dem Wachdienst (turm/alarm.ts) */
+  wach?: boolean;
   x: number;
   /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
   y: number;

@@ -65,8 +65,8 @@ Ein Kampfplatz hat statt der gewöhnlichen Welle eine Aufgabe. Ist sie erfüllt,
 
 ### Sicherheitssysteme
 
-- **Kameras** schwenken durch Flure. Wer zu lange in ihrem Kegel steht, löst Alarm aus, und der Wachdienst kommt. Ein Schuss genügt, und sie ist hin.
-- **Wachräume** liegen in den Fluren mancher Etagen. Zwei Sekunden am Pult: Kameras und Lichtschranken gehen aus, die Geschütze wechseln die Seite.
+- **Kameras** schwenken durch Flure. Wer zu lange in ihrem Kegel steht, löst Alarm aus (siehe unten). Ein Schuss genügt, und sie ist hin.
+- **Wachräume** liegen in den Fluren mancher Etagen. Zwei Sekunden am Pult: Kameras und Lichtschranken gehen aus, der Alarm ist vorbei, die Geschütze wechseln die Seite.
 - Wer durchrennt, kämpft gegen mehr. Wer abbiegt, hat es danach leichter.
 
 ### Was ineinandergreift
@@ -82,6 +82,7 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 | **Kamera + Haltezone** | sie sieht dem Kreis zu: Wer sie hängen lässt, hält ihn auch gegen den Wachdienst | 21 |
 | **Durchhalten + Lager** | der Aufzug kommt gleich, die Karte läuft herum: holen oder überleben? | 17, 25 |
 | **Gefecht + Geisel** | sie kniet auf dem Kampfplatz selbst; im Treibhaus lässt man sie allein, solange man den Kreis hält | Lobby, 34 |
+| **Lockdown + Auftrag** | die Welle geht weiter, und der Lockdown kommt obendrauf: am besten hebt man ihn sich für einen Flur auf | alle mit Kameras |
 | **Geschütze + alles** | mit dem Pult schießen sie auf die Brut, auch auf den Kurier | 20 |
 
 ### Der Bogen nach oben
@@ -93,10 +94,22 @@ Nebeneinander allein macht noch keine Abwechslung. Interessant wird es, wo eines
 
 Wo niemand eine Kamera hinhängen würde, hängt keine: im vergessenen Archiv, im Rohbau, in der Kapelle und im Garten. Das sind die Atempausen. Nachbarn haben nie denselben Auftrag.
 
-### Die Schildwache (Etappe 2)
+### Der Alarm (Etappe 2)
 
-Ein Gegner, den es nur im Turm gibt: ein Wachmann mit Panzerschild. Von vorn prallt fast alles ab. Man umgeht ihn, trifft ihn in den Rücken, wirft ihn mit dem
-Schub um oder lässt die Umgebung arbeiten: Gasflasche, Schacht, Geschütz. Er kommt einzeln und führt andere hinter seinem Schild. Ab `FLOOR 20`.
+Kameras und Lichtschranken melden, wen sie erwischen, und das Haus merkt es sich die ganze Etage lang. Drei Lampen unter dem Radar zeigen, wie weit es ist.
+
+| Stufe | Was passiert |
+| --- | --- |
+| **1** | ein Trupp kommt nachsehen |
+| **2** | zwei Trupps von zwei Seiten, die Leuchten werden bernsteinfarben |
+| **3: LOCKDOWN** | das Licht geht halb aus, die Sirene läuft, Ventile blasen, Geschütze feuern doppelt so oft, und zwanzig Sekunden lang strömt nach, was das Haus hat |
+
+- Es ist eine **Wette**: Wer den Lockdown übersteht, bekommt einen Segen, ein Herz und Punkte, und auf dieser Etage kommt danach niemand mehr. Wer aus dem Wachdienst fällt, hat doppelt so viel Munition dabei.
+- Die Stufe **bleibt**, auch wenn der Trupp tot ist. Jede heruntergeschossene Kamera senkt sie um eins. Das Pult im Wachraum beendet alles sofort, aber ohne Lohn.
+- Höchstens **ein** Lockdown je Etage, und nie mehr als rund ein Dutzend auf einmal. Es soll eng werden, keine Strafe sein.
+- Keine neuen Gegner: Jede Etage schickt **ihren eigenen Trupp** aus denen, die es schon gibt (`wachdienst`).
+
+Zurückgestellt, bis der Alarm gespielt ist: einer aus der Brut, der selbst Alarm gibt, und Hinterhalte.
 
 ### Die Wahl im Aufzug (Etappe 3)
 
@@ -113,9 +126,11 @@ Etagen ist genug da, dass jeder Aufstieg anders verläuft. Etagen mit einem Für
 4. Kameras und Wachräume.
 5. Jede geänderte Etage einmal vom Autopiloten durchspielen lassen.
 
-### Etappe 2: die Schildwache
+### Etappe 2: der Alarm
 
-Figur zeichnen (`docs/gegner-bauen.md`), Verhalten, Einsatz ab `FLOOR 20`. Dazu ein Endgegner zwischen `FLOOR 13` und `FLOOR 23` prüfen.
+1. Stufen, Trupps, Lockdown und Lohn in `turm/alarm.ts`; Kameras und Lichtschranken melden nur noch.
+2. Je Etage ein eigener Trupp.
+3. Messen, was ein Lockdown kostet: Der Autopilot spielt dieselbe Stelle mit und ohne.
 
 ### Etappe 3: die Wahl im Aufzug
 
@@ -123,7 +138,7 @@ Knöpfe in der Kabine, Regeln für die Auswahl, Spielstand mit Weg.
 
 ## Stand
 
-Etappe 1 ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
+Etappe 1 und 2 sind gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `&stufe=1` macht es leicht.
 
 | Etage | `?turm=` | Auftrag | Optional | Kameras |
 | --- | --- | --- | --- | --- |
@@ -152,4 +167,20 @@ Etappe 1 ist gebaut. Zum Ausprobieren: `?turm=N&station=k` springt an den Ort, `
 
 Das erste Gefecht in der Lobby hat keinen Auftrag: Dort lernt man erst einmal schießen. In eine Etage kommt das alles mit `auftrag`, `lagerraum`, `geisel`, `kamera` und `pult` (`src/game/turm/bau.ts`).
 
-Etappe 2 und 3 stehen noch aus.
+Diese Trupps schickt der Alarm, abwechselnd:
+
+| Etage | Wachdienst |
+| --- | --- |
+| `FLOOR 09` | Irrlichter und Ghule; Häscher |
+| `FLOOR 11` | Schemen und Ghule; Häscher und Irrlichter |
+| `FLOOR 15` | Feuerteufel und Wichte; Gerippe und Wichte |
+| `FLOOR 19` | Unke und Häscher; Blählinge und Irrlichter |
+| `FLOOR 20` | Häscher; Marodeur und Häscher |
+| `FLOOR 21` | Gerippe und Irrlichter; Alb und Ghule |
+| `FLOOR 23` | Marodeur und Wichte; Feuerteufel und Häscher |
+| `FLOOR 27` | Marodeure; Gerippe und Wichte |
+| `FLOOR 30` | Häscher und Glöckner; Marodeure und Wichte |
+| `FLOOR 32` | Gerippe und Wichte; Schinder und Irrlichter |
+| `FLOOR 36` | Gerippe und Wichte; Häscher; Koloss |
+
+Etappe 3 steht noch aus.

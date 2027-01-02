@@ -688,7 +688,7 @@ export class Game {
     this.vampCool = Math.max(0, this.vampCool - dt);
     this.lifeFlash = Math.max(0, this.lifeFlash - dt * 1.2);
     this.lifeLost = Math.max(0, this.lifeLost - dt * 0.8);
-    this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : 0, 1.3, dt);
+    this.dark = damp(this.dark, this.mutator === 'dark' ? 1 : (this.turm?.alarm.dunkel ?? 0), 1.3, dt);
     // Blutmond: zieht auf, sobald der Fürst angekündigt ist, und verblasst mit seinem Fall (im Raum der Brut bleibt der Himmel schwarz)
     const bloody = !this.staged && (this.director.bossIn > 0 || (this.boss !== null && this.boss.state !== S_DYING));
     this.moon = damp(this.moon, bloody ? 1 : 0, bloody ? 1.1 : 0.7, dt);

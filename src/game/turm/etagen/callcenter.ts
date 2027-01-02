@@ -77,8 +77,8 @@ export function callcenter(): ArenaDef {
   b.auftrag(2, 'abschalten', [7.5, 4.7], [29, 4.8], [28.5, 16.6]);
   for (const i of [3, 4]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
   b.kamera(25, 19.4, Math.PI / 2, 5), b.kamera(18.5, 4.4, Math.PI / 2, 4);
-  for (const i of [7, 2]) b.alarm.push({ type: 'grunt', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[7.5, 31], [43, 26.5], [7.5, 15.5]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
+  for (const i of [7, 2]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[7.5, 31], [43, 26.5], [7.5, 15.5]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-callcenter',
     name: 'THE CALL CENTRE',
@@ -98,6 +98,7 @@ export function callcenter(): ArenaDef {
       raum: 'telefone',
       gas: 4,
       vor: 5,
+      wachdienst: [[['skull', 4], ['grunt', 2]], [['leaper', 2]]],
       plaene: [
         { cost: 46, rate: 0.85, room: 0.6, shape: 'steady' },
         { cost: 50, rate: 0.9, room: 0.65, shape: 'surges' },

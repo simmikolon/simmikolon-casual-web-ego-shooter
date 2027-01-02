@@ -85,8 +85,8 @@ export function grossrechner(): ArenaDef {
   geisel(b, z[2], 'kern', 'b', 'imp', 5);
   bewacht(b, z[2]), bewacht(b, z[13]);
   b.kamera(30, 7.4, Math.PI / 2, 4), b.kamera(20, 23.6, -Math.PI / 2, 4.5);
-  for (const i of [1, 8]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[16.5, 19.5], [38.5, 13.5]]) b.alarm.push({ type: 'marauder', n: 2, x, z: n });
+  for (const i of [1, 8]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[16.5, 19.5], [38.5, 13.5]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-grossrechner',
     name: 'THE MAINFRAME',
@@ -106,6 +106,7 @@ export function grossrechner(): ArenaDef {
       raum: 'rechenwerk',
       gas: 2,
       vor: 13,
+      wachdienst: [[['rattler', 2], ['imp', 9]], [['flayer', 1], ['skull', 5]]],
       plaene: [
         { cost: 96, rate: 1.25, room: 0.8, shape: 'steady' },
         { cost: 88, rate: 1.2, room: 0.65, shape: 'surges' },

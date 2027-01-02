@@ -1,14 +1,14 @@
 // Lichtschranken vor dem Tresor: drei Strahlen übereinander zwischen zwei Sendern. Sie gehen an und aus, wer wartet, kommt heil hindurch; wer sie
-// berührt, verbrennt sich – und dann weiß das Haus, wo er ist: Der Alarm heult, und was zum Wachdienst gehört, kommt nachsehen. Ein Schuss auf
+// berührt, verbrennt sich – und dann weiß das Haus, wo er ist (alarm.ts). Ein Schuss auf
 // einen der Sender legt die Schranke still.
 //
-// Wo sie stehen, sagt die Etage (TurmDef.schranken, TurmDef.alarm); Schüsse und Explosionen meldet der Turm.
+// Wo sie stehen, sagt die Etage (TurmDef.schranken); Schüsse und Explosionen meldet der Turm.
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
-import { heult, knistert } from '../../klang/turm';
+import { knistert } from '../../klang/turm';
 import { PLAYER_R } from '../common';
 import type { Game } from '../game';
-import type { Lauer, Schranke } from './plan';
+import type { Schranke } from './plan';
 
 /** So lange (s) sind sie an und aus; kurz bevor sie angehen, glimmen sie */
 const AN = 1.7,
@@ -16,25 +16,21 @@ const AN = 1.7,
   WARNT = 0.35;
 const HOEHEN = [0.34, 0.85, 1.36];
 const SCHADEN = 7,
-  /** so bald (s) brennt dieselbe Schranke noch einmal, so bald heult der Alarm wieder */
-  WIEDER = 0.8,
-  RUHE = 15;
+  /** so bald (s) brennt dieselbe Schranke noch einmal */
+  WIEDER = 0.8;
 const LILA: RGB = [1, 0.3, 0.86];
 const tmpL: [number, number, number] = [1, 1, 1];
 
 export class Strahlen {
   readonly list: (Schranke & { tot: boolean; sperre: number })[];
-  /** so oft ging der Alarm los */
-  alarme = 0;
   /** so viele Schranken sind zerschossen */
   tote = 0;
-  private ruhe = 0;
   private t = 0;
 
   constructor(
     private readonly g: Game,
     def: readonly Schranke[],
-    private readonly wache: readonly Lauer[],
+    private readonly alarm: () => void,
   ) {
     this.list = def.map((s) => ({ ...s, tot: false, sperre: 0 }));
   }
@@ -67,7 +63,6 @@ export class Strahlen {
   update(dt: number): void {
     const { g } = this;
     this.t += dt;
-    this.ruhe -= dt;
     for (const [i, s] of this.list.entries()) {
       s.sperre -= dt;
       if (s.tot || s.sperre > 0 || this.hell(i) < 1) continue;
@@ -87,18 +82,6 @@ export class Strahlen {
   /** Am Pult abgeschaltet */
   schaltetAus(): void {
     for (const s of this.list) s.tot = true;
-  }
-
-  /** Der Wachdienst kommt (nicht gleich zweimal): von dem Posten, der nahe ist, aber nicht vor der Nase steht. Auch die Kameras rufen ihn */
-  alarm(): void {
-    const { g } = this;
-    if (this.ruhe > 0) return;
-    this.ruhe = RUHE;
-    this.alarme++;
-    g.sfx.play(heult);
-    const weit = (w: Lauer): number => Math.hypot(w.x - g.x, w.z - g.z);
-    const w = this.wache.filter((p) => weit(p) > 5 && g.stations!.hier(p.x, p.z)).sort((a, b) => weit(a) - weit(b))[0];
-    if (w) g.director.spawnPack(w.type, w.n, { x: w.x, z: w.z });
   }
 
   draw(r: Renderer, cam: Camera, time: number): void {

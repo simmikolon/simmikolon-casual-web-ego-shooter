@@ -17,6 +17,9 @@ export interface Lauer {
   z: number;
 }
 
+/** Ein Trupp des Wachdienstes (alarm.ts): wer, und wie viele */
+export type Trupp = readonly (readonly [EType, number])[];
+
 /** Was auf der Etage zu finden ist */
 export interface Fund {
   x: number;
@@ -165,8 +168,10 @@ export interface TurmDef {
   automaten: { x: number; z: number }[];
   ventile: Ventil[];
   schranken: Schranke[];
-  /** Wer kommt, wenn eine Schranke anschlägt, und von wo */
-  alarm: Lauer[];
+  /** Löst jemand Alarm aus (alarm.ts): von diesen Posten kommen sie ... */
+  alarm: { x: number; z: number }[];
+  /** ... und das sind sie, abwechselnd */
+  wachdienst?: readonly Trupp[];
   baender: Foerderband[];
   geschuetze: Selbstschuss[];
   /** Hier schaltet man sie um, und Kameras und Schranken aus (pult.ts) */

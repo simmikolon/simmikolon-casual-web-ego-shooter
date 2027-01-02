@@ -51,6 +51,10 @@ export class Dampf {
   druckwelle(x: number, z: number, R: number): void {
     for (const v of this.list) if (v.t < 0 && Math.hypot(x - v.x, z - v.z) < R) this.auf(v);
   }
+  /** Alle hier blasen auf einmal (alarm.ts) */
+  platzt(): void {
+    for (const v of this.list) if (v.t < 0 && this.g.stations!.hier(v.x, v.z)) this.auf(v);
+  }
   private auf(v: Ding): void {
     v.t = v.takt = 0;
     this.geblasen++;

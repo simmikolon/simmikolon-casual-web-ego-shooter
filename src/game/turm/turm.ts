@@ -18,6 +18,7 @@ import type { Game } from '../game';
 import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
+import { Alarm } from './alarm';
 import { Auftraege } from './auftrag';
 import { Automaten } from './automaten';
 import { Baender } from './band';
@@ -93,6 +94,7 @@ export class Turm {
   readonly automaten: Automaten;
   readonly dampf: Dampf;
   readonly strahlen: Strahlen;
+  readonly alarm: Alarm;
   readonly baender: Baender;
   readonly geschuetze: Geschuetze;
   readonly gewichte: Gewichte;
@@ -116,18 +118,20 @@ export class Turm {
     this.faellt = new Faellt(g, def.haengt);
     this.automaten = new Automaten(g, def.automaten);
     this.dampf = new Dampf(g, def.ventile);
-    this.strahlen = new Strahlen(g, def.schranken, def.alarm);
+    this.strahlen = new Strahlen(g, def.schranken, () => this.alarm.meldet());
+    this.alarm = new Alarm(g, def.alarm, def.wachdienst ?? [], () => this.kameras.schaltetAus());
     this.baender = new Baender(g, def.baender);
     this.geschuetze = new Geschuetze(g, def.geschuetze);
     this.gewichte = new Gewichte(g, def.gewichte);
     this.lager = new Lagerraeume(g, def.lager);
     this.auftraege = new Auftraege(g, def.auftraege, (x, y, z, da) => this.lager.fliegt(x, y, z, da));
     this.geiseln = new Geiseln(g, def.geiseln);
-    this.kameras = new Kameras(g, def.kameras, () => this.strahlen.alarm());
+    this.kameras = new Kameras(g, def.kameras, () => this.alarm.meldet());
     this.pulte = new Pulte(g, def.pulte, () => {
       this.geschuetze.schaltetUm();
       this.kameras.schaltetAus();
       this.strahlen.schaltetAus();
+      this.alarm.schaltetAus();
     });
     this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
@@ -182,9 +186,9 @@ export class Turm {
     if (!waves) return this.def.label;
     return this.def.label + ' - WAVE ' + Math.max(1, S.wave) + '/' + waves;
   }
-  /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; eine Geisel; ein Pult; die Karte in der Hand */
+  /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; ein Lockdown; eine Geisel; ein Pult; die Karte in der Hand */
   get zeile(): { text: string; col: RGB; k?: number } | null {
-    return this.pulte.zeile ?? this.auftraege.zeile ?? this.geiseln.zeile ?? this.lager.zeile;
+    return this.pulte.zeile ?? this.auftraege.zeile ?? this.alarm.zeile ?? this.geiseln.zeile ?? this.lager.zeile;
   }
   /** ... und wo: Das Radar zeigt alles davon */
   ziele(): { x: number; z: number; col: RGB }[] {
@@ -259,6 +263,7 @@ export class Turm {
     this.automaten.update(dt);
     this.dampf.update(dt);
     this.strahlen.update(dt);
+    this.alarm.update(dt);
     this.baender.update(dt);
     this.geschuetze.update(dt);
     this.gewichte.update(dt);
@@ -396,6 +401,7 @@ export class Turm {
     this.automaten.draw(r, cam, time);
     this.dampf.draw(r, cam, time);
     this.strahlen.draw(r, cam, time);
+    this.alarm.draw(r, cam, time);
     this.baender.draw(r, cam);
     this.geschuetze.draw(r, cam, time);
     this.gewichte.draw(r, cam, time);
@@ -410,12 +416,14 @@ export class Turm {
     const rect = r.rects.tu_leuchte;
     if (!rect) return;
     const hell = 1 - 0.95 * this.g.dark;
+    const warnt = this.alarm.farbe(time);
     for (const t of this.def.tafeln) {
       if (Math.hypot(t.x - cam.x, t.z - cam.z) > 30) continue;
       const k = helligkeit(t.mode, t.phase, time) * hell;
       if (k < 0.06) continue;
-      const m = 1.25 / Math.max(...t.col);
-      const c: RGB = [Math.min(1, t.col[0] * m + 0.12) * k, Math.min(1, t.col[1] * m + 0.12) * k, Math.min(1, t.col[2] * m + 0.12) * k];
+      const f = warnt ?? t.col,
+        m = 1.25 / Math.max(...f);
+      const c: RGB = [Math.min(1, f[0] * m + 0.12) * k, Math.min(1, f[1] * m + 0.12) * k, Math.min(1, f[2] * m + 0.12) * k];
       r.world.quad(rect, [t.x, t.y, t.z], [t.x + 1, t.y, t.z], [t.x + 1, t.y, t.z + 1], [t.x, t.y, t.z + 1], 0, 0, rect.w, rect.h, WHITE, c, 1);
     }
   }

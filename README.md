@@ -182,7 +182,7 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Ventile:** In der Haustechnik sitzen Ventile an den Wänden. Ein Treffer, und gut drei Sekunden lang schießt Dampf quer durch den Raum: Er brüht und drückt weg, was im Strahl steht, auch den
   Spieler. Dann braucht der Kessel neun Sekunden, bis das Auge im Ventil wieder leuchtet (`src/game/turm/dampf.ts`).
 - **Schaltkästen:** Nach drei Treffern entlädt sich ein Kasten in die nächsten sieben, die er sehen kann – und in den Spieler, wenn er danebensteht.
-- **Lichtschranken:** In der Schleuse vor dem Haupttresor gehen sie an und aus. Wer eine berührt, verbrennt sich und löst den Alarm aus, und der Wachdienst kommt; ein Schuss auf den
+- **Lichtschranken:** In der Schleuse vor dem Haupttresor gehen sie an und aus. Wer eine berührt, verbrennt sich und löst Alarm aus; ein Schuss auf den
   Sender legt sie still (`src/game/turm/strahlen.ts`). Die runde Tür rollt erst zur Seite, wenn die Schleuse frei ist.
 - **Förderbänder:** In der Poststelle trägt das Band, was darauf steht: Pakete, die Brut und den Spieler. Wer fliegt, merkt davon nichts (`src/game/turm/band.ts`).
 - **Geschütze:** In der Sicherheitszentrale sucht erst ein Strahl, dann kommt ein kurzer Feuerstoß. Vier Treffer holen ein Geschütz herunter. Oder man bleibt im Leitstand oder im Wachraum kurz am
@@ -198,8 +198,11 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
   geht auf, sobald man davorsteht (`src/game/turm/lager.ts`). Darin liegen ein Segen und eine Waffe oder ein **seltener Kern** für die klassischen Waffen, der bis aufs Dach bleibt:
   Kettenblitz, Explosion oder Feuer bei jedem sechsten bis achten Kill, schnelleres Nachladen, mehr Munition, eine schärfere Machete (`src/game/weapons/kerne.ts`).
 - **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt einen Segen, Leben oder einen seltenen Kern (`src/game/turm/geisel.ts`).
-- **Kameras und Wachräume:** Ab `FLOOR 09` sind Kameras auf den meisten Etagen zu Hause. Wer zu lange im hellen Fleck einer Kamera steht, hat den Wachdienst am Hals; ein Schuss holt sie herunter
+- **Kameras und Wachräume:** Ab `FLOOR 09` sind Kameras auf den meisten Etagen zu Hause. Wer zu lange im hellen Fleck einer Kamera steht, löst Alarm aus; ein Schuss holt sie herunter
   (`src/game/turm/kamera.ts`). Oder man biegt in den Wachraum ab und bleibt kurz am Pult: Dann gehen Kameras und Lichtschranken aus, und die Geschütze wechseln die Seite (`pult.ts`).
+- **Alarm:** Er hat drei Stufen und bleibt die ganze Etage lang bestehen; drei Lampen unter dem Radar zeigen ihn. Erst kommt ein Trupp, dann zwei, beim dritten Mal heißt es `LOCKDOWN`:
+  Das Licht geht halb aus, und zwanzig Sekunden lang strömen sie nach. Wer das übersteht, bekommt einen Segen und ein Herz, und danach hat das Haus niemanden mehr. Jede zerschossene
+  Kamera senkt die Stufe, das Pult beendet den Alarm ohne Lohn. Jede Etage schickt ihren eigenen Trupp (`src/game/turm/alarm.ts`, `wachdienst` in der Etage).
 - **Ineinander:** Je höher, desto mehr davon auf einmal, und es hängt zusammen. Kameras bewachen Geiseln und Haltezonen, und mit den Anlagen eines Saals gehen auch seine Kameras aus. Wer das Pult hat,
   braucht für das Lager keine Karte; läuft dort ein Kurier, trägt er sie. Und manches Lager liegt dort, wo man auf den Aufzug wartet.
 - **Wohin es damit geht**, und nach welchen Regeln, steht in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).

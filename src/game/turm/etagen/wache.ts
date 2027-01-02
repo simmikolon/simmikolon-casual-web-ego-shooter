@@ -91,8 +91,8 @@ export function wache(): ArenaDef {
   b.lagerraum(2, LAGERRAUM, [44, 4, 47, 7], [43, 5, 43, 6], { kern: true }, 3.5);
   for (const i of [9, 2]) b.kamera(z[i].x0 + 2.5, z[i].z0 + 0.3, Math.PI / 2, 1.9);
   b.kamera(17.5, 21.3, Math.PI / 2, 5), b.kamera(25, 16.7, -Math.PI / 2, 4);
-  for (const i of [6, 11]) b.alarm.push({ type: 'marauder', n: 1, ...mitte(b, z[i]) });
-  for (const [x, n] of [[5.5, 34], [29.5, 22], [11.5, 5.5], [41.5, 14]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
+  for (const i of [6, 11]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[5.5, 34], [29.5, 22], [11.5, 5.5], [41.5, 14]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-wache',
     name: 'SECURITY',
@@ -112,6 +112,7 @@ export function wache(): ArenaDef {
       raum: 'wache',
       gas: 4,
       vor: 8,
+      wachdienst: [[['leaper', 3]], [['marauder', 1], ['leaper', 1]]],
       plaene: [
         { cost: 60, rate: 1, room: 0.65, shape: 'steady' },
         { cost: 58, rate: 1, room: 0.6, shape: 'surges' },

@@ -103,8 +103,8 @@ export function casino(): ArenaDef {
   b.auftrag(1, 'kurier');
   for (const i of [6, 3]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
   b.kamera(27, 20.4, Math.PI / 2, 4.5);
-  for (const i of [8, 2]) b.alarm.push({ type: 'marauder', n: 1, ...mitte(b, z[i]) });
-  for (const [x, n] of [[15.5, 37], [38.5, 21.5]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
+  for (const i of [8, 2]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[15.5, 37], [38.5, 21.5]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-casino',
     name: 'THE CASINO',
@@ -127,6 +127,7 @@ export function casino(): ArenaDef {
       raum: 'casino',
       gas: 2,
       vor: 9,
+      wachdienst: [[['marauder', 1], ['imp', 8]], [['pyro', 2], ['leaper', 2]]],
       plaene: [
         { cost: 68, rate: 1.05, room: 0.7, shape: 'surges' },
         { cost: 60, rate: 1, room: 0.5, shape: 'steady' },

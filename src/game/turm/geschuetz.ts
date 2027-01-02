@@ -108,7 +108,8 @@ export class Geschuetze {
       else this.feuert(d);
       if (++d.feuer > SCHUSS) {
         d.feuer = 0;
-        d.t = -(this.unser ? LAEDT_FREUND : LAEDT) - rand(0, 0.5);
+        // (im Lockdown stehen sie unter Volldampf)
+        d.t = -(this.unser ? LAEDT_FREUND : g.turm!.alarm.lockdown ? LAEDT / 2 : LAEDT) - rand(0, 0.5);
       }
     }
   }

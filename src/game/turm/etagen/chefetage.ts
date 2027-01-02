@@ -131,8 +131,8 @@ export function chefetage(): ArenaDef {
   b.auftrag(3, 'kurier');
   for (const i of [8, 3]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
   b.kamera(17.5, 25.4, Math.PI / 2, 6), b.kamera(40.5, 8.5, Math.PI / 2, 5.5);
-  for (const i of [4, 6]) b.alarm.push({ type: 'marauder', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[5, 26.5], [29.5, 42], [33, 9.5], [48, 24]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
+  for (const i of [4, 6]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[5, 26.5], [29.5, 42], [33, 9.5], [48, 24]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-chefetage',
     name: 'EXECUTIVE FLOOR',
@@ -156,6 +156,7 @@ export function chefetage(): ArenaDef {
       raum: 'chef',
       gas: 5,
       vor: 12,
+      wachdienst: [[['leaper', 3], ['ringer', 1]], [['marauder', 2], ['imp', 6]]],
       plaene: [
         { cost: 84, rate: 1.15, room: 0.8, shape: 'steady' },
         { cost: 94, rate: 1.25, room: 0.85, shape: 'surges' },

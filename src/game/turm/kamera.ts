@@ -1,4 +1,4 @@
-// Überwachungskameras: Sie schwenken, und wohin sie sehen, liegt ein heller Fleck auf dem Boden. Wer zu lange darin steht, hat den Wachdienst am Hals.
+// Überwachungskameras: Sie schwenken, und wohin sie sehen, liegt ein heller Fleck auf dem Boden. Wer zu lange darin steht, löst Alarm aus (alarm.ts).
 // Ein Schuss, und sie ist hin; am Pult des Wachraums (pult.ts) gehen alle aus.
 import { clamp } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
@@ -56,6 +56,8 @@ export class Kameras {
   }
   private stirbt(c: Auge): void {
     const { g } = this;
+    // (jede weniger, und das Haus weiß weniger)
+    if (!c.aus) g.turm!.alarm.sinkt();
     c.tot = true;
     this.tote++;
     g.sfx.play(knistert, g.volAt(c.x, c.z));
@@ -86,7 +88,7 @@ export class Kameras {
       while (w > 1 && !g.arena.los(c.x, c.z, c.x + Math.cos(a) * w, c.z + Math.sin(a) * w, g.arena.shot)) w -= 0.25;
       c.fx = c.x + Math.cos(a) * w;
       c.fz = c.z + Math.sin(a) * w;
-      const drin = !g.dead && g.dash.t <= 0 && Math.hypot(g.x - c.fx, g.z - c.fz) < FLECK;
+      const drin = !g.dead && !g.turm!.alarm.taub && g.dash.t <= 0 && Math.hypot(g.x - c.fx, g.z - c.fz) < FLECK;
       c.k = clamp(c.k + (drin ? dt / ERKENNT : -dt * 1.2), 0, 1);
       if (drin) {
         c.tick -= dt;

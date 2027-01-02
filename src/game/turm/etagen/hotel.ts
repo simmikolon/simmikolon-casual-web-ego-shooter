@@ -109,7 +109,7 @@ export function hotel(): ArenaDef {
   b.lagerraum(0, LAGERRAUM, [41, 11, 45, 14], [41, 15, 42, 15], { segen: true, waffe: 'spreng' }, 6);
   b.auftrag(2, 'durchhalten');
   b.kamera(5.4, 43, 0, 4.5), b.kamera(40.6, 37, Math.PI, 4.5), b.kamera(11, 17.4, Math.PI / 2, 3.5);
-  for (const [x, n] of [[36, 39.5], [10, 46.5], [15, 32]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
+  for (const [x, n] of [[36, 39.5], [10, 46.5], [15, 32]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-hotel',
     name: 'THE HOTEL',
@@ -130,6 +130,7 @@ export function hotel(): ArenaDef {
       raum: 'hotel',
       gas: 2,
       vor: 5,
+      wachdienst: [[['wraith', 1], ['grunt', 2]], [['leaper', 1], ['skull', 4]]],
       plaene: [
         { cost: 48, rate: 0.85, room: 0.6, shape: 'surges' },
         { cost: 44, rate: 0.8, room: 0.5, shape: 'steady' },

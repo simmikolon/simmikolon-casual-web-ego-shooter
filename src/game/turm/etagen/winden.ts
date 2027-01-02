@@ -85,7 +85,7 @@ export function winden(): ArenaDef {
   b.auftrag(2, 'durchhalten');
   geisel(b, z[8], 'segen', 'b', 'imp', 4);
   bewacht(b, z[8]), bewacht(b, z[3]);
-  for (const i of [6, 2]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
+  for (const i of [6, 2]) b.alarm.push(mitte(b, z[i]));
   return b.def({
     id: 'turm-winden',
     name: 'THE MACHINE ROOM',
@@ -106,6 +106,7 @@ export function winden(): ArenaDef {
       raum: 'winden',
       gas: 4,
       vor: 15,
+      wachdienst: [[['rattler', 2], ['imp', 5]], [['leaper', 3]], [['brute', 1]]],
       plaene: [
         { cost: 106, rate: 1.3, room: 0.8, shape: 'steady' },
         { cost: 100, rate: 1.3, room: 0.7, shape: 'surges' },

@@ -61,7 +61,7 @@ export function tresor(): ArenaDef {
   b.raum(SCHLEUSE, 36, 24, 47, 33);
   const altar2 = koffer(b, 41, 29);
   for (const x of [39, 43.5, 46]) b.schranken.push({ ax: x, az: 24, bx: x, bz: 34 });
-  b.alarm.push({ type: 'marauder', n: 2, x: 37, z: 27 }, { type: 'rattler', n: 4, x: 46.8, z: 33 });
+  b.alarm.push({ x: 37, z: 27 }, { x: 46.8, z: 33 });
   for (const x of [37, 45]) for (const n of [26, 31]) b.leuchte(KALT, x, n);
   b.leuchte(GOLDLICHT, 41, 28, 'atmet', 0.9);
   b.schein(45.6, 2.4, 29, 6, [0.8, 0.8, 0.78]);
@@ -111,8 +111,8 @@ export function tresor(): ArenaDef {
   b.auftrag(0, 'kurier');
   for (const i of [14, 8]) b.kamera(z[i].x0 + 2.5, z[i].z0 + 0.3, Math.PI / 2, 1.9);
   b.kamera(6.4, 28.5, 0, 5.5), b.kamera(20, 20.4, Math.PI / 2, 4.5);
-  for (const i of [6, 11]) b.alarm.push({ type: 'marauder', n: 2, ...mitte(b, z[i]) });
-  for (const [x, n] of [[7, 21.5], [33.5, 34]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
+  for (const i of [6, 11]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[7, 21.5], [33.5, 34]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-tresor',
     name: 'THE TREASURY',
@@ -133,6 +133,7 @@ export function tresor(): ArenaDef {
       raum: 'bank',
       gas: 3,
       vor: 11,
+      wachdienst: [[['marauder', 2]], [['rattler', 2], ['imp', 5]]],
       plaene: [
         { cost: 84, rate: 1.1, room: 0.75, shape: 'surges' },
         { cost: 48, rate: 0.9, room: 0.35, shape: 'steady' },

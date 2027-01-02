@@ -84,7 +84,7 @@ export interface Kabine {
 }
 
 /** Was eine Etage selbst angibt; alles übrige sammelt sich, während sie gebaut wird */
-type Angaben = Pick<TurmDef, 'label' | 'vor' | 'plaene' | 'fuersten' | 'vorzeichen' | 'rundtuer' | 'gas' | 'raum' | 'fahrt' | 'gepaeck' | 'dach'>;
+type Angaben = Pick<TurmDef, 'label' | 'vor' | 'plaene' | 'fuersten' | 'vorzeichen' | 'rundtuer' | 'wachdienst' | 'gas' | 'raum' | 'fahrt' | 'gepaeck' | 'dach'>;
 
 /** Ein Zimmer des Irrgartens, samt Würfel für seine Einrichtung */
 export interface Zimmer {
@@ -126,7 +126,7 @@ export class Bau {
   readonly automaten: { x: number; z: number }[] = [];
   readonly ventile: Ventil[] = [];
   readonly schranken: Schranke[] = [];
-  readonly alarm: Lauer[] = [];
+  readonly alarm: { x: number; z: number }[] = [];
   readonly baender: Foerderband[] = [];
   readonly geschuetze: Selbstschuss[] = [];
   readonly gewichte: Gewicht[] = [];

@@ -92,8 +92,8 @@ export function technik(): ArenaDef {
   b.auftrag(0, 'abschalten', [18, 22], [37.6, 22.2], [18.2, 34.4]);
   for (const i of [7, 3]) b.kamera(z[i].x0 + 3.6, z[i].z0 + 0.3, Math.PI / 2, 1.9);
   b.kamera(28, 21.4, Math.PI / 2, 5), b.kamera(20, 18.5, -Math.PI / 2, 5);
-  for (const i of [6, 4]) b.alarm.push({ type: 'rattler', n: 1, ...mitte(b, z[i]) });
-  for (const [x, n] of [[18, 28], [37.5, 34], [28.5, 7.5]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
+  for (const i of [6, 4]) b.alarm.push(mitte(b, z[i]));
+  for (const [x, n] of [[18, 28], [37.5, 34], [28.5, 7.5]]) b.alarm.push({ x, z: n });
   return b.def({
     id: 'turm-technik',
     name: 'THE BOILER HOUSE',
@@ -113,6 +113,7 @@ export function technik(): ArenaDef {
       raum: 'heizung',
       gas: 4,
       vor: 7,
+      wachdienst: [[['pyro', 2], ['imp', 6]], [['rattler', 1], ['imp', 5]]],
       plaene: [
         { cost: 54, rate: 0.95, room: 0.65, shape: 'surges' },
         { cost: 46, rate: 0.9, room: 0.5, shape: 'steady' },
