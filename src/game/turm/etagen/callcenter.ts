@@ -73,6 +73,8 @@ export function callcenter(): ArenaDef {
   const oben = b.aufzug(KABINE, 32, 8, 'W');
   b.spiegel(6, 19, 44, 37, 0.14);
   b.spiegel(6, 4, 30, 17, 0.16);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(2, 'abschalten', [7.5, 4.7], [29, 4.8], [28.5, 16.6]);
   return b.def({
     id: 'turm-callcenter',
     name: 'THE CALL CENTRE',

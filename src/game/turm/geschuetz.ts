@@ -2,10 +2,10 @@
 // kommt ein kurzer Feuerstoß – man kann ihm ausweichen, sich hinter etwas stellen oder das Ding herunterschießen. Oder man stellt sich im Kontrollraum
 // ans Pult: Nach ein paar Sekunden gehört die Anlage einem selbst, und sie hält auf die Brut.
 //
-// Wo sie hängen, sagt die Etage (TurmDef.geschuetze, TurmDef.pult); Schüsse und Explosionen meldet der Turm.
+// Wo sie hängen, sagt die Etage (TurmDef.geschuetze); Schüsse und Explosionen meldet der Turm.
 import { rand } from '../../core/util';
 import type { Camera, Renderer, RGB } from '../../gfx/renderer';
-import { knattert, knistert, schaltet, zielt } from '../../klang/turm';
+import { knattert, knistert, zielt } from '../../klang/turm';
 import { SALVO } from '../ai/rattler';
 import { SPARK } from '../common';
 import type { Enemy } from '../entities';
@@ -24,9 +24,6 @@ const TEMPO = 11,
   SCHADEN = 5,
   BRUT = 1.2;
 const HAELT = 4;
-/** So nah ans Pult, so lange (s) */
-const PULT = 2.1,
-  SCHALTET = 1.8;
 const FEIND: RGB = [1, 0.66, 0.16],
   FREUND: RGB = [0.24, 0.9, 1];
 const tmpL: [number, number, number] = [1, 1, 1];
@@ -44,15 +41,12 @@ export class Geschuetze {
   readonly list: Ding[];
   /** sie gehören dem Spieler */
   unser = false;
-  /** 0..1: so weit ist das Pult */
-  pultK = 0;
   tote = 0;
   private spuren: { ax: number; ay: number; az: number; bx: number; by: number; bz: number; t: number }[] = [];
 
   constructor(
     private readonly g: Game,
     def: readonly Selbstschuss[],
-    private readonly pult: { x: number; z: number } | undefined,
   ) {
     this.list = def.map((d, i) => ({ ...d, haelt: HAELT, sperre: 0, t: -0.4 * (i % 3), feuer: 0, ziel: null }));
   }
@@ -87,11 +81,6 @@ export class Geschuetze {
     if (!this.list.length) return;
     for (const s of this.spuren) s.t -= dt;
     this.spuren = this.spuren.filter((s) => s.t > 0);
-    if (this.pult && !this.unser) {
-      const nah = !g.dead && Math.hypot(g.x - this.pult.x, g.z - this.pult.z) < PULT;
-      this.pultK = Math.max(0, this.pultK + (nah ? dt / SCHALTET : -dt * 0.7));
-      if (this.pultK >= 1) this.schaltet();
-    }
     for (const d of this.list) {
       d.sperre -= dt;
       if (d.haelt <= 0) {
@@ -154,13 +143,10 @@ export class Geschuetze {
     g.sfx.play(knattert, g.volAt(d.x, d.z) * 0.6);
   }
 
-  /** Das Pult ist durch: Ab jetzt schießen sie für ihn */
-  private schaltet(): void {
-    const { g } = this;
+  /** Das Pult ist durch (pult.ts): Ab jetzt schießen sie für ihn */
+  schaltetUm(): void {
     this.unser = true;
     for (const d of this.list) (d.feuer = 0), (d.t = -0.6);
-    g.sfx.play(schaltet);
-    g.rings.push({ x: this.pult!.x, z: this.pult!.z, radius: 5, col: FREUND, t: 0, life: 0.6, glow: 1 });
   }
 
   draw(r: Renderer, cam: Camera, time: number): void {
@@ -187,12 +173,5 @@ export class Geschuetze {
       const q = d.feuer ? 1 : Math.min(1, d.t / ZIELT);
       r.add.beam(d.x, d.y - 0.47, d.z, g.x, g.y + 0.62, g.z, cam.x, cam.y, cam.z, 0.012 + 0.02 * q, c[0], c[1], c[2], 0.16 + 0.5 * q * (0.6 + 0.4 * Math.sin(time * 40)));
     }
-    if (!this.pult) return;
-    const { x, z } = this.pult;
-    if (Math.hypot(x - cam.x, z - cam.z) > 26) return;
-    const k = this.unser ? 1 : 0.5 + 0.5 * Math.sin(time * 3);
-    r.add.floorDisc(x, 0.03, z, PULT * 0.9, c[0], c[1], c[2], this.unser ? 0.08 : 0.1 + 0.08 * k);
-    if (this.pultK > 0 && !this.unser) r.add.floorDisc(x, 0.035, z, PULT * 0.9 * Math.min(1, this.pultK), FREUND[0], FREUND[1], FREUND[2], 0.2);
-    r.lights.add(x, 1.2, z, 4.4, c[0] * 0.6 * k, c[1] * 0.6 * k, c[2] * 0.6 * k);
   }
 }

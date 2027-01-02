@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Moebel } from '../bau';
 import { am, ARCHIV, ARCHIV_DUNKEL, BUECHER, GELB, GELB_DUNKEL, GELB_DUNST, GELBLICHT, innen, KABINE, KALT, KARTON, KARTON2, REGAL, TISCH, WEISS } from '../stile';
-import { buero, koffer, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, toter } from '../zimmer';
+import { buero, geisel, koffer, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, toter } from '../zimmer';
 
 const PFEILER: Moebel = { h: 8, seite: T.BU_TAPETE1, hoch: (k) => (k === 0 ? T.BU_TAPETE0 : T.BU_TAPETE1) };
 
@@ -97,6 +97,9 @@ export function archiv(): ArenaDef {
   const oben = b.aufzug(KABINE, 12, 1, 'S');
   b.spiegel(4, 5, 23, 20, 0.55);
   const dunkel = innen([0.03, 0.03, 0.022], [0.12, 0.115, 0.09], 0.03);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(0, 'halten', [9.5, 28.5]);
+  geisel(b, z[10], 'leben', 'a', 'grunt', 3);
   return b.def({
     id: 'turm-archiv',
     name: 'THE ARCHIVE',

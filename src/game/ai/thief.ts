@@ -62,13 +62,13 @@ export class Thief {
     const d = e.def;
     tmpDir.x = tmpDir.z = 0;
     if (e.act === 0) {
-      if (dist > 4.5 && e.hp >= e.maxHp && e.t < 5) return;
+      if (!e.bote && dist > 4.5 && e.hp >= e.maxHp && e.t < 5) return;
       // aufgeschreckt
       e.act = 1;
       e.fuse = THIEF_TIME;
       this.plan = 0;
     }
-    e.fuse -= dt;
+    if (!e.bote) e.fuse -= dt;
     if (e.fuse <= 0) {
       this.vanish(e);
       return;

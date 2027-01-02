@@ -407,7 +407,7 @@ export class Game {
   bestLevel = 1;
   /** Was davon dem Spieler gesagt wird: Titel, Zurufe, Ticker, Hinweise */
   readonly notes = new Notes();
-  private introMet = new Set<EType>();
+  readonly introMet = new Set<EType>();
   private learned = new Set<Lesson>();
 
   enemies: Enemy[] = [];
@@ -1053,7 +1053,7 @@ export class Game {
     this.foot.falls(e);
     // (und die Flasche auf dem Rücken des Marodeurs ist mit ihm fort)
     if (!weg) this.marauder.falls(e);
-    const thief = e.type === 'thief';
+    const thief = e.type === 'thief' && !e.bote;
     if (thief) {
       // der Sack platzt: Gold regnet
       this.parts.burst(e.x, cy, e.z, 40, GOLD, 5.5, 1, 0.055, 4);
@@ -1590,6 +1590,9 @@ export class Game {
             this.gain('FULLY HEALED', CANDLE, p.x, p.z);
           }
           this.sfx.candle();
+        } else if (p.kind === 'core') {
+          // (ein seltener Kern; die des Relikts holt man am Altar)
+          this.rules.arsenal?.take(p);
         } else {
           this.powerPicks++;
           this.overdrive = 8;

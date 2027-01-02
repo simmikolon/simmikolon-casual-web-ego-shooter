@@ -3,7 +3,7 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
-import { BALLSAAL, BETT, GOLDLICHT, HOTEL, HOTEL_DUNKEL, innen, KABINE, KOPFKISSEN, KUEBEL, PINK, SAALSAEULE, SALON, SOFA, SPOT, TAFEL, TUERKIS } from '../stile';
+import { BALLSAAL, BETT, GOLDLICHT, HOTEL, HOTEL_DUNKEL, innen, KABINE, KOPFKISSEN, KUEBEL, LAGERRAUM, PINK, SAALSAEULE, SALON, SOFA, SPOT, TAFEL, TUERKIS } from '../stile';
 import { koffer, lauert, lehnt, liegt, toter } from '../zimmer';
 
 /** Ein Stück Flur: ein Licht, und was die Gäste stehen ließen */
@@ -105,6 +105,9 @@ export function hotel(): ArenaDef {
   const oben = b.aufzug(KABINE, 37, 7, 'W');
   b.spiegel(20, 16, 45, 34, 0.9);
   b.spiegel(4, 29, 9, 33, 0.7);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(0, LAGERRAUM, [41, 11, 45, 14], [41, 15, 42, 15], { segen: true, waffe: 'spreng' }, 6);
+  b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-hotel',
     name: 'THE HOTEL',

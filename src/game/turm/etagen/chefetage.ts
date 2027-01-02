@@ -3,8 +3,8 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
-import { AQUARIUM, ATRIUM, BAR, CHEF, CHEF_FLUR, GOLDLICHT, HOLZSAEULE, innen, KABINE, KONFERENZ, KUEBEL, PINK, SAAL, SAEULE, SOFA, SPOT, TISCH, TRESEN } from '../stile';
-import { arbeitsplatz, koffer, lauert, lehnt, liegt, monitor, toter } from '../zimmer';
+import { AQUARIUM, ATRIUM, BAR, CHEF, CHEF_FLUR, GOLDLICHT, HOLZSAEULE, innen, KABINE, KONFERENZ, KUEBEL, LAGERRAUM, PINK, SAAL, SAEULE, SOFA, SPOT, TISCH, TRESEN } from '../stile';
+import { arbeitsplatz, koffer, lauert, lehnt, liegt, mitte, monitor, toter, wachraum } from '../zimmer';
 
 export function chefetage(): ArenaDef {
   const b = new Bau(54, 60);
@@ -14,6 +14,11 @@ export function chefetage(): ArenaDef {
   const auf1 = b.tor(13, 44, 14, 44);
   z.forEach((r, i) => {
     const { x0, z0, x1, z1 } = r;
+    if (i === 10) {
+      wachraum(b, r);
+      b.leuchte(SPOT, x0 + 2, z0 + 1);
+      return;
+    }
     if (i % 3 === 1) {
       arbeitsplatz(b, x0 + 2, z0 + 1);
       b.leuchte(GOLDLICHT, x0 + 3, z0 + 2, i === 7 ? 'defekt' : undefined);
@@ -121,6 +126,13 @@ export function chefetage(): ArenaDef {
   b.spiegel(32, 27, 48, 43, 0.75);
   b.spiegel(32, 8, 48, 25, 0.5);
   b.spiegel(5, 5, 30, 23, 0.85);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(2, LAGERRAUM, [50, 27, 52, 31], [49, 28, 49, 29], { kern: true }, 3.5);
+  b.auftrag(3, 'kurier');
+  for (const i of [8, 3]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  b.kamera(17.5, 25.4, Math.PI / 2, 6), b.kamera(40.5, 8.5, Math.PI / 2, 5.5);
+  for (const i of [4, 6]) b.alarm.push({ type: 'marauder', n: 2, ...mitte(b, z[i]) });
+  for (const [x, n] of [[5, 26.5], [29.5, 42], [33, 9.5], [48, 24]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
   return b.def({
     id: 'turm-chefetage',
     name: 'EXECUTIVE FLOOR',

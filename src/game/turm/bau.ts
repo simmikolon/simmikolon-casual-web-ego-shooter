@@ -10,6 +10,7 @@
 //   aufzug           Kabine mit Tür
 //   leuchte, raster  Felder in der Decke: Bild und Licht zusammen; was ruhig brennt, wird beim Laden ausgerechnet
 //   band, schacht, geschuetz, gewicht, anzeige   was sich auf der Etage bewegt (band.ts, schacht.ts, geschuetz.ts, gewicht.ts, schirm.ts)
+//   auftrag, lagerraum, geisel, kamera, pult   Aufgaben und Abzweige (auftrag.ts, lager.ts, geisel.ts, kamera.ts, pult.ts)
 //   deko, bild, flach, haengt   Requisiten
 //
 // Gewürfelt wird nur mit eigener Saat: eine Etage sieht immer gleich aus.
@@ -18,7 +19,7 @@ import { mulberry32 } from '../../core/util';
 import type { RGB, Theme } from '../../gfx/renderer';
 import type { ArenaDef, FixedLight, LightDef, MirrorDef, PropDef, StationDef, StringDef } from '../arena-def';
 import type { CellType, Seg, Tex } from '../arena';
-import type { Anzeige, Foerderband, Fund, Gewicht, Haengt, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Tafel, TurmDef, Ventil } from './plan';
+import type { Anzeige, Auftrag, Foerderband, Fund, Geisel, Gewicht, Haengt, Lager, Lauer, Lichtart, Schranke, Selbstschuss, Sprengstoff, Tafel, TurmDef, Ueberwacht, Ventil } from './plan';
 
 /** So sieht ein Raum aus */
 export interface Stil {
@@ -82,6 +83,9 @@ export interface Kabine {
   altar: { x: number; z: number };
 }
 
+/** Was eine Etage selbst angibt; alles übrige sammelt sich, während sie gebaut wird */
+type Angaben = Pick<TurmDef, 'label' | 'vor' | 'plaene' | 'fuersten' | 'vorzeichen' | 'rundtuer' | 'gas' | 'raum' | 'fahrt' | 'gepaeck' | 'dach'>;
+
 /** Ein Zimmer des Irrgartens, samt Würfel für seine Einrichtung */
 export interface Zimmer {
   x0: number;
@@ -127,6 +131,11 @@ export class Bau {
   readonly geschuetze: Selbstschuss[] = [];
   readonly gewichte: Gewicht[] = [];
   readonly anzeigen: Anzeige[] = [];
+  readonly pulte: { x: number; z: number }[] = [];
+  readonly auftraege: Auftrag[] = [];
+  readonly lager: Lager[] = [];
+  readonly geiseln: Geisel[] = [];
+  readonly kameras: Ueberwacht[] = [];
   private readonly schaechte: [number, number, number, number][] = [];
 
   constructor(
@@ -324,6 +333,66 @@ export class Bau {
     return out;
   }
 
+  // ---------------------------------------------------------------- Aufgaben und Abzweige
+
+  /** Die `welle`-te Welle der Etage (ab 0) hat eine Aufgabe (auftrag.ts); `orte`: die Zone, oder wo die Anlagen stehen */
+  auftrag(welle: number, art: Auftrag['art'], ...orte: [number, number][]): void {
+    for (const [x, z] of orte) if (!this.frei(x, z)) throw new Error(`Etage: Auftrag ${art} bei ${x},${z} steht im Weg`);
+    this.auftraege.push({ welle, art, orte: orte.map(([x, z]) => ({ x, z })) });
+  }
+  /**
+   * Ein verschlossenes Lager neben dem Kampfplatz der `welle`-ten Welle (lager.ts), aus dem vollen Block geschnitten: der Raum (beide Ecken
+   * eingeschlossen) und seine Tür, zwei Zellen. `hoch`: So hoch ist der Platz davor – reicht es, hängt dort das Schild.
+   */
+  lagerraum(welle: number, s: Stil, raum: [number, number, number, number], tor: [number, number, number, number], was: Pick<Lager, 'kern' | 'segen' | 'waffe'>, hoch = 2.75): void {
+    const [x0, z0, x1, z1] = raum,
+      [a0, b0, a1, b1] = tor;
+    this.je(x0 - 1, z0 - 1, x1 + 1, z1 + 1, (x, z, i) => {
+      if (this.art[i] !== MAUER) throw new Error(`Etage: Lager ${raum.join()} trifft bei ${x},${z} auf etwas`);
+    });
+    this.raum(s, x0, z0, x1, z1);
+    this.tor(a0, b0, a1, b1);
+    // wohin die Tür zeigt: die Seite des Lagers, an der sie sitzt – und vom Kampfplatz aus die gegenüber
+    const seite: Seite = a1 < x0 ? 'W' : a0 > x1 ? 'O' : b1 < z0 ? 'N' : 'S',
+      [dx, dz] = { N: [0, -1], S: [0, 1], W: [-1, 0], O: [1, 0] }[seite],
+      dort = ({ N: 'S', S: 'N', W: 'O', O: 'W' } as const)[seite];
+    this.je(a0, b0, a1, b1, (x, z) => {
+      if (!this.frei(x + dx, z + dz) || !this.frei(x + 2 * dx, z + 2 * dz)) throw new Error(`Etage: vor dem Lager ${raum.join()} ist kein Platz`);
+    });
+    this.lager.push({ welle, tor: [a0, b0], raum, ...was });
+    const mx = (a0 + a1 + 1) / 2 + dx,
+      mz = (b0 + b1 + 1) / 2 + dz;
+    if (hoch >= 3.4) this.bild('tu_lager', dort, mx, mz, 2.72, 2.5);
+    else this.bild('tu_nur_karte', dort, mx + (dz ? 1.75 : 0), mz + (dx ? 1.75 : 0), 1.5, 1.1);
+    this.schein(mx + dx * 0.4, 2.2, mz + dz * 0.4, 4, [0.85, 0.56, 0.16]);
+    // an der Rückwand die Fächer, davor, was man ihnen gebracht hat
+    const quer = seite === 'N' || seite === 'S',
+      lang = quer ? x1 - x0 + 1 : z1 - z0 + 1,
+      n = Math.max(1, Math.floor(lang / 2));
+    for (let i = 0; i < n; i++) {
+      const u = ((i + 0.5) / n) * lang;
+      this.bild('tu_fachwand', dort, quer ? x0 + u : seite === 'W' ? x1 : x0, quer ? (seite === 'N' ? z1 : z0) : z0 + u, 0, 1.85);
+    }
+    const cx = (x0 + x1 + 1) / 2,
+      cz = (z0 + z1 + 1) / 2;
+    this.schein(cx, 1.9, cz, 5, [0.16, 0.6, 0.72]);
+    this.schein(cx - dx * 1.2, 1.2, cz - dz * 1.2, 3.4, [0.7, 0.48, 0.18]);
+    this.spiegel(x0, z0, x1, z1, 0.55);
+  }
+  /** Jemand kniet hier und lebt noch (geisel.ts); um ihn stehen `n` von dieser Art */
+  geisel(x: number, z: number, lohn: Geisel['lohn'], wer: Geisel['wer'], type: Lauer['type'], n: number): void {
+    this.geiseln.push({ x, z, lohn, wer });
+    this.lauer.push({ type, n, x: this.frei(x + 1, z) ? x + 1 : this.frei(x - 1, z) ? x - 1 : x, z });
+  }
+  /** Kamera unter der Decke (kamera.ts): Sie schwenkt um die Richtung `yaw` */
+  kamera(x: number, z: number, yaw: number, weit = 3.6): void {
+    this.kameras.push({ x, z, yaw, weit, y: this.stilAn(Math.floor(x), Math.floor(z))?.h ?? 2.75 });
+  }
+  /** Hier, vor einem Pult, schaltet man die Sicherheit um (pult.ts) */
+  pult(x: number, z: number): void {
+    this.pulte.push({ x, z });
+  }
+
   // ---------------------------------------------------------------- Oberflächen
 
   /** Andere Kacheln an diesen Mauerzellen (k: Schritt über dem Boden) */
@@ -509,9 +578,9 @@ export class Bau {
     for (const s of ziele) if (!seen[this.i(s.x, s.z)]) throw new Error(`Etage ${name}: ${s.x},${s.z} ist nicht zu erreichen`);
   }
 
-  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Omit<TurmDef, 'lauer' | 'funde' | 'tafeln' | 'glasdach' | 'sprengt' | 'haengt' | 'automaten' | 'ventile' | 'schranken' | 'alarm' | 'baender' | 'geschuetze' | 'gewichte' | 'anzeigen' | 'schaechte'> } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
+  def(o: { id: string; name: string; where: string; theme: Theme; stations: StationDef[]; turm: Angaben } & Partial<Omit<ArenaDef, 'turm'>>): ArenaDef {
     const { stations } = o;
-    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer]);
+    this.pruefe(o.name, stations[0].start.x, stations[0].start.z, [...stations.map((s) => s.start), ...this.funde, ...this.lauer, ...this.geiseln, ...this.pulte, ...this.auftraege.flatMap((a) => a.orte), ...this.alarm]);
     const hell = this.fixed.map((l) => ({ ...l, radius: l.radius * 1.12, col: l.col.map((c) => c * HELL) as unknown as RGB }));
     this.gasflaschen(o.turm.gas ?? 0, stations);
     if (this.ausblick) this.aushoehlen();
@@ -556,7 +625,7 @@ export class Bau {
       ...o,
       // (jeder Ort blickt auf dieselbe Stadt)
       stations: stations.map((s) => ({ ...s, himmel: o.himmel ?? null })),
-      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher },
+      turm: { ...o.turm, lauer: this.lauer, funde: this.funde, tafeln: this.tafeln, sprengt: this.sprengt, haengt: this.schwebt, automaten: this.automaten, ventile: this.ventile, schranken: this.schranken, alarm: this.alarm, baender: this.baender, geschuetze: this.geschuetze, gewichte: this.gewichte, anzeigen: this.anzeigen, schaechte: this.schaechte, glasdach: this.daecher, pulte: this.pulte, auftraege: this.auftraege, lager: this.lager, geiseln: this.geiseln, kameras: this.kameras },
     };
   }
 
@@ -572,7 +641,7 @@ export class Bau {
       const an = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([a, b]) => [MAUER, BLOCK].includes(this.art[this.i(x + a, z + b)]));
       if (!an.length || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => [TUER, TOR].includes(this.art[this.i(x + a, z + b)]))) return;
       const p = { x: x + 0.5 + an[0][0] * 0.2, z: z + 0.5 + an[0][1] * 0.2, wurf };
-      if (!weit(p.x, p.z, stations.map((s) => s.start), 3.4) || !weit(p.x, p.z, this.funde, 1.6) || !weit(p.x, p.z, this.props.filter((q) => !q.hang && !q.flat && !q.face), 0.9)) return;
+      if (!weit(p.x, p.z, stations.map((s) => s.start), 3.4) || !weit(p.x, p.z, this.funde, 1.6) || !weit(p.x, p.z, this.auftraege.flatMap((a) => a.orte), 2.2) || !weit(p.x, p.z, this.props.filter((q) => !q.hang && !q.flat && !q.face), 0.9)) return;
       const nah = kampf.map((s) => Math.hypot(s.altar.x - p.x, s.altar.z - p.z));
       const n = nah.indexOf(Math.min(...nah));
       if (nah[n] > 3.4 && nah[n] < 13) orte[n].push(p);

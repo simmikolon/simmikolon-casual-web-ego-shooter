@@ -80,18 +80,24 @@ export class Strahlen {
       s.sperre = WIEDER;
       g.hurt(SCHADEN, x, z, 'strahl');
       g.parts.burst(x, 0.9, z, 16, LILA, 3, 0.5, 0.03, 3, 1, true);
-      if (this.ruhe <= 0) this.alarm();
+      this.alarm();
     }
   }
 
-  /** Der Wachdienst kommt: von dem Posten, der nahe ist, aber nicht vor der Nase steht */
-  private alarm(): void {
+  /** Am Pult abgeschaltet */
+  schaltetAus(): void {
+    for (const s of this.list) s.tot = true;
+  }
+
+  /** Der Wachdienst kommt (nicht gleich zweimal): von dem Posten, der nahe ist, aber nicht vor der Nase steht. Auch die Kameras rufen ihn */
+  alarm(): void {
     const { g } = this;
+    if (this.ruhe > 0) return;
     this.ruhe = RUHE;
     this.alarme++;
     g.sfx.play(heult);
     const weit = (w: Lauer): number => Math.hypot(w.x - g.x, w.z - g.z);
-    const w = this.wache.filter((p) => weit(p) > 5).sort((a, b) => weit(a) - weit(b))[0];
+    const w = this.wache.filter((p) => weit(p) > 5 && g.stations!.hier(p.x, p.z)).sort((a, b) => weit(a) - weit(b))[0];
     if (w) g.director.spawnPack(w.type, w.n, { x: w.x, z: w.z });
   }
 

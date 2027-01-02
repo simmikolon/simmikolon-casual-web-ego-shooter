@@ -3,8 +3,8 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
-import { BLAU, GOLDLICHT, innen, KABINE, KALT, LEITPULT, LEITSTAND, TUERKIS, WACHE, WACHE_DUNKEL, WAFFENKAMMER, WAFFENSCHRANK, WEISS, ZELLE, ZELLENTRAKT } from '../stile';
-import { koffer, lauert, lehnt, licht, liegt, verhoer, wachstube } from '../zimmer';
+import { BLAU, GOLDLICHT, innen, KABINE, KALT, LAGERRAUM, LEITPULT, LEITSTAND, TUERKIS, WACHE, WACHE_DUNKEL, WAFFENKAMMER, WAFFENSCHRANK, WEISS, ZELLE, ZELLENTRAKT } from '../stile';
+import { koffer, lauert, lehnt, licht, liegt, mitte, verhoer, wachraum, wachstube } from '../zimmer';
 
 export function wache(): ArenaDef {
   const b = new Bau(50, 54);
@@ -15,7 +15,8 @@ export function wache(): ArenaDef {
   const reden = [2, 7, 10, 17];
   z.forEach((r, i) => {
     // (wo man ankommt, steht nichts im Weg)
-    if (i !== 15) (reden.includes(i) ? verhoer : wachstube)(b, r);
+    if (i === 13) wachraum(b, r);
+    else if (i !== 15) (reden.includes(i) ? verhoer : wachstube)(b, r);
     if (i === 5 || i === 12) return;
     licht(b, r, reden.includes(i) ? GOLDLICHT : i % 2 ? KALT : WEISS, 0.2, 0.06);
   });
@@ -46,7 +47,7 @@ export function wache(): ArenaDef {
   for (const n of [22, 26.5, 31]) b.schein(45.4, 1.8, n, 5, [0.14, 0.6, 0.68]);
   b.anzeige('lage', 'N', 40, 18, 0.95, 3.5);
   b.block(LEITPULT, 38, 21, 41, 21), b.block(LEITPULT, 37, 21, 37, 22), b.block(LEITPULT, 42, 21, 42, 22);
-  const pult = { x: 40, z: 23.2 };
+  b.pult(40, 23.2);
   b.deko('tu_wachmann', 38.7, 22.6, 1);
   b.bild('tu_umschalten', 'O', 46, 25, 3.3, 2.6);
   b.schein(45, 3.3, 25, 4.6, [0.2, 0.7, 0.85]);
@@ -67,7 +68,7 @@ export function wache(): ArenaDef {
   for (const [x, n] of [[16, 8], [16, 11], [31, 8], [31, 11]]) b.stell(WAFFENSCHRANK, x, n, x, n + 1);
   for (const [x, n] of [[21, 16], [28, 16], [38, 9]]) b.stell(LEITPULT, x, n, x + 1, n);
   b.boden(T.TU_SI_LINIE, 20, 7, 29, 7), b.boden(T.TU_SI_LINIE, 20, 12, 29, 12);
-  for (const [x, n] of [[12.4, 14.4], [13.5, 14.2], [35, 13.6], [41.4, 5]]) b.deko('tu_munkiste', x, n, 0.95);
+  for (const [x, n] of [[12.4, 14.4], [13.5, 14.2], [35, 13.6], [41.4, 8.4]]) b.deko('tu_munkiste', x, n, 0.95);
   b.geschuetz(20, 10), b.geschuetz(37, 7), b.geschuetz(29.5, 13);
   b.bild('tu_waffenkammer', 'N', 25, 4, 2.3, 3.4);
   b.schein(25, 2.4, 5.4, 5.4, [0.2, 0.62, 0.8]);
@@ -85,6 +86,12 @@ export function wache(): ArenaDef {
   b.spiegel(4, 21, 30, 35, 0.42);
   b.spiegel(32, 18, 46, 35, 0.46);
   b.spiegel(10, 4, 42, 16, 0.42);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(2, LAGERRAUM, [44, 4, 47, 7], [43, 5, 43, 6], { kern: true }, 3.5);
+  for (const i of [9, 2]) b.kamera(z[i].x0 + 2.5, z[i].z0 + 0.3, Math.PI / 2, 1.9);
+  b.kamera(17.5, 21.3, Math.PI / 2, 5), b.kamera(25, 16.7, -Math.PI / 2, 4);
+  for (const i of [6, 11]) b.alarm.push({ type: 'marauder', n: 1, ...mitte(b, z[i]) });
+  for (const [x, n] of [[5.5, 34], [29.5, 22], [11.5, 5.5], [41.5, 14]]) b.alarm.push({ type: 'grunt', n: 3, x, z: n });
   return b.def({
     id: 'turm-wache',
     name: 'SECURITY',
@@ -104,7 +111,6 @@ export function wache(): ArenaDef {
       raum: 'wache',
       gas: 4,
       vor: 8,
-      pult,
       plaene: [
         { cost: 60, rate: 1, room: 0.65, shape: 'steady' },
         { cost: 58, rate: 1, room: 0.6, shape: 'surges' },

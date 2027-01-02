@@ -19,10 +19,12 @@ import * as klang from '../../klang/arsenal';
 import { BOX_HP, GABEN, GREIFT_ZU, JEDE, KALIBER, type Kaliber, pulver, SCHWER, stamm, WAFFEN, WAFFEN_IDS, type WaffenDef, type WaffenId, WAHN, type Werte, type Zweit } from '../data/arsenal';
 import type { Enemy, Pickup, V3 } from '../entities';
 import type { Game } from '../game';
+import type { CoreKind } from '../data/arms';
 import type { RGB } from '../../gfx/renderer';
 import { BolzenFlug } from './bolzen';
 import { Casings, type Huelse } from './casings';
 import { Granaten } from './granaten';
+import { BEUTE, Kerne, LAEDT, SCHNITT } from './kerne';
 import { Klinge } from './klinge';
 import { Laeufe } from './laeufe';
 import { Laser } from './laser';
@@ -115,6 +117,8 @@ export interface Tasche {
   waffen: { id: WaffenId; ammo: number[] }[];
   vorrat: Record<Kaliber, number>;
   id: WaffenId;
+  /** seltene Kerne (ältere Spielstände kennen sie nicht) */
+  kerne?: CoreKind[];
 }
 /** Woran er gerade ist: −1 = nichts, sonst 0..1 */
 export interface Laden {
@@ -153,6 +157,8 @@ export class Arsenal {
   readonly zweitschuss: Zweitschuss;
   /** Die drehenden Läufe der Chaingun */
   readonly laeufe: Laeufe;
+  /** Seltene Kerne, aus den verschlossenen Räumen des Turms */
+  readonly kerne: Kerne;
   /** Was er trägt */
   readonly besitz = new Map<WaffenId, Besitz>();
   /** Was er in der Hand hat – und was gleich, wenn er gerade wechselt */
@@ -227,6 +233,7 @@ export class Arsenal {
     this.wurf = new Wurf(g);
     this.zweitschuss = new Zweitschuss(g, this);
     this.laeufe = new Laeufe(g);
+    this.kerne = new Kerne(g);
     this.nimm('pistole');
     this.nimm('machete');
   }
@@ -495,6 +502,7 @@ export class Arsenal {
     this.wurf.update(dt);
     this.zweitschuss.settle(dt);
     this.zweitSeit += dt;
+    this.kerne.update(dt);
     this.bolzen.update(dt);
     this.weicht(dt);
   }
@@ -603,7 +611,7 @@ export class Arsenal {
   private lade(dt: number, will: boolean, rechts: boolean): void {
     const L = this.laden;
     const { sfx, overdrive } = this.g;
-    const schnell = overdrive > 0 ? 1 / WAHN : 1;
+    const schnell = (overdrive > 0 ? 1 / WAHN : 1) * (this.kerne.has('plasma') ? LAEDT : 1);
     const p = L.t;
     if (!this.def.einzeln) {
       const { laut, leer, wo } = this.wechselt();
@@ -697,7 +705,7 @@ export class Arsenal {
     h.since = 0;
     h.shots++;
     this.log.per[this.id]++;
-    return this.klinge.hieb(werte, this.werte().dmg, pace);
+    return this.klinge.hieb(this.kerne.has('saw') ? { ...werte, dritter: { ...werte.dritter, dmg: werte.dritter.dmg * SCHNITT } } : werte, this.werte().dmg * (this.kerne.has('saw') ? SCHNITT : 1), pace);
   }
 
   // ---------------------------------------------------------------- Der Schuss
@@ -855,10 +863,11 @@ export class Arsenal {
   /** Aufgehoben */
   /** Was er trägt, zum Mitnehmen in die nächste Etage des Turms ... */
   get tasche(): Tasche {
-    return { waffen: [...this.besitz.values()].map((b) => ({ id: b.id, ammo: b.haende.map((h) => h.ammo) })), vorrat: { ...this.vorrat }, id: this.id };
+    return { waffen: [...this.besitz.values()].map((b) => ({ id: b.id, ammo: b.haende.map((h) => h.ammo) })), vorrat: { ...this.vorrat }, id: this.id, kerne: [...this.kerne.list] };
   }
   /** ... und dort wieder angelegt */
-  pack({ waffen, vorrat, id }: Tasche): void {
+  pack({ waffen, vorrat, id, kerne = [] }: Tasche): void {
+    for (const k of kerne) this.kerne.nimm(k, true);
     for (const w of waffen) {
       if (!this.besitz.has(w.id)) this.nimm(w.id);
       if (this.besitz.get(w.id)!.haende.length < w.ammo.length) this.nimm(w.id);
@@ -869,15 +878,17 @@ export class Arsenal {
   }
 
   take(p: Pickup): void {
-    if (p.waffe) this.nimm(p.waffe, false);
+    if (p.core) this.kerne.nimm(p.core);
+    else if (p.waffe) this.nimm(p.waffe, false);
     else if (p.cal) this.munition(p.cal, p.zahl ?? KALIBER[p.cal].box);
   }
 
   /** Der Spieler hat einen erlegt: ab und zu liegt eine Schachtel da, eher von dem, was ihm fehlt – und viel öfter, wenn es die Machete war */
   falls(e: Enemy): void {
     const { kaliber } = this;
+    this.kerne.kill(e);
     if (!kaliber.length || e.type === 'lord') return;
-    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1));
+    this.purse = Math.min(BOX_HP * 1.5, this.purse + clamp(e.def.hp, 1, 20) * (0.7 + 0.3 * this.g.rules.loot.odds) * (this.klinge.schneidet ? WAFFEN.machete.klinge!.beute : 1) * (this.kerne.has('lead') ? BEUTE : 1));
     if (this.purse < BOX_HP) return;
     const voll = (k: Kaliber): number => this.vorrat[k] / KALIBER[k].most;
     const alle = kaliber.filter((k) => voll(k) < 1),

@@ -774,7 +774,11 @@ export function drawHud(r: Renderer, g: Game, ui: Ui): void {
     hud.text(ui.best > 0 ? 'BEST ' + Math.max(ui.best, g.score) : 'KILLS ' + g.kills, 16 + hud.textWidth(time), 25, 1, DIM);
     const gaugeY = arena.gauge(f);
     perkRow(r, g, 8, gaugeY, 7);
-    drawCard(f, gaugeY + Math.ceil(g.perkList.length / 7) * 14 + 6);
+    const unter = gaugeY + Math.ceil(g.perkList.length / 7) * 14;
+    // (seltene Kerne aus den Lagern des Turms: eine eigene Reihe)
+    const kerne = g.rules.arsenal?.kerne.list ?? [];
+    kerne.forEach((k, i) => r.hud.sprite2d('core_' + k + '0', 8 + i * 14, unter, 1, WHITE, 0.3));
+    drawCard(f, unter + (kerne.length ? 15 : 0) + 6);
 
     // ---- Kopfzeile (oben Mitte): wo man ist, das Vorzeichen (in seiner Farbe) und der Zorn: so viele Fürsten sind gefallen
     const wTxt = arena.where(g),

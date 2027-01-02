@@ -111,8 +111,9 @@ export class Rules {
     // jede dritte Welle steht unter einem Vorzeichen
     const mut = this.always ?? (g.turm ? g.turm.vorzeichen : g.wave % W.MUT_EVERY === 0 ? this.pickMutator() : null);
     this.setMutator(mut);
-    const cost = plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1);
+    const cost = plan.cost * g.diff.flow * ((mut && W.MUT_FLOW[mut]) || 1) * (g.pact.load.flow ?? 1) * (g.turm?.mehr ?? 1);
     D.fund(cost, cost, W.EAGER.grow, W.ESCORT.cost);
+    g.turm?.welle();
     if (g.wave >= 7 && g.wave % 3 === 1) {
       D.spawnPack('brute', 1, this.entry(true)!);
       D.spend(ENEMIES.brute.cost);

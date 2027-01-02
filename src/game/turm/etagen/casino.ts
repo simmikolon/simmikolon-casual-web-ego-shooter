@@ -99,6 +99,8 @@ export function casino(): ArenaDef {
   b.spiegel(41, 20, 51, 37, 0.75);
   b.spiegel(22, 4, 50, 18, 0.9);
   b.spiegel(14, 20, 39, 38, 0.28);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(1, 'kurier');
   return b.def({
     id: 'turm-casino',
     name: 'THE CASINO',

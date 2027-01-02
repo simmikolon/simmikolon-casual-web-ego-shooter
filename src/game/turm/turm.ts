@@ -18,15 +18,20 @@ import type { Game } from '../game';
 import type { Tasche } from '../weapons/arsenal';
 import { gong } from '../../klang/turm';
 import { ereignis } from '../../klang/raum';
+import { Auftraege } from './auftrag';
 import { Automaten } from './automaten';
 import { Baender } from './band';
 import { Dampf } from './dampf';
 import { Faellt } from './faellt';
 import { Fahrt } from './fahrt';
 import { Funk } from './funk';
+import { Geiseln } from './geisel';
 import { Geschuetze } from './geschuetz';
 import { Gewichte } from './gewicht';
 import { Glas } from './glas';
+import { Kameras } from './kamera';
+import { Lagerraeume } from './lager';
+import { Pulte } from './pult';
 import { zeichneSchaechte } from './schacht';
 import { Anzeigen } from './schirm';
 import { Sprengt } from './sprengt';
@@ -91,6 +96,11 @@ export class Turm {
   readonly baender: Baender;
   readonly geschuetze: Geschuetze;
   readonly gewichte: Gewichte;
+  readonly auftraege: Auftraege;
+  readonly lager: Lagerraeume;
+  readonly geiseln: Geiseln;
+  readonly kameras: Kameras;
+  readonly pulte: Pulte;
   private readonly anzeigen: Anzeigen;
   readonly funk: Funk;
   /** zwischen zwei Etagen, im gläsernen Aufzug (sonst null) */
@@ -108,8 +118,17 @@ export class Turm {
     this.dampf = new Dampf(g, def.ventile);
     this.strahlen = new Strahlen(g, def.schranken, def.alarm);
     this.baender = new Baender(g, def.baender);
-    this.geschuetze = new Geschuetze(g, def.geschuetze, def.pult);
+    this.geschuetze = new Geschuetze(g, def.geschuetze);
     this.gewichte = new Gewichte(g, def.gewichte);
+    this.lager = new Lagerraeume(g, def.lager);
+    this.auftraege = new Auftraege(g, def.auftraege, (x, y, z, da) => this.lager.fliegt(x, y, z, da));
+    this.geiseln = new Geiseln(g, def.geiseln);
+    this.kameras = new Kameras(g, def.kameras, () => this.strahlen.alarm());
+    this.pulte = new Pulte(g, def.pulte, () => {
+      this.geschuetze.schaltetUm();
+      this.kameras.schaltetAus();
+      this.strahlen.schaltetAus();
+    });
     this.anzeigen = new Anzeigen(g, def.anzeigen);
     this.kabine = def.fahrt ? new Fahrt(g, ...def.fahrt) : null;
     this.funk = new Funk(g, def.etage ?? 0, !!def.fahrt);
@@ -120,13 +139,14 @@ export class Turm {
   init(): void {
     const { g, def } = this;
     g.wave = g.cleared = def.vor;
+    this.lager.init();
     for (const f of def.funde) g.pickups.push({ ...f, y: g.arena.groundAt(f.x, f.z) + 0.3, t: Math.random() * 3, ttl: 1e9, orbit: false, homing: false });
   }
 
   // ---------------------------------------------------------------- Wellen
 
   /** die wievielte Welle dieser Etage (ab 0) */
-  private get n(): number {
+  get n(): number {
     return this.g.wave - this.def.vor - 1;
   }
   get plan(): WavePlan {
@@ -138,6 +158,14 @@ export class Turm {
   }
   get vorzeichen(): MutId | null {
     return this.def.vorzeichen?.[this.n] ?? null;
+  }
+  /** So viel mehr Nachschub liegt für die laufende Welle bereit, weil sie eine Aufgabe hat */
+  get mehr(): number {
+    return this.auftraege.vorrat(this.n);
+  }
+  /** Die Regeln haben sie begonnen */
+  welle(): void {
+    this.auftraege.beginne(this.n);
   }
   get pause(): number {
     return this.fuerst ? PAUSE_FUERST : PAUSE;
@@ -154,6 +182,45 @@ export class Turm {
     if (!waves) return this.def.label;
     return this.def.label + ' - WAVE ' + Math.max(1, S.wave) + '/' + waves;
   }
+  /** Was gerade ansteht, in einer Zeile, und wie weit es ist: der Auftrag; eine Geisel; ein Pult; die Karte in der Hand */
+  get zeile(): { text: string; col: RGB; k?: number } | null {
+    return this.pulte.zeile ?? this.auftraege.zeile ?? this.geiseln.zeile ?? this.lager.zeile;
+  }
+  /** ... und wo: Das Radar zeigt alles davon */
+  ziele(): { x: number; z: number; col: RGB }[] {
+    const out: { x: number; z: number; col: RGB }[] = [];
+    const a = this.auftraege.ort,
+      l = this.lager.ziel,
+      h = this.geiseln.ziel;
+    if (a) out.push({ x: a.x, z: a.z, col: [0.4, 0.95, 1] });
+    if (l) out.push({ x: l.x, z: l.z, col: ZU });
+    if (h) out.push({ x: h.x, z: h.z, col: AUF });
+    if (!this.pulte.unser) for (const p of this.pulte.list) if (this.g.stations!.hier(p.x, p.z) && Math.hypot(p.x - this.g.x, p.z - this.g.z) < 16) out.push({ x: p.x, z: p.z, col: [0.24, 0.9, 1] });
+    return out;
+  }
+
+  // (für den Autopiloten)
+  private geduld = { x: 0, z: 0, t: 0 };
+  /** Dorthin muss er, auch wenn noch welche stehen */
+  get drang(): { x: number; z: number } | null {
+    const { g, auftraege: a, lager: l } = this;
+    const weit = (p: { x: number; z: number }): number => Math.hypot(p.x - g.x, p.z - g.z);
+    const o = a.ort;
+    if (o) return weit(o) > a.nah || !g.arena.los(g.x, g.z, o.x, o.z, g.arena.shot) ? o : null;
+    const k = l.ziel;
+    return k?.nah ? k : null;
+  }
+  /** ... und dorthin, wenn gerade niemand da ist: zu einer Geisel, an ein Pult (kommt er nicht hin, gibt er es irgendwann auf) */
+  umweg(dt: number): { x: number; z: number } | null {
+    const S = this.g.stations!;
+    const o = this.geiseln.list.find((h) => h.zustand === 'kniet' && S.hier(h.x, h.z)) ?? (this.pulte.unser ? undefined : this.pulte.list.find((p) => S.hier(p.x, p.z)));
+    if (!o) return null;
+    const { geduld } = this;
+    if (geduld.x !== o.x || geduld.z !== o.z) Object.assign(geduld, { x: o.x, z: o.z, t: 0 });
+    geduld.t += dt;
+    return geduld.t < 25 ? o : null;
+  }
+
   /** ... und was sich eben geöffnet hat */
   get auf(): string {
     const S = this.g.stations!;
@@ -195,6 +262,11 @@ export class Turm {
     this.baender.update(dt);
     this.geschuetze.update(dt);
     this.gewichte.update(dt);
+    this.auftraege.update(dt);
+    this.lager.update(dt);
+    this.geiseln.update(dt);
+    this.kameras.update(dt);
+    this.pulte.update(dt);
     this.funk.update(dt);
     this.ereignisT -= dt;
     if (this.ereignisT <= 0) {
@@ -222,6 +294,8 @@ export class Turm {
     if (this.fahrt >= 0 && !g.dead) {
       this.fahrt += dt;
       g.shake = Math.max(g.shake, 0.16);
+      // (die Tür ist zu: Wer noch davorsteht, kommt nicht mehr an ihn heran)
+      g.iframes = Math.max(g.iframes, 0.3);
       if (this.fahrt >= FAHRT && !g.choice && g.choiceT <= 0) this.oben = true;
       return;
     }
@@ -256,6 +330,8 @@ export class Turm {
     this.dampf.schuss(ax, az, bx, bz);
     this.strahlen.schuss(ax, az, bx, bz);
     this.geschuetze.schuss(ax, az, bx, bz);
+    this.auftraege.schuss(ax, az, bx, bz);
+    this.kameras.schuss(ax, az, bx, bz);
   }
   /** Eine Explosion */
   druckwelle(x: number, z: number, R: number): void {
@@ -266,6 +342,8 @@ export class Turm {
     this.dampf.druckwelle(x, z, R);
     this.strahlen.druckwelle(x, z, R);
     this.geschuetze.druckwelle(x, z, R);
+    this.auftraege.druckwelle(x, z, R);
+    this.kameras.druckwelle(x, z, R);
   }
 
   // ---------------------------------------------------------------- Gepäck
@@ -321,6 +399,11 @@ export class Turm {
     this.baender.draw(r, cam);
     this.geschuetze.draw(r, cam, time);
     this.gewichte.draw(r, cam, time);
+    this.auftraege.draw(r, cam, time);
+    this.lager.draw(r, cam, time);
+    this.geiseln.draw(r, cam, time);
+    this.kameras.draw(r, cam, time);
+    this.pulte.draw(r, cam, time);
     this.anzeigen.draw(r, cam, time);
     zeichneSchaechte(r, cam, time, this.def.schaechte);
     this.kabine?.draw(r, cam);
@@ -369,7 +452,11 @@ export class Turm {
         wand('tu_aufzugtuer', -gt.half - weg, -weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
         wand('tu_aufzugtuer', gt.half + weg, weg, gt.y, gt.y + gt.height, 0, 0, 1, 2.5);
       } else if (this.def.rundtuer && gt.cells.includes(this.def.rundtuer[1] * A.w + this.def.rundtuer[0])) this.rundtuer(r, gt, quer, d, s > 0 ? 1 : -1);
-      else {
+      else if (this.lager.tuer(gt)) {
+        // (das Lager: eine Panzertür, die im Boden versinkt)
+        const tief = gt.pos * (gt.height - 0.06);
+        wand('tu_lagertor', -gt.half, gt.half, gt.y, gt.y + gt.height - tief, 0, 0, 1, 1.25 * (1 - tief / gt.height));
+      } else {
         const hoch = gt.pos * (gt.height - 0.25);
         for (let c = 0; c < gt.cells.length; c++) wand('tu_rolltor', c - gt.half, c + 1 - gt.half, gt.y + hoch, gt.y + gt.height, 0, 4 - (gt.height - hoch), 1, 4);
       }

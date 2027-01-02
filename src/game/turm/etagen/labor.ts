@@ -3,7 +3,7 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
-import { GIFTGRUEN, innen, KABINE, KALT, KARTON, LABOR, LABOR_DUNKEL, LABORHALLE, LABORWEISS, LABTISCH, QUARANTAENE, RACK, TANK } from '../stile';
+import { GIFTGRUEN, innen, KABINE, KALT, KARTON, LABOR, LABOR_DUNKEL, LABORHALLE, LABORWEISS, LABTISCH, LAGERRAUM, QUARANTAENE, RACK, TANK } from '../stile';
 import { koffer, lauert, lehnt, licht, liegt, toter } from '../zimmer';
 
 const TANKLICHT: [number, number, number] = [0.2, 0.86, 0.24];
@@ -119,6 +119,9 @@ export function labor(): ArenaDef {
   b.spiegel(31, 18, 45, 33, 0.7);
   b.spiegel(15, 4, 44, 16, 0.5);
   b.spiegel(5, 36, 39, 49, 0.45);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(1, LAGERRAUM, [41, 35, 45, 38], [42, 34, 43, 34], { kern: true }, 4);
+  b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-labor',
     name: 'THE LABS',

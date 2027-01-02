@@ -132,3 +132,41 @@ export function schaltet({ t, out, tone, burst }: Kit): void {
   for (const d of [0, 0.07, 0.17]) burst('bandpass', 1900, 5, t + d, 0.03, 0.4, out);
   for (const [i, f] of [392, 523, 784].entries()) tone('square', f, f, t + 0.24 + i * 0.11, 0.14, 0.045, out), tone('sine', f * 2, f * 2, t + 0.24 + i * 0.11, 0.2, 0.03, out);
 }
+
+/** Die Übertragung läuft: ein Tastenton, der mit ihr steigt */
+export function sendet({ t, out, tone }: Kit, k: number): void {
+  const f = 330 * 2 ** (k * 1.2);
+  for (const [i, m] of [1, 1.5, 1].entries()) tone('square', f * m, f * m, t + i * 0.085, 0.07, 0.12, out), tone('sine', f * m * 2, f * m * 2, t + i * 0.085, 0.08, 0.15, out);
+}
+/** Eine Anlage fährt ihre Lamellen auf und geht ans Netz */
+export function faehrtHoch({ t, out, tone, burst }: Kit, vol: number): void {
+  for (let i = 0; i < 8; i++) burst('bandpass', 1300 + i * 90, 6, t + i * 0.045, 0.035, 0.55 * vol, out);
+  tone('sawtooth', 62, 186, t + 0.1, 0.9, 0.11 * vol, out, 0.1);
+  tone('sine', 220, 880, t + 0.3, 0.7, 0.12 * vol, out, 0.1);
+}
+/** Die Karte ist da: zwei helle Töne und ein Schnappen */
+export function kartenton({ t, out, tone, burst }: Kit): void {
+  burst('highpass', 3000, 0.8, t, 0.04, 0.4, out);
+  for (const [i, f] of [1047, 1568].entries()) tone('triangle', f, f, t + 0.05 + i * 0.1, 0.24, 0.16, out), tone('square', f, f, t + 0.05 + i * 0.1, 0.07, 0.03, out);
+}
+/** Klebeband reißt, dann ein Atemzug */
+export function befreit({ t, out, tone, burst }: Kit): void {
+  burst('bandpass', 2300, 1.2, t, 0.2, 0.7, out, 900);
+  burst('bandpass', 1100, 0.8, t + 0.28, 0.5, 0.3, out, 2100);
+  for (const [i, f] of [523, 659, 784].entries()) tone('sine', f, f, t + 0.3 + i * 0.1, 0.34, 0.12, out);
+}
+/** Die Uhr eines anderen läuft ab */
+export function bettelt({ t, out, tone, burst }: Kit, vol: number): void {
+  tone('triangle', 410, 330, t, 0.28, 0.16 * vol, out, 0.04);
+  tone('triangle', 440, 300, t + 0.34, 0.36, 0.16 * vol, out, 0.04);
+  burst('bandpass', 900, 2, t, 0.6, 0.22 * vol, out, 600);
+}
+/** Eine Kamera hat einen im Bild: Sie tickt, immer schneller */
+export function tickt({ t, out, tone }: Kit, k: number): void {
+  tone('square', 900 + 700 * k, 900 + 700 * k, t, 0.055, 0.22, out);
+}
+/** Ein Kern entlädt sich */
+export function zuendet({ t, out, tone, burst }: Kit, vol: number): void {
+  burst('highpass', 2600, 0.8, t, 0.1, 0.5 * vol, out);
+  tone('sawtooth', 1300, 180, t, 0.16, 0.12 * vol, out);
+}

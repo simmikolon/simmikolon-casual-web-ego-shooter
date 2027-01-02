@@ -12,6 +12,8 @@ import type { EType, EnemyDef, Mark } from './data/enemies';
 export interface Enemy {
   type: EType;
   def: EnemyDef;
+  /** ein Langfinger, der etwas überbringt (turm/auftrag.ts): Er verschwindet nicht von selbst und hat keinen Sack */
+  bote?: boolean;
   x: number;
   /** Höhe des Bodens, auf dem es steht bzw. über dem es schwebt */
   y: number;

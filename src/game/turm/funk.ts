@@ -60,7 +60,7 @@ const KABINE: readonly string[] = [
   'LAST STOP. I HAVE PUT ON MY GOOD FACE.',
 ];
 
-type Anlass = 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht';
+type Anlass = 'knall' | 'tank' | 'glas' | 'wund' | 'luester' | 'glocke' | 'pech' | 'glueck' | 'becken' | 'dampf' | 'alarm' | 'kasten' | 'pult' | 'schacht' | 'gewicht' | 'augen' | 'kamera' | 'lager' | 'frei' | 'zuspaet' | 'auftrag';
 const EINMAL: Record<Anlass, string> = {
   knall: 'THAT WAS COMPANY PROPERTY. SO WAS WHOEVER STOOD NEXT TO IT.',
   tank: "YOU BROKE HIS TANK. HE WAS ASLEEP. NOW HE ISN'T.",
@@ -73,6 +73,12 @@ const EINMAL: Record<Anlass, string> = {
   alarm: 'THAT NOISE IS FOR YOU. SECURITY HAS NOT EATEN TODAY.',
   kasten: 'THE LIGHTS JUST FLICKERED UP HERE. DO THAT AGAIN. I LIKED IT.',
   pult: 'THOSE WERE MY GUNS. ENJOY THEM. I HAVE OTHERS.',
+  augen: 'MY SCREENS ARE DARK. VERY WELL. I WILL LISTEN FOR YOU.',
+  kamera: 'I WAS LOOKING THROUGH THAT ONE. YOU HAVE TIRED EYES.',
+  lager: 'THAT ROOM HAD A LOCK. SO DID THE MAN WHO GUARDED IT. IN HIS JAW.',
+  frei: 'YOU LET ONE GO. HOW SWEET. ALL THE DOORS DOWN THERE ARE MINE, TOO.',
+  zuspaet: 'THEY CALLED FOR YOU. THEN THEY CALLED FOR THEIR MOTHER. THEN IT WAS QUIET.',
+  auftrag: 'YOU FOLLOW INSTRUCTIONS. THAT IS HOW IT STARTED WITH ALL OF THEM.',
   schacht: 'ONE OF MINE JUST TOOK THE QUICK WAY DOWN. I WILL SEND HIM UP AGAIN.',
   gewicht: 'SIX HUNDRED AND SIXTY-SIX KILOS. HE WAS STANDING IN THE WRONG PLACE FOR YEARS.',
   glas: 'DO YOU KNOW WHAT A PANE COSTS? I WILL TAKE IT OUT OF YOU.',
@@ -129,10 +135,10 @@ export class Funk {
       return;
     }
     if (this.fahrt || this.ruhe > 0) return;
-    const { sprengt, glas, faellt, automaten, dampf, strahlen, geschuetze, gewichte } = g.turm!;
+    const { sprengt, glas, faellt, automaten, dampf, strahlen, geschuetze, gewichte, auftraege, lager, geiseln, kameras, pulte } = g.turm!;
     const liegt = (art: string): boolean => faellt.list.some((h) => h.unten && h.art === art);
     const geplatzt = (art: string): boolean => sprengt.list.some((s) => s.weg && s.art === art);
-    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: strahlen.alarme > 0, kasten: sprengt.entladen > 0, pult: geschuetze.unser, schacht: g.leere.lost > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
+    const jetzt: Record<Anlass, boolean> = { tank: geplatzt('tank'), becken: geplatzt('becken'), luester: liegt('luester'), glocke: liegt('glocke'), pech: automaten.pech > 0, glueck: automaten.gespielt > automaten.pech, knall: sprengt.knalle > 0, dampf: dampf.geblasen > 0, alarm: strahlen.alarme > 0, kasten: sprengt.entladen > 0, pult: geschuetze.unser && geschuetze.list.length > 0, augen: pulte.unser && !geschuetze.list.length, kamera: kameras.tote > 0, lager: lager.offen > 0, frei: geiseln.frei > 0, zuspaet: geiseln.tot > 0, auftrag: auftraege.erledigt > 0, schacht: g.leere.lost > 0, gewicht: gewichte.getroffen > 0, glas: glas.bruch >= 8, wund: g.hp < g.maxHp * LOW_HP };
     for (const a of Object.keys(jetzt) as Anlass[]) {
       if (!jetzt[a] || gesagt.has(a)) continue;
       gesagt.add(a);

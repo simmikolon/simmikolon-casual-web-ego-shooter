@@ -81,6 +81,8 @@ export function winden(): ArenaDef {
   b.spiegel(18, 20, 42, 35, 0.5, { sky: true });
   b.spiegel(4, 18, 16, 35, 0.5);
   b.spiegel(4, 4, 34, 16, 0.5, { sky: true });
+  // ---- Aufgaben und Abzweige
+  b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-winden',
     name: 'THE MACHINE ROOM',

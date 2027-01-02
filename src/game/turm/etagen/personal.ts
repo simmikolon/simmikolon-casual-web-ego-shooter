@@ -2,7 +2,7 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
-import { AKTENBOCK, AKTENSAAL, AKTENSCHRANK, GELBLICHT, GOLDLICHT, innen, KABINE, KALT, KONFERENZ, KUEBEL, PERSONAL, PERSONAL_DUNKEL, PERSONAL_SAAL, PULT, SOFA, STELLWAND, WEISS } from '../stile';
+import { AKTENBOCK, AKTENSAAL, AKTENSCHRANK, GELBLICHT, GOLDLICHT, innen, KABINE, KALT, KONFERENZ, KUEBEL, LAGERRAUM, PERSONAL, PERSONAL_DUNKEL, PERSONAL_SAAL, PULT, SOFA, STELLWAND, WEISS } from '../stile';
 import { aktenkammer, arbeitsplatz, buero, gespraech, koffer, kopierraum, lauert, lehnt, licht, liegt, monitor, pause } from '../zimmer';
 
 export function personal(): ArenaDef {
@@ -100,6 +100,8 @@ export function personal(): ArenaDef {
   const oben = b.aufzug(KABINE, 42, 10, 'W');
   b.spiegel(20, 4, 40, 18, 0.16);
   b.spiegel(4, 20, 28, 33, 0.14);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(2, LAGERRAUM, [42, 4, 45, 6], [41, 5, 41, 6], { kern: true }, 3.5);
   return b.def({
     id: 'turm-personal',
     name: 'HUMAN RESOURCES',

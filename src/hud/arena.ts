@@ -150,6 +150,17 @@ export function status(f: Frame, y: number): boolean {
     const lines = R.portal.ready ? ['THE GATE IS OPEN', 'STEP THROUGH WHEN READY'] : [g.turm ? 'A GATE OPENS ON THE HELIPAD' : 'A GATE OPENS AT THE ALTAR'];
     if (ui.earned) lines.push('UNLOCKED: ' + ui.earned);
     inked(hud, lines[Math.floor(ui.clock / 2) % lines.length], cx, y, 1, GOLD, 0.5, 0.4);
+  } else if (g.turm?.zeile) {
+    // der Turm: ein Auftrag, eine Geisel, ein Pult, eine Karte in der Hand – und wie weit es ist
+    const { text, col, k } = g.turm.zeile;
+    inked(hud, text, cx, y, 1, col, 0.5, 0.45);
+    if (k !== undefined) {
+      const w = 84,
+        x = Math.round(cx - w / 2);
+      hud.fill(x - 1, y + 9, w + 2, 5, INK);
+      hud.fill(x, y + 10, w, 3, [0.1, 0.14, 0.18]);
+      hud.fill(x, y + 10, Math.round(w * k), 3, col, 0.7);
+    }
   } else if (g.stations?.done) {
     // die Station ist überstanden: weiter geht es, wenn der Spieler es will
     const next = g.stations.list[g.stations.at + 1]?.name ?? '';
@@ -201,6 +212,15 @@ export function radar(f: Frame, cx: number, cy: number): void {
     radarSpot(g, way.x, way.z, at);
     const big = Math.floor(ui.clock * 5) & 1 ? 4 : 2;
     r.hud.fill(Math.round(cx + at.x - big / 2), Math.round(cy + at.y - big / 2), big, big, GOLD, 0.8);
+  }
+  // ... und was im Turm zu holen oder zu tun ist: ein Kreuz in seiner Farbe, auch vom Rand her
+  for (const z of g.turm?.ziele() ?? []) {
+    radarSpot(g, z.x, z.z, at);
+    const big = Math.floor(ui.clock * 4) & 1 ? 5 : 3,
+      px = Math.round(cx + at.x),
+      py = Math.round(cy + at.y);
+    r.hud.fill(px - (big - 1) / 2, py, big, 1, z.col, 0.9);
+    r.hud.fill(px, py - (big - 1) / 2, 1, big, z.col, 0.9);
   }
   for (const p of g.rifts.list) {
     radarSpot(g, p.x, p.z, at);

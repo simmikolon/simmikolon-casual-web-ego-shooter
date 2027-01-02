@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Seite, type Zimmer } from '../bau';
 import { BEICHTSTUHL, BLAU, GRABMAL, innen, KABINE, KAPELLE, KAPELLE_NEBEN, KERZENLICHT, KIRCHENBANK, KRYPTA, KRYPTA_DUNKEL, ORGEL, PFEILER, VIOLETT } from '../stile';
-import { kerzen, koffer, lauert, lehnt, liegt, toter } from '../zimmer';
+import { geisel, kerzen, koffer, lauert, lehnt, liegt, toter } from '../zimmer';
 
 /** Glasfenster, zwei Zellen breit, drei Schritt hoch: (x,z) ist die erste der beiden Mauerzellen. Sein Licht fällt herein */
 function glasfenster(b: Bau, seite: Seite, x: number, z: number): void {
@@ -103,6 +103,9 @@ export function kapelle(): ArenaDef {
   b.spiegel(39, 19, 49, 37, 0.7);
   b.spiegel(24, 4, 48, 17, 0.85);
   b.spiegel(8, 43, 41, 53, 0.5);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(1, 'halten', [44.4, 24.2]);
+  geisel(b, z[7], 'segen', 'a', 'grunt', 4);
   return b.def({
     id: 'turm-kapelle',
     name: 'THE CHAPEL',

@@ -1,7 +1,7 @@
 // Wie Zimmer und Kampfplätze eingerichtet werden – Bausteine, die mehrere Etagen teilen.
 import type { RGB } from '../../gfx/renderer';
 import type { EType } from '../data/enemies';
-import type { Fund } from './plan';
+import type { Fund, Geisel } from './plan';
 import { type Bau, type Leuchtart, type Seite, type Zimmer } from './bau';
 import { AKTENBOCK, AKTENSCHRANK, am, AUTOMAT, BANDMASCHINE, CALLKOJE, KARTON, KARTON2, KESSEL, KESSELBLECH, KOFFER, KOJE, KONFERENZ, KONSOLE, KUEBEL, LEITPULT, PAKETE, PAKETTURM, PUMPE, RACK, REGAL, RELAIS, SCHALTKASTEN, SCHAUBECKEN, SOFA, SORTIERREGAL, SPIND, TISCH, WAFFENSCHRANK, WINDE } from './stile';
 
@@ -281,4 +281,26 @@ export function triebwerk(b: Bau, r: Zimmer): void {
   for (const z of [z0, z1]) for (let x = x0; x <= x1; x++) if (rng() < 0.3) b.stell(rng() < 0.55 ? WINDE : RELAIS, x, z);
   if (rng() < 0.3) b.deko('tu_monteur', x0 + 1 + rng() * (x1 - x0), (z0 + z1 + 1) / 2, 1.15);
   else toter(b, r, 0.25);
+}
+/** Hier kniet jemand und lebt noch: mitten im Zimmer, unter einer Lampe, und um ihn steht, was ihn haben will */
+export function geisel(b: Bau, r: Zimmer, lohn: Geisel['lohn'], wer: Geisel['wer'], type: EType, n: number): void {
+  const { x, z } = mitte(b, r);
+  b.geisel(x, z, lohn, wer, type, n);
+  b.flach('tu_spur', x + 0.5, z + 0.3, 1.8, 0.7);
+  b.schein(x, 1.9, z, 3.6, [0.4, 0.62, 0.42]);
+}
+/** Der Wachraum: ein Pult an der Wand, Schirme darüber, und der vom Dienst */
+export function wachraum(b: Bau, r: Zimmer): void {
+  const { x0, z0, x1, z1 } = r;
+  const x = Math.floor((x0 + x1) / 2);
+  // (an der Wand, in der kein Durchgang ist)
+  for (const [z, s, seite] of [[z0, 1, 'N'], [z1, -1, 'S']] as const) {
+    if (!b.stell(LEITPULT, x, z, x + 1, z)) continue;
+    b.pult(x + 1, z + 0.5 + s * 1.4);
+    b.bild('tu_wachraum', seite, x + 1, z, 1.55, 1.9);
+    b.schein(x + 1, 1.4, z + 0.5 + s, 4, [0.14, 0.6, 0.68]);
+    b.deko('tu_wachmann', x - 0.45, z + 0.5 + s * 0.3, 0.95);
+    return;
+  }
+  throw new Error('Etage: im Wachraum ist kein Platz für das Pult');
 }

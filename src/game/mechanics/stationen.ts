@@ -148,6 +148,13 @@ export class Stations {
     return this.room(x, z) === this.at;
   }
 
+  /** Ein verschlossener Nebenraum steht offen: Ab jetzt gehört er (beide Ecken eingeschlossen) samt seiner Tür zu dem Ort, an dem man ist */
+  dazu([x0, z0, x1, z1]: readonly [number, number, number, number], tuer: Gate): void {
+    const { w, hard } = this.g.arena;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (!hard[z * w + x]) this.roomOf[z * w + x] = this.at;
+    for (const i of tuer.cells) this.roomOf[i] = this.at;
+  }
+
   private set(gt: Gate, shut: boolean): void {
     this.g.arena.setGate(gt, shut);
     gt.next = shut;

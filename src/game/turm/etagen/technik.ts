@@ -87,6 +87,8 @@ export function technik(): ArenaDef {
   b.spiegel(4, 4, 30, 18, 0.5);
   b.spiegel(17, 21, 38, 35, 0.5);
   b.spiegel(4, 20, 15, 35, 0.4);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(0, 'abschalten', [18, 22], [37.6, 22.2], [18.2, 34.4]);
   return b.def({
     id: 'turm-technik',
     name: 'THE BOILER HOUSE',

@@ -3,7 +3,7 @@
 import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
-import { am, BRETTER, innen, KABINE, KARTON, PLANE, ROHBAU, SACK, STAHLTRAEGER, VERSCHLAG } from '../stile';
+import { am, BRETTER, innen, KABINE, KARTON, LAGERRAUM, PLANE, ROHBAU, SACK, STAHLTRAEGER, VERSCHLAG } from '../stile';
 import { koffer, lauert, lehnt, liegt, mitte, toter } from '../zimmer';
 
 /** Baustrahler: das Gerät, und sein Licht ein Stück davor */
@@ -123,6 +123,9 @@ export function rohbau(): ArenaDef {
   b.spiegel(5, 19, 30, 36, 0.55);
   b.spiegel(32, 20, 46, 36, 0.55);
   b.spiegel(14, 5, 46, 18, 0.55);
+  // ---- Aufgaben und Abzweige
+  b.lagerraum(0, LAGERRAUM, [6, 15, 10, 17], [6, 18, 7, 18], { segen: true, waffe: 'gravitation' }, 3.5);
+  b.auftrag(2, 'durchhalten');
   return b.def({
     id: 'turm-rohbau',
     name: 'UNFINISHED',

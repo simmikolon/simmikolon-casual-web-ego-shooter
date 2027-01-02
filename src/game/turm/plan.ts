@@ -107,6 +107,42 @@ export interface Anzeige {
   lauf: [number, number];
 }
 
+export type AuftragArt = 'halten' | 'abschalten' | 'kurier' | 'durchhalten';
+/** Die `welle`-te Welle dieser Etage (ab 0) hat eine Aufgabe (auftrag.ts); `orte`: die Mitte der Zone oder wo die Anlagen stehen */
+export interface Auftrag {
+  welle: number;
+  art: AuftragArt;
+  orte: { x: number; z: number }[];
+}
+
+/** Ein verschlossenes Lager neben dem Kampfplatz der `welle`-ten Welle (lager.ts): Die Karte trägt einer von denen, die dort kommen. `tor`: seine erste
+ * Zelle; die Ecken des Raums (eingeschlossen) und was darin liegt */
+export interface Lager {
+  welle: number;
+  tor: [number, number];
+  raum: [number, number, number, number];
+  kern?: boolean;
+  segen?: boolean;
+  waffe?: WaffenId;
+}
+
+/** Jemand, der noch lebt (geisel.ts) – und was man davon hat, ihn zu befreien */
+export interface Geisel {
+  x: number;
+  z: number;
+  lohn: 'segen' | 'leben' | 'kern';
+  wer: 'a' | 'b';
+}
+
+/** Eine Kamera unter der Decke (kamera.ts): Sie schwenkt um `yaw` und leuchtet bis `weit` Schritte vor sich auf den Boden */
+export interface Ueberwacht {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  weit: number;
+}
+
 /** So klingt es hier, wenn sonst nichts klingt (klang/raum.ts) */
 export type Raumart = 'halle' | 'buero' | 'bad' | 'archiv' | 'labor' | 'server' | 'baustelle' | 'chef' | 'garten' | 'dach' | 'kabine' | 'hotel' | 'tiefsee' | 'casino' | 'kapelle' | 'heizung' | 'bank' | 'rechenwerk' | 'post' | 'telefone' | 'wache' | 'winden';
 
@@ -133,8 +169,12 @@ export interface TurmDef {
   alarm: Lauer[];
   baender: Foerderband[];
   geschuetze: Selbstschuss[];
-  /** Hier schaltet man sie um */
-  pult?: { x: number; z: number };
+  /** Hier schaltet man sie um, und Kameras und Schranken aus (pult.ts) */
+  pulte: { x: number; z: number }[];
+  auftraege: Auftrag[];
+  lager: Lager[];
+  geiseln: Geisel[];
+  kameras: Ueberwacht[];
   gewichte: Gewicht[];
   anzeigen: Anzeige[];
   /** Offene Aufzugsschächte (beide Ecken eingeschlossen; schacht.ts zeichnet, was man sieht, wenn man hinabschaut) */

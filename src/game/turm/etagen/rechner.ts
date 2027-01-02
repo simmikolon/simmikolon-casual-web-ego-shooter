@@ -3,7 +3,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BLAU, innen, KABINE, KALT, KLIMA, KONTROLLE, PINK, RACK, SERVER, SERVER_DUNST, TECHNIK, TECHNIK_DUNKEL, TECHNIK_DUNST, TISCH, TRESEN } from '../stile';
-import { koffer, lager, lauert, lehnt, licht, liegt, monitor, serverkammer, toter } from '../zimmer';
+import { geisel, koffer, lager, lauert, lehnt, licht, liegt, mitte, monitor, serverkammer, toter, wachraum } from '../zimmer';
 
 export function rechner(): ArenaDef {
   const b = new Bau(52, 60);
@@ -13,7 +13,8 @@ export function rechner(): ArenaDef {
   const auf1 = b.tor(13, 39, 14, 39);
   z.forEach((r, i) => {
     // (wo man aussteigt, steht nichts im Weg)
-    (i === 15 || i % 4 === 1 ? toter : i % 4 === 3 ? lager : serverkammer)(b, r, 0.6);
+    if (i === 13) wachraum(b, r);
+    else (i === 15 || i % 4 === 1 ? toter : i % 4 === 3 ? lager : serverkammer)(b, r, 0.6);
     if (i === 7 || i === 10) return;
     if (i % 5 === 4) b.leuchte(PINK, r.x0 + 2, r.z0 + 1, 'alarm');
     licht(b, r, i % 3 === 0 ? BLAU : KALT, 0.25, 0.08);
@@ -96,6 +97,14 @@ export function rechner(): ArenaDef {
   const oben = b.aufzug(KABINE, 15, 1, 'S');
   b.spiegel(5, 5, 29, 20, 0.7);
   b.spiegel(4, 22, 29, 38, 0.35);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(2, 'abschalten', [32, 22], [46.6, 22], [46.4, 36.6]);
+  b.auftrag(3, 'halten', [17, 8.6]);
+  geisel(b, z[8], 'leben', 'b', 'grunt', 3);
+  for (const i of [14, 2]) b.kamera(z[i].x0 + 3, z[i].z0 + 0.3, Math.PI / 2, 2.4);
+  b.kamera(4.4, 25.8, 0, 5.5), b.kamera(29.6, 34.9, Math.PI, 5.5);
+  for (const i of [3, 12]) b.alarm.push({ type: 'rattler', n: 2, ...mitte(b, z[i]) });
+  for (const [x, n] of [[5, 31], [28.5, 23]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
   return b.def({
     id: 'turm-rechner',
     name: 'DATA CENTRE',

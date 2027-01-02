@@ -4,7 +4,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau, type Zimmer } from '../bau';
 import { BANK, BANK_DUNKEL, BANKSAEULE, BARREN, BARREN_HOCH, BARREN_TURM, FAECHER, GOLDLICHT, HORT, innen, KABINE, KALT, KONFERENZ, KUEBEL, SCHALTER, SCHALTERHALLE, SCHLEUSE, SPIND, SPOT, WEISS } from '../stile';
-import { aktenkammer, buero, koffer, lauert, lehnt, licht, liegt, monitor, toter } from '../zimmer';
+import { aktenkammer, buero, koffer, lauert, lehnt, licht, liegt, mitte, monitor, toter, wachraum } from '../zimmer';
 
 /** Zählzimmer: ein langer Tisch, Scheine, eine Tasche, die keiner mehr trägt */
 function zaehlzimmer(b: Bau, r: Zimmer): void {
@@ -22,7 +22,8 @@ export function tresor(): ArenaDef {
   const z = b.flure({ x: 6, z: 37, cols: 6, rows: 3, rw: 5, rd: 3, seed: 2727, mehr: 0.35, auf: 0.15, tueren: 0.5, glas: 0.45, stil: (i) => (i === 5 || i === 7 ? BANK_DUNKEL : BANK) });
   const auf1 = b.tor(19, 36, 20, 36);
   z.forEach((r, i) => {
-    [buero, zaehlzimmer, aktenkammer, buero, zaehlzimmer][i % 5](b, r);
+    if (i === 9) wachraum(b, r);
+    else [buero, zaehlzimmer, aktenkammer, buero, zaehlzimmer][i % 5](b, r);
     if (i !== 5 && i !== 7) licht(b, r, i % 3 === 1 ? GOLDLICHT : i % 3 ? KALT : WEISS, 0.2, 0.06);
   });
   b.leuchte(GOLDLICHT, 14, 42, 'zuckt');
@@ -106,6 +107,12 @@ export function tresor(): ArenaDef {
   b.spiegel(49, 18, 66, 39, 0.8);
   b.spiegel(6, 20, 34, 35, 0.7);
   b.spiegel(36, 24, 47, 33, 0.6);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(0, 'kurier');
+  for (const i of [14, 8]) b.kamera(z[i].x0 + 2.5, z[i].z0 + 0.3, Math.PI / 2, 1.9);
+  b.kamera(6.4, 28.5, 0, 5.5), b.kamera(20, 20.4, Math.PI / 2, 4.5);
+  for (const i of [6, 11]) b.alarm.push({ type: 'marauder', n: 2, ...mitte(b, z[i]) });
+  for (const [x, n] of [[7, 21.5], [33.5, 34]]) b.alarm.push({ type: 'grunt', n: 4, x, z: n });
   return b.def({
     id: 'turm-tresor',
     name: 'THE TREASURY',

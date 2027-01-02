@@ -185,12 +185,22 @@ dieser Aufstieg dann als erste Wahl (`YOUR CLIMB`); die Schwierigkeit lässt sic
 - **Lichtschranken:** In der Schleuse vor dem Haupttresor gehen sie an und aus. Wer eine berührt, verbrennt sich und löst den Alarm aus, und der Wachdienst kommt; ein Schuss auf den
   Sender legt sie still (`src/game/turm/strahlen.ts`). Die runde Tür rollt erst zur Seite, wenn die Schleuse frei ist.
 - **Förderbänder:** In der Poststelle trägt das Band, was darauf steht: Pakete, die Brut und den Spieler. Wer fliegt, merkt davon nichts (`src/game/turm/band.ts`).
-- **Geschütze:** In der Sicherheitszentrale sucht erst ein Strahl, dann kommt ein kurzer Feuerstoß. Vier Treffer holen ein Geschütz herunter. Oder man bleibt im Leitstand zwei Sekunden am
+- **Geschütze:** In der Sicherheitszentrale sucht erst ein Strahl, dann kommt ein kurzer Feuerstoß. Vier Treffer holen ein Geschütz herunter. Oder man bleibt im Leitstand oder im Wachraum kurz am
   Pult stehen: Dann wechseln alle die Seite und halten auf die Brut (`src/game/turm/geschuetz.ts`). Der Lageplan über dem Pult zeigt die ganze Etage und jeden darin (`schirm.ts`).
 - **Gegengewichte:** Im Maschinenraum rasselt erst die Kette, und die Platte blinkt, dann kracht das Gewicht herunter: Was darunter steht, trifft es schwer, auch den Spieler
   (`src/game/turm/gewicht.ts`).
 - **Offene Schächte:** Wer hineingerät, stürzt ab. Der Spieler kommt wieder, es kostet ihn Leben; die Brut kommt nicht wieder (`src/game/mechanics/leere.ts`, gezeichnet in
   `src/game/turm/schacht.ts`).
+- **Aufträge:** Auf gut jedem vierten Kampfplatz genügt es nicht, alles zu töten. Mal gilt es, in einer Zone zu bleiben (`HOLD THE ZONE`), mal drei Anlagen zu zerstören, die nacheinander
+  aufgehen (`SHUT IT DOWN`), mal einen Kurier zu jagen, der mit der Karte für das Rolltor davonrennt (`THE COURIER`), mal auszuhalten, bis der Aufzug da ist (`SURVIVE`). So lange
+  rückt Brut nach; das Ziel leuchtet und blinkt auf dem Radar (`src/game/turm/auftrag.ts`).
+- **Keycards und Lager:** Auf sechs Etagen liegt neben einem Kampfplatz ein verschlossenes Lager. Einer von denen, die kommen, trägt die Karte; fällt er, fliegt sie einem zu, und die Tür
+  geht auf, sobald man davorsteht (`src/game/turm/lager.ts`). Darin liegen ein Segen und eine Waffe oder ein **seltener Kern** für die klassischen Waffen, der bis aufs Dach bleibt:
+  Kettenblitz, Explosion oder Feuer bei jedem sechsten bis achten Kill, schnelleres Nachladen, mehr Munition, eine schärfere Machete (`src/game/weapons/kerne.ts`).
+- **Geiseln:** In manchen Fluren kniet jemand, der noch lebt. Wer hingeht, ehe die Uhr abläuft, bekommt einen Segen, Leben oder einen seltenen Kern (`src/game/turm/geisel.ts`).
+- **Kameras und Wachräume:** Vier Etagen werden überwacht. Wer zu lange im hellen Fleck einer Kamera steht, hat den Wachdienst am Hals; ein Schuss holt sie herunter
+  (`src/game/turm/kamera.ts`). Oder man biegt in den Wachraum ab und bleibt kurz am Pult: Dann gehen Kameras und Lichtschranken aus, und die Geschütze wechseln die Seite (`pult.ts`).
+- **Wohin es damit geht**, und nach welchen Regeln, steht in [docs/turm-mechaniken.md](docs/turm-mechaniken.md).
 - **Der Hausherr:** Aus den Lautsprechern spricht `MR CORVIN`, auf jeder Etage und im Aufzug, und einmal, wenn man sein Eigentum beschädigt (`src/game/turm/funk.ts`). Dazu hat jede Etage
   ihren eigenen Raumton, und hin und wieder klingelt, tropft oder schreit etwas (`src/klang/raum.ts`).
 - **Aufzug:** Zwischen zwei Etagen fährt man neun Sekunden lang außen am Turm hinauf, in einer Kabine aus Glas, und die Stadt sinkt weg (`src/game/turm/etagen/kabine.ts`, `fahrt.ts`).

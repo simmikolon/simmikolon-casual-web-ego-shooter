@@ -235,10 +235,20 @@ export class Bot {
       gmx = -this.dir.x * fz + this.dir.z * fx;
       seek = true;
     }
+    // der Turm: eine Aufgabe, die nicht wartet, bis alle tot sind
+    const drang = !seek && bd > 2.2 ? g.turm?.drang : null;
+    if (drang) {
+      this.path(g, drang.x, drang.z);
+      const fx = Math.cos(g.yaw),
+        fz = Math.sin(g.yaw);
+      gmz = this.dir.x * fx + this.dir.z * fz;
+      gmx = -this.dir.x * fz + this.dir.z * fx;
+      seek = true;
+    }
     // ist die Arena bezwungen, geht er durch das Tor
     let hunt = false;
     if (!seek && !target) {
-      const goal = g.rules.quest;
+      const goal = g.turm?.umweg(dt) ?? g.rules.quest;
       if (goal) {
         this.path(g, goal.x, goal.z);
         const fx = Math.cos(g.yaw),
@@ -310,6 +320,9 @@ export class Bot {
         break;
       }
     }
+    // der Turm: die Anlage, die gerade offen steht
+    const scheibe = bd > 2.5 && aim === target ? g.turm?.auftraege.scheibe : null;
+    if (scheibe && g.arena.los(g.x, g.z, scheibe.x, scheibe.z, g.arena.shot) && Math.hypot(scheibe.x - g.x, scheibe.z - g.z) < 9) aim = scheibe;
     // eine Blutschwinge, die schreit oder schon herabstößt, geht ebenfalls vor: wer sie abfängt, den beißt sie nicht
     if (bd > 2.5 && aim === target) {
       let sd = 1e9;

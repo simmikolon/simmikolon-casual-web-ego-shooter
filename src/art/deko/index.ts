@@ -10,6 +10,7 @@ import { bueroDeko } from './buero';
 import { turmNeuDeko } from './turm-neu';
 import { turmDreiDeko } from './turm-drei';
 import { turmFuenfDeko } from './turm-fuenf';
+import { turmSechsDeko } from './turm-sechs';
 import { turmVierDeko } from './turm-vier';
 import { fackelDeko } from './fackel';
 import { fleckenDeko } from './flecken';
@@ -38,7 +39,7 @@ import { half, type Deko } from './werkzeug';
 
 /** Was in jeder Karte vorkommen kann: Geschosse, Feuer und Rauch, Flecken, Brocken – und Beute, auch das Lebenslicht */
 const ueberall: Deko = { candle0: kerzenDeko.candle0, candle1: kerzenDeko.candle1, ...geschossDeko, ...schussDeko, ...geisterDeko, ...fleckenDeko, ...goreDeko, ...beuteDeko };
-const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...turmFuenfDeko, ...ueberall };
+const ALL: Deko = { ...klosterDeko, ...klosterGlas, ...klosterBau, ...hoelleDeko, ...hoelleOrteDeko, ...beinhausDeko, ...beinhausFront, ...rieseDeko, ...gitterDeko, ...klammDeko, ...klammStein, ...klammTuer, ...kryptaDeko, ...kryptaFeuer, ...kryptaZier, ...gruftGruen, ...kerzenDeko, ...fackelDeko, ...glutDeko, ...beuteDeko, ...torDeko, ...bueroDeko, ...turmNeuDeko, ...turmDreiDeko, ...turmVierDeko, ...turmFuenfDeko, ...turmSechsDeko, ...ueberall };
 const done = new Map<string, Pix>();
 
 const painted = (name: string): Pix => {
@@ -65,6 +66,18 @@ function sonderbar(t: TurmDef | undefined): string[] {
   if (t.schaechte.length) out.push('tu_schacht');
   if (t.anzeigen.some((a) => a.art === 'schleife')) out.push('tu_warteschleife', 'tu_ziffern');
   if (t.rundtuer) out.push('tu_grosstuer');
+  const art = new Set(t.auftraege.map((a) => a.art));
+  if (art.has('halten')) out.push('tu_uplink0', 'tu_uplink1');
+  if (art.has('abschalten')) out.push('tu_anlage_zu', 'tu_anlage_auf', 'tu_anlage_hin');
+  if (art.has('kurier')) out.push('tu_kurier0', 'tu_kurier1');
+  if (art.has('kurier') || t.lager.length) out.push('tu_karte');
+  if (t.lager.length) {
+    out.push('tu_lagertor');
+    for (const l of t.lager) if (l.kern) for (const n of Object.keys(ALL)) if (n.startsWith('b_kern_')) out.push(n);
+  }
+  if (t.geiseln.some((h) => h.lohn === 'kern')) for (const n of Object.keys(ALL)) if (n.startsWith('b_kern_')) out.push(n);
+  for (const w of new Set(t.geiseln.map((h) => h.wer))) out.push(...['geisel_', 'rennt_'].flatMap((n) => [`tu_${n}${w}0`, `tu_${n}${w}1`]), 'tu_rest_' + w);
+  if (t.kameras.length) out.push('tu_kamera', 'tu_kamera_aus');
   return out;
 }
 

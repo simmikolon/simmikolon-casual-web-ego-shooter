@@ -3,7 +3,7 @@
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { BANDMASCHINE, BANDSAAL, GIFTGRUEN, GOLDLICHT, innen, KABINE, KALT, KERN, KERN_HIRN, KONSOLE, RECHENKERN, RECHENWERK, RECHENWERK_DUNKEL, RECHENWERK_DUNST, TRAFO, WEISS } from '../stile';
-import { buero, koffer, lauert, lehnt, licht, liegt, rechenzimmer, schaltkasten, toter } from '../zimmer';
+import { buero, geisel, koffer, lauert, lehnt, licht, liegt, rechenzimmer, schaltkasten, toter } from '../zimmer';
 
 export function grossrechner(): ArenaDef {
   const b = new Bau(46, 60);
@@ -80,6 +80,9 @@ export function grossrechner(): ArenaDef {
   b.spiegel(15, 7, 39, 24, 0.72);
   b.spiegel(4, 25, 24, 41, 0.5);
   b.spiegel(26, 26, 39, 40, 0.5);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(2, 'abschalten', [16.2, 7.8], [39, 8], [16.4, 24.2]);
+  geisel(b, z[2], 'kern', 'b', 'imp', 5);
   return b.def({
     id: 'turm-grossrechner',
     name: 'THE MAINFRAME',

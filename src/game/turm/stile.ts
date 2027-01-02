@@ -208,6 +208,8 @@ export const ZELLENTRAKT: Stil = { ...WACHE, h: 4, wand: (k, x, z, dx, dz) => {
 } };
 export const LEITSTAND: Stil = { ...WACHE, h: 5 };
 export const WAFFENKAMMER: Stil = { ...WACHE, h: 3.5 };
+/** Die verschlossenen Lager: auf jeder Etage derselbe Stahl */
+export const LAGERRAUM: Stil = { ...WACHE, h: 2.5 };
 
 // ---------------------------------------------------------------- Maschinenraum der Aufzüge
 const fettboden = (x: number, z: number): number => (am(x, z) < 0.18 ? T.TU_AM_OEL : T.TU_AM_BODEN);

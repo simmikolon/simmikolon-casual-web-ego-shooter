@@ -74,7 +74,7 @@ export class Loot {
     const g = this.g;
     const d = e.def;
     const lord = e.type === 'lord',
-      thief = e.type === 'thief',
+      thief = e.type === 'thief' && !e.bote,
       elite = e.mark !== null;
     const big = e.type === 'brute' || lord;
     const odds = this.odds;

@@ -3,7 +3,7 @@ import { T } from '../../../art/tiles/ids';
 import type { ArenaDef } from '../../arena-def';
 import { Bau } from '../bau';
 import { am, BUERO, BUERO_DUNKEL, BUERO_GLAS, BUERO_TEAL, GOLDLICHT, GROSSRAUM, innen, KABINE, KALT, KARTON, KARTON2, KONFERENZ, KUEBEL, KUECHE, SOFA, TISCH, TRESEN, WEISS } from '../stile';
-import { arbeitsplatz, buero as einrichten, koffer, kojen, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, pause } from '../zimmer';
+import { arbeitsplatz, buero as einrichten, geisel, koffer, kojen, kopierraum, lager, lauert, lehnt, licht, liegt, monitor, pause } from '../zimmer';
 
 export function buero(): ArenaDef {
   const b = new Bau(44, 49);
@@ -97,6 +97,9 @@ export function buero(): ArenaDef {
 
   const oben = b.aufzug(KABINE, 39, 8, 'W');
   b.spiegel(12, 4, 37, 15, 0.35);
+  // ---- Aufgaben und Abzweige
+  b.auftrag(1, 'durchhalten');
+  geisel(b, z[13], 'leben', 'a', 'grunt', 2);
   return b.def({
     id: 'turm-buero',
     name: 'OPEN PLAN',

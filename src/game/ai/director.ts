@@ -61,6 +61,8 @@ export class Director {
   private escortLeft = 0;
   /** 0..1: so viel der Welle ist gefallen (läuft nie zurück) */
   progress = 0;
+  /** Die Welle hat eine Aufgabe (turm/auftrag.ts): so weit ist sie (0..1). Vorher ist die Welle nicht zu Ende, auch wenn gerade niemand mehr steht */
+  ziel: number | null = null;
   /** der wievielte Schub läuft – und > 0: das Tal danach */
   surge = 0;
   gapT = 0;
@@ -126,11 +128,17 @@ export class Director {
 
   /** Der Nachschub ist versiegt und nur noch eine Handvoll übrig: so viele – sonst 0 */
   get lastFew(): number {
-    return this.phase === 'fight' && !this.off && this.left <= 0 && this.lordDone && !this.g.boss && this.bossIn <= 0 && this.alive <= W.LAST_FEW ? this.alive : 0;
+    return this.phase === 'fight' && !this.off && this.left <= 0 && !this.offen && this.lordDone && !this.g.boss && this.bossIn <= 0 && this.alive <= W.LAST_FEW ? this.alive : 0;
+  }
+
+  /** Steht eine Aufgabe noch aus? */
+  private get offen(): boolean {
+    return this.ziel !== null && this.ziel < 1;
   }
 
   /** So viele Schübe hat die Welle, und wo (0..1) der nächste beginnt – für die Leiste im HUD */
   get marks(): number[] {
+    if (this.ziel !== null) return [];
     let at = 0;
     return W.SHAPES[this.plan.shape].slice(0, -1).map((s) => (at += s.share));
   }
@@ -168,6 +176,7 @@ export class Director {
     this.waveT = this.dryT = this.stallT = this.emptyT = this.astrayT = this.gapT = this.restT = 0;
     this.surge = this.progress = this.spawnT = 0;
     this.lordDone = !lord;
+    this.ziel = null;
     this.speedMul = (1 + Math.min(W.SPEED_MAX, (Math.min(g.wave, W.SPEED_KNEE) - 1) * W.SPEED + Math.max(0, g.wave - W.SPEED_KNEE) * W.SPEED_LATE) + Math.min(WRATH_SPEED_MAX, WRATH_SPEED * g.wrath)) * g.diff.speed * (g.pact.load.speed ?? 1);
     // Schutzsiegel laden sich mit jedem Schub neu – aufgesammelte bleiben
     g.wards = Math.max(g.wards, g.perks.ward);
@@ -226,8 +235,8 @@ export class Director {
       this.hold = 8;
       return;
     }
-    this.progress = Math.max(this.progress, Math.min(1, 1 - (this.left + this.field) / Math.max(1, this.total)));
-    if (this.left <= 0) {
+    this.progress = this.ziel ?? Math.max(this.progress, Math.min(1, 1 - (this.left + this.field) / Math.max(1, this.total)));
+    if (this.left <= 0 && !this.offen) {
       this.dryT += dt;
       this.finale(dt);
       if (this.phase !== 'fight') return;
@@ -422,6 +431,18 @@ export class Director {
     this.left = 0;
     this.lordDone = true;
     this.budget = Math.min(this.budget, 0);
+  }
+
+  /** Die Aufgabe ist erfüllt: Es kommt nichts mehr nach, was noch steht, muss fallen */
+  genug(): void {
+    this.ziel = 1;
+    this.left = this.growth = 0;
+    this.budget = Math.min(this.budget, 0);
+  }
+  /** ... oder nicht einmal das: Die Welle ist vorbei, auch wenn noch welche leben */
+  bricht(): void {
+    this.genug();
+    if (this.phase !== 'rest') this.clear();
   }
 
   /** Geschafft: der Sturm legt sich, die Belohnung kommt, die Pause beginnt. */
